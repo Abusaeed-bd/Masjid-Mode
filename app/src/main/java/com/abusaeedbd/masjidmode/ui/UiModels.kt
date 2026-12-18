@@ -10,7 +10,9 @@ data class PrayerScheduleUi(
     val jamaatTime: String = "",
     val triggerBasis: String = "WAQT",
     val durationMinutes: Int = 30,
-    val soundProfile: String = "SILENT"
+    val soundProfile: String = "SILENT",
+    val source: String = "AUTOMATIC",
+    val triggerOffsetMinutes: Int = 0
 )
 
 data class MosqueUi(
