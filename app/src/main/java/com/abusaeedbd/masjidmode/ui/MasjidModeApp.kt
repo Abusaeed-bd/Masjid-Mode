@@ -502,6 +502,9 @@ fun MasjidModeApp(container: AppContainer) {
                     onRemoveMosque = { id ->
                         scope.launch {
                             runCatching { container.mosqueGeofences.remove(id) }
+                            container.sessions.activeSessionSnapshot()
+                                .filter { it.sourceType == "MOSQUE" && it.sourceId == "mosque:" + id }
+                                .forEach { runCatching { container.silentSessions.end(it.id) } }
                             container.mosques.remove(id)
                         }
                     },
