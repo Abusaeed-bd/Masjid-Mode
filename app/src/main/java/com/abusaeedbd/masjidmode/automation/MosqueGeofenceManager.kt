@@ -4,7 +4,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import com.abusaeedbd.masjidmode.data.local.entity.MosqueEntity
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingRequest
@@ -41,12 +40,7 @@ class MosqueGeofenceManager(context: Context) {
         val intent = Intent(appContext, MosqueGeofenceReceiver::class.java)
             .setAction(ACTION_MOSQUE_GEOFENCE)
             .setData(Uri.parse("masjidmode://geofence/events"))
-        var flags = PendingIntent.FLAG_UPDATE_CURRENT
-        flags = flags or if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            PendingIntent.FLAG_MUTABLE
-        } else {
-            PendingIntent.FLAG_UPDATE_CURRENT
-        }
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
         return PendingIntent.getBroadcast(appContext, 2401, intent, flags)
     }
 

@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
             adapter.enableReaderMode(
                 this,
                 { tag: Tag ->
-                    val id = tag.id.joinToString(separator = "") { byte -> "%02X".format(byte) }
+                    val id = tag.id.joinToString(separator = "") { byte -> "%02X".format(byte.toInt() and 0xFF) }
                     runOnUiThread { nfcTagListener?.invoke(id) }
                 },
                 NfcAdapter.FLAG_READER_NFC_A or
