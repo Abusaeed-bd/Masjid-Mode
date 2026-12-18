@@ -72,7 +72,13 @@ class MasjidModeDatabase(context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        if (oldVersion < 2) createMosquesTable(db)
+        if (oldVersion < 2) {
+            createMosquesTable(db)
+        } else if (oldVersion < 3) {
+            db.execSQL(
+                "ALTER TABLE mosques ADD COLUMN preferred_detection_method TEXT NOT NULL DEFAULT 'GPS'"
+            )
+        }
         // Destructive migration is intentionally not used.
     }
 
@@ -88,6 +94,7 @@ class MasjidModeDatabase(context: Context) :
                 gps_enabled INTEGER NOT NULL DEFAULT 0,
                 qr_payload TEXT,
                 nfc_tag_id TEXT,
+                preferred_detection_method TEXT NOT NULL DEFAULT 'GPS',
                 is_enabled INTEGER NOT NULL DEFAULT 1,
                 created_at_millis INTEGER NOT NULL,
                 is_inside INTEGER NOT NULL DEFAULT 0,
@@ -297,6 +304,7 @@ class MasjidModeDatabase(context: Context) :
             put("gps_enabled", if (mosque.gpsEnabled) 1 else 0)
             put("qr_payload", mosque.qrPayload)
             put("nfc_tag_id", mosque.nfcTagId)
+            put("preferred_detection_method", mosque.preferredDetectionMethod)
             put("is_enabled", if (mosque.isEnabled) 1 else 0)
             put("created_at_millis", mosque.createdAtMillis)
             put("is_inside", if (mosque.isInside) 1 else 0)
@@ -416,6 +424,7 @@ class MasjidModeDatabase(context: Context) :
             gpsEnabled = getInt(getColumnIndexOrThrow("gps_enabled")) == 1,
             qrPayload = if (isNull(qrIndex)) null else getString(qrIndex),
             nfcTagId = if (isNull(nfcIndex)) null else getString(nfcIndex),
+            preferredDetectionMethod = getString(getColumnIndexOrThrow("preferred_detection_method")),
             isEnabled = getInt(getColumnIndexOrThrow("is_enabled")) == 1,
             createdAtMillis = getLong(getColumnIndexOrThrow("created_at_millis")),
             isInside = getInt(getColumnIndexOrThrow("is_inside")) == 1,
@@ -444,7 +453,7 @@ class MasjidModeDatabase(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "masjid_mode.db"
-        private const val DATABASE_VERSION = 2
+        private const val DATABASE_VERSION = 3
         const val STATUS_ACTIVE = "ACTIVE"
         const val STATUS_COMPLETED = "COMPLETED"
         const val STATUS_FAILED = "FAILED"
