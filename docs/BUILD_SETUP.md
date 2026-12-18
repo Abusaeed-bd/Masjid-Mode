@@ -6,8 +6,9 @@ The starter project is configured with:
 - Android Gradle Plugin 9.5.3
 - Gradle 9.6.0
 - Kotlin / Compose Compiler Gradle plugin 2.5.0
+- Jetpack Compose BOM 2026.06.01 (stable Compose 1.11 baseline for API 36)
 - Jetpack Compose BOM 2026.12.00
-- compileSdk 37, targetSdk 36, minSdk 29
+- compileSdk 36, targetSdk 36, minSdk 29
 - JDK 17
 
 These are the initial project pins, not a promise that every local Android Studio installation is compatible. Use an Android Studio release that supports AGP 9.5.x and install Android SDK Platform 37.
@@ -16,7 +17,7 @@ These are the initial project pins, not a promise that every local Android Studi
 
 1. Clone the repository.
 2. Open the repository root in Android Studio.
-3. Allow Gradle sync and install missing SDK components when prompted. For API 37, enable the Android SDK preview package channel.
+3. Allow Gradle sync and install missing SDK components when prompted. Install Android SDK Platform 36 and Build Tools 36.0.0.
 4. Select the `app` run configuration and launch on an Android 10+ emulator or device.
 
 ## Continuous integration
