@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.abusaeedbd.masjidmode"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.abusaeedbd.masjidmode"
