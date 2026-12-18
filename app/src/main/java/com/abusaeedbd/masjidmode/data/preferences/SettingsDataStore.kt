@@ -23,7 +23,8 @@ data class UserSettings(
     val asrMethod: String = "HANAFI",
     val hijriAdjustmentDays: Int = 0,
     val defaultSoundProfile: String = "SILENT",
-    val autoRestoreEnabled: Boolean = true
+    val autoRestoreEnabled: Boolean = true,
+    val prayerAutomationEnabled: Boolean = false
 )
 
 class SettingsDataStore(private val context: Context) {
@@ -38,6 +39,7 @@ class SettingsDataStore(private val context: Context) {
         val hijriAdjustment = intPreferencesKey("hijri_adjustment_days")
         val defaultSoundProfile = stringPreferencesKey("default_sound_profile")
         val autoRestoreEnabled = booleanPreferencesKey("auto_restore_enabled")
+        val prayerAutomationEnabled = booleanPreferencesKey("prayer_automation_enabled")
     }
 
     val settings: Flow<UserSettings> = context.masjidSettings.data.map { values ->
@@ -51,7 +53,8 @@ class SettingsDataStore(private val context: Context) {
             asrMethod = values[Keys.asrMethod] ?: "HANAFI",
             hijriAdjustmentDays = values[Keys.hijriAdjustment] ?: 0,
             defaultSoundProfile = values[Keys.defaultSoundProfile] ?: "SILENT",
-            autoRestoreEnabled = values[Keys.autoRestoreEnabled] ?: true
+            autoRestoreEnabled = values[Keys.autoRestoreEnabled] ?: true,
+            prayerAutomationEnabled = values[Keys.prayerAutomationEnabled] ?: false
         )
     }
 
@@ -93,6 +96,11 @@ class SettingsDataStore(private val context: Context) {
         context.masjidSettings.edit {
             it[Keys.defaultSoundProfile] = profile
             it[Keys.autoRestoreEnabled] = autoRestore
+            if (!autoRestore) it[Keys.prayerAutomationEnabled] = false
         }
+    }
+
+    suspend fun updatePrayerAutomationEnabled(enabled: Boolean) {
+        context.masjidSettings.edit { it[Keys.prayerAutomationEnabled] = enabled }
     }
 }

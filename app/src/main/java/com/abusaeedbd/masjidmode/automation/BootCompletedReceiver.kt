@@ -10,8 +10,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * AlarmManager alarms are cleared by reboot and package replacement. Re-arm every live
- * restoration alarm; if exact-alarm access is unavailable, release the sessions safely.
+ * Rebuild AlarmManager schedules after reboot, app replacement, date/time or timezone changes.
  */
 class BootCompletedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -25,15 +24,11 @@ class BootCompletedReceiver : BroadcastReceiver() {
                     when {
                         session.expiresAtEpochMillis <= now ->
                             app.container.soundStateManager.endSession(session.id, "EXPIRED_DURING_REBOOT")
-                        !app.container.alarmScheduler.scheduleRestore(
-                            session.id,
-                            session.expiresAtEpochMillis
-                        ) -> app.container.soundStateManager.endSession(
-                            session.id,
-                            "RESTORE_ALARM_REARM_FAILED"
-                        )
+                        !app.container.alarmScheduler.scheduleRestore(session.id, session.expiresAtEpochMillis) ->
+                            app.container.soundStateManager.endSession(session.id, "RESTORE_ALARM_REARM_FAILED")
                     }
                 }
+                app.container.prayerAutomationPlanner.rebuildNextDays()
             } finally {
                 pendingResult.finish()
             }

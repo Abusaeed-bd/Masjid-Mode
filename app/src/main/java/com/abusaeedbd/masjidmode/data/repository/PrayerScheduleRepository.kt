@@ -20,6 +20,12 @@ class PrayerScheduleRepository(private val dao: PrayerScheduleDao) {
         }
     }
 
+    suspend fun effectiveSchedules(date: LocalDate): List<PrayerScheduleEntity> {
+        val templates = dao.getDailyTemplates()
+        val overrides = dao.getOverrides(date.toString()).associateBy { it.prayerName }
+        return templates.map { template -> overrides[template.prayerName] ?: template }
+    }
+
     suspend fun ensureDefaultSchedules() {
         if (dao.countDailyTemplates() == 0) {
             dao.insertDefaults(
@@ -45,6 +51,7 @@ class PrayerScheduleRepository(private val dao: PrayerScheduleDao) {
 
     suspend fun update(schedule: PrayerScheduleEntity) {
         require(schedule.silentDurationMinutes in 1..720)
+        require(schedule.offsetMinutes in -120..120)
         require(schedule.triggerBasis in setOf("WAQT_START", "JAMAAT_TIME"))
         require(schedule.soundProfile in setOf("SILENT", "VIBRATE"))
         schedule.waqtTime?.let { requireTime(it) }

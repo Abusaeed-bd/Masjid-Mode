@@ -131,6 +131,19 @@ fun MasjidModeApp(container: AppContainer) {
         }
     }
 
+    LaunchedEffect(
+        settings.prayerAutomationEnabled,
+        settings.autoRestoreEnabled,
+        settings.latitude,
+        settings.longitude,
+        settings.timezoneId,
+        settings.calculationMethod,
+        settings.asrMethod,
+        today
+    ) {
+        runCatching { container.prayerAutomationPlanner.rebuildNextDays() }
+    }
+
     val saveCurrentLocation: suspend () -> Unit = {
         val location = container.locationProvider.currentLocation()
         container.settings.updateLocation(
@@ -276,6 +289,13 @@ fun MasjidModeApp(container: AppContainer) {
                     contentPadding = innerPadding,
                     isBangla = isBangla,
                     schedules = schedules,
+                    locationLabel = if (settings.latitude != null && settings.longitude != null) {
+                        String.format(Locale.ENGLISH, "%.4f, %.4f", settings.latitude, settings.longitude)
+                    } else {
+                        uiText(isBangla, "Location not set", "লোকেশন সেট করা হয়নি")
+                    },
+                    calculationSummary = "${settings.calculationMethod.replace('_', ' ')} · ${settings.asrMethod}",
+                    onOpenSettings = { page = AppPage.SETTINGS },
                     onUpdateSchedule = { updated ->
                         val current = prayerRows.firstOrNull { it.id == updated.id }
                         if (current != null) {
@@ -295,6 +315,10 @@ fun MasjidModeApp(container: AppContainer) {
                                             soundProfile = updated.soundProfile
                                         )
                                     )
+                                    if (settings.prayerAutomationEnabled) {
+                                        runCatching { container.prayerAutomationPlanner.rebuildNextDays() }
+                                            .onFailure { locationStatus = it.message ?: "Could not rebuild prayer alarms." }
+                                    }
                                 }
                             }
                         }
@@ -327,6 +351,32 @@ fun MasjidModeApp(container: AppContainer) {
                     contentPadding = innerPadding,
                     isBangla = isBangla,
                     darkTheme = settings.isDarkTheme,
+                    prayerAutomationEnabled = settings.prayerAutomationEnabled,
+                    onPrayerAutomationChange = { enabled ->
+                        scope.launch {
+                            when {
+                                enabled && !settings.autoRestoreEnabled -> {
+                                    locationStatus = uiText(isBangla, "Enable automatic restore first.", "আগে Automatic Restore চালু করুন।")
+                                }
+                                enabled && (settings.latitude == null || settings.longitude == null) -> {
+                                    locationStatus = uiText(isBangla, "Set your prayer location first.", "আগে নামাজের লোকেশন সেট করুন।")
+                                }
+                                enabled && !container.prayerTriggerAlarms.canScheduleExactAlarms() -> {
+                                    locationStatus = uiText(isBangla, "Allow exact alarms in Android settings, then enable automation again.", "Android settings-এ Exact Alarm অনুমতি দিয়ে আবার চালু করুন।")
+                                    runCatching { context.startActivity(container.prayerTriggerAlarms.exactAlarmSettingsIntent()) }
+                                }
+                                else -> {
+                                    container.settings.updatePrayerAutomationEnabled(enabled)
+                                    val count = container.prayerAutomationPlanner.rebuildNextDays()
+                                    locationStatus = if (enabled) {
+                                        uiText(isBangla, "$count prayer triggers scheduled.", "$countটি নামাজের trigger নির্ধারিত হয়েছে।")
+                                    } else {
+                                        uiText(isBangla, "Prayer automation paused.", "নামাজের অটোমেশন বন্ধ রাখা হয়েছে।")
+                                    }
+                                }
+                            }
+                        }
+                    },
                     latitude = settings.latitude,
                     longitude = settings.longitude,
                     locationStatus = locationStatus,
@@ -352,7 +402,15 @@ fun MasjidModeApp(container: AppContainer) {
                         scope.launch { container.settings.updateHijriAdjustment(days) }
                     },
                     onSoundSettingsChange = { profile, restore ->
-                        scope.launch { container.settings.updateSoundSettings(profile, restore) }
+                        scope.launch {
+                            val activeSessions = container.sessions.activeSessionSnapshot()
+                            if (!restore && activeSessions.isNotEmpty()) {
+                                locationStatus = uiText(isBangla, "End active silent sessions before disabling restore.", "Restore বন্ধ করার আগে চলমান Silent session শেষ করুন।")
+                            } else {
+                                container.settings.updateSoundSettings(profile, restore)
+                                if (!restore) container.settings.updatePrayerAutomationEnabled(false)
+                            }
+                        }
                     },
                     onOpenHealth = { page = AppPage.HEALTH }
                 )

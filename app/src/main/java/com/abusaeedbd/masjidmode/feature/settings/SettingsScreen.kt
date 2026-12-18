@@ -48,6 +48,8 @@ fun SettingsScreen(
     hijriAdjustmentDays: Int,
     soundProfile: String,
     autoRestoreEnabled: Boolean,
+    prayerAutomationEnabled: Boolean,
+    onPrayerAutomationChange: (Boolean) -> Unit,
     onDarkThemeChange: (Boolean) -> Unit,
     onLanguageChange: (Boolean) -> Unit,
     onSetLocation: () -> Unit,
@@ -207,6 +209,35 @@ fun SettingsScreen(
                     onCheckedChange = { onSoundSettingsChange(soundProfile, it) }
                 )
             }
+            androidx.compose.material3.HorizontalDivider()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(uiText(isBangla, "Prayer-time automation", "নামাজের সময় অটোমেশন"), fontWeight = FontWeight.SemiBold)
+                    Text(
+                        uiText(
+                            isBangla,
+                            "Start a Silent/Vibrate session at the selected prayer trigger.",
+                            "নির্বাচিত নামাজের সময়ে Silent/Vibrate session চালু হবে।"
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = prayerAutomationEnabled,
+                    onCheckedChange = onPrayerAutomationChange,
+                    enabled = autoRestoreEnabled && latitude != null && longitude != null
+                )
+            }
+            Text(
+                uiText(
+                    isBangla,
+                    "Requires a saved location, automatic restore, and Android exact-alarm access. If access is missing, allow it in Android settings and enable this switch again.",
+                    "লোকেশন, স্বয়ংক্রিয় restore এবং Android exact-alarm অনুমতি প্রয়োজন। অনুমতি না থাকলে Android settings থেকে চালু করে আবার এই switch অন করুন।"
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
         SettingsCard {
