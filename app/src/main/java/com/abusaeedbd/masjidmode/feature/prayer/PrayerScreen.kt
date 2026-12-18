@@ -1,60 +1,370 @@
 package com.abusaeedbd.masjidmode.feature.prayer
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-
-private val prayers = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
+import com.abusaeedbd.masjidmode.ui.PrayerScheduleUi
+import com.abusaeedbd.masjidmode.ui.components.PageHeader
+import com.abusaeedbd.masjidmode.ui.components.PreviewNotice
+import com.abusaeedbd.masjidmode.ui.components.StatusPill
+import com.abusaeedbd.masjidmode.ui.uiText
 
 @Composable
-fun PrayerScreen(contentPadding: PaddingValues) {
+fun PrayerScreen(
+    contentPadding: PaddingValues,
+    isBangla: Boolean,
+    schedules: List<PrayerScheduleUi>,
+    onUpdateSchedule: (PrayerScheduleUi) -> Unit
+) {
+    var editingPrayer by remember { mutableStateOf<PrayerScheduleUi?>(null) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(contentPadding)
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("Prayer times", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        Text(
-            "Waqt Start and Jamaat Time will be shown separately. Configure a location and schedule to continue.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        PageHeader(
+            uiText(isBangla, "Prayer schedule", "নামাজের সময়সূচি"),
+            uiText(isBangla, "Keep Waqt Start and Jamaat Time separate.", "ওয়াক্ত শুরু ও জামাতের সময় আলাদাভাবে রাখুন।")
         )
 
-        prayers.forEach { prayer ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
+        Card(
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer
                 ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(prayer, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text("Waqt: Not configured", style = MaterialTheme.typography.bodySmall)
-                        Text("Jamaat: Not configured", style = MaterialTheme.typography.bodySmall)
-                    }
+                    androidx.compose.material3.Icon(
+                        imageVector = Icons.Filled.LocationOn,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(11.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "—",
-                        style = MaterialTheme.typography.titleLarge,
+                        uiText(isBangla, "Prayer location", "নামাজের স্থান"),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        uiText(isBangla, "Not configured yet", "এখনো নির্ধারণ করা হয়নি"),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                StatusPill(uiText(isBangla, "Required", "প্রয়োজন"))
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                uiText(isBangla, "Daily prayers", "পাঁচ ওয়াক্ত নামাজ"),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f)
+            )
+            StatusPill(uiText(isBangla, "5 prayers", "৫ ওয়াক্ত"))
+        }
+
+        schedules.forEach { prayer ->
+            PrayerScheduleCard(
+                prayer = prayer,
+                isBangla = isBangla,
+                onEdit = { editingPrayer = prayer }
+            )
+        }
+
+        Card(
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    uiText(isBangla, "Automatic calculation", "স্বয়ংক্রিয় সময় নির্ধারণ"),
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    uiText(
+                        isBangla,
+                        "Calculation method, Asr method, high-latitude rule and location will be configured here.",
+                        "ক্যালকুলেশন পদ্ধতি, আসরের নিয়ম, উচ্চ অক্ষাংশের নিয়ম ও অবস্থান এখানে নির্ধারণ করা যাবে।"
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                StatusPill(uiText(isBangla, "Coming soon", "শিগগিরই আসছে"))
+            }
+        }
+
+        PreviewNotice(
+            uiText(
+                isBangla,
+                "Schedule edits in this prototype are temporary and remain in memory only. No prayer alarms are created yet.",
+                "এই প্রোটোটাইপে সময়সূচির পরিবর্তন সাময়িকভাবে মেমোরিতে থাকে। এখনো কোনো নামাজের অ্যালার্ম তৈরি হয় না।"
+            )
+        )
+    }
+
+    editingPrayer?.let { prayer ->
+        PrayerEditorDialog(
+            prayer = prayer,
+            isBangla = isBangla,
+            onDismiss = { editingPrayer = null },
+            onSave = {
+                onUpdateSchedule(it)
+                editingPrayer = null
+            }
+        )
+    }
+}
+
+@Composable
+private fun PrayerScheduleCard(
+    prayer: PrayerScheduleUi,
+    isBangla: Boolean,
+    onEdit: () -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(prayer.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        uiText(isBangla, "Daily prayer", "দৈনিক নামাজ"),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                TextButton(onClick = onEdit) {
+                    androidx.compose.material3.Icon(
+                        Icons.Filled.Edit,
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = 5.dp)
+                    )
+                    Text(uiText(isBangla, "Edit", "সম্পাদনা"))
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TimeValue(
+                    title = uiText(isBangla, "WAQT START", "ওয়াক্ত শুরু"),
+                    value = prayer.waqtStart.ifBlank { "— — : — —" },
+                    modifier = Modifier.weight(1f)
+                )
+                TimeValue(
+                    title = uiText(isBangla, "JAMAAT TIME", "জামাতের সময়"),
+                    value = prayer.jamaatTime.ifBlank { "— — : — —" },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    uiText(
+                        isBangla,
+                        if (prayer.triggerBasis == "WAQT") "Trigger: Waqt Start" else "Trigger: Jamaat Time",
+                        if (prayer.triggerBasis == "WAQT") "ট্রিগার: ওয়াক্ত শুরু" else "ট্রিগার: জামাতের সময়"
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    prayer.durationMinutes.toString() + " min",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
+}
+
+@Composable
+private fun TimeValue(
+    title: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(13.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun PrayerEditorDialog(
+    prayer: PrayerScheduleUi,
+    isBangla: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (PrayerScheduleUi) -> Unit
+) {
+    var waqt by remember(prayer) { mutableStateOf(prayer.waqtStart) }
+    var jamaat by remember(prayer) { mutableStateOf(prayer.jamaatTime) }
+    var basis by remember(prayer) { mutableStateOf(prayer.triggerBasis) }
+    var duration by remember(prayer) { mutableStateOf(prayer.durationMinutes) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                prayer.name + " " + uiText(isBangla, "schedule", "সময় নির্ধারণ"),
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 540.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedTextField(
+                    value = waqt,
+                    onValueChange = { waqt = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(uiText(isBangla, "Waqt Start", "ওয়াক্ত শুরু")) },
+                    placeholder = { Text("e.g. 05:20 AM") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = jamaat,
+                    onValueChange = { jamaat = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(uiText(isBangla, "Jamaat Time", "জামাতের সময়")) },
+                    placeholder = { Text("e.g. 05:45 AM") },
+                    singleLine = true
+                )
+                Text(
+                    uiText(isBangla, "Trigger based on", "কোন সময় অনুযায়ী চালু হবে"),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = basis == "WAQT",
+                        onClick = { basis = "WAQT" },
+                        label = { Text(uiText(isBangla, "Waqt Start", "ওয়াক্ত শুরু")) }
+                    )
+                    FilterChip(
+                        selected = basis == "JAMAAT",
+                        onClick = { basis = "JAMAAT" },
+                        label = { Text(uiText(isBangla, "Jamaat", "জামাত")) }
+                    )
+                }
+                Text(
+                    uiText(isBangla, "Silent duration", "নীরব থাকার সময়"),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(20, 25, 30, 45, 60).forEach { minutes ->
+                        FilterChip(
+                            selected = duration == minutes,
+                            onClick = { duration = minutes },
+                            label = { Text(minutes.toString() + " min") }
+                        )
+                    }
+                }
+                Text(
+                    uiText(
+                        isBangla,
+                        "Time format: enter a local time such as 05:20 AM. Validation and a native time picker will be added with schedule storage.",
+                        "সময় লিখুন যেমন ০৫:২০ AM। সময় যাচাই ও native time picker পরবর্তী ধাপে যুক্ত হবে।"
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onSave(
+                        prayer.copy(
+                            waqtStart = waqt.trim(),
+                            jamaatTime = jamaat.trim(),
+                            triggerBasis = basis,
+                            durationMinutes = duration
+                        )
+                    )
+                }
+            ) {
+                Text(uiText(isBangla, "Save", "সংরক্ষণ"))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(uiText(isBangla, "Cancel", "বাতিল"))
+            }
+        }
+    )
 }
