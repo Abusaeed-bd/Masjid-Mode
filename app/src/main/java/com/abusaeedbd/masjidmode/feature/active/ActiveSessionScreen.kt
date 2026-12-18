@@ -40,6 +40,7 @@ fun ActiveSessionScreen(
     contentPadding: PaddingValues,
     isBangla: Boolean,
     sessions: List<AutomationSessionEntity>,
+    onStartManual: () -> Unit,
     onEndSession: (Long) -> Unit,
     onOpenPrayer: () -> Unit,
     onOpenMosques: () -> Unit
@@ -55,6 +56,13 @@ fun ActiveSessionScreen(
             uiText(isBangla, "Sound sessions", "সাউন্ড সেশন"),
             uiText(isBangla, "See which automation is keeping your phone quiet.", "কোন অটোমেশনের কারণে ফোন নীরব আছে তা দেখুন।")
         )
+        OutlinedButton(onClick = onStartManual, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Filled.VolumeOff, contentDescription = null)
+            Text(
+                uiText(isBangla, "Start a 30-minute quiet session", "৩০ মিনিটের নীরব সেশন চালু করুন"),
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        }
         if (sessions.isEmpty()) {
             Card(
                 modifier = Modifier.fillMaxWidth(),

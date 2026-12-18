@@ -1,6 +1,7 @@
 package com.abusaeedbd.masjidmode.ui
 
 import android.Manifest
+import android.nfc.NfcAdapter
 import android.content.pm.PackageManager
 import android.content.Intent
 import android.net.Uri
@@ -8,7 +9,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.compose.runtime.DisposableEffect
 import com.abusaeedbd.masjidmode.MainActivity
-import com.google.android.gms.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
@@ -108,6 +109,20 @@ fun MasjidModeApp(container: AppContainer) {
     val mosqueRows by container.mosques.mosques.collectAsState(initial = emptyList())
     val activeSessionRows by container.sessions.activeSessions.collectAsState(initial = emptyList())
     val recentEventRows by container.sessions.recentEvents.collectAsState(initial = emptyList())
+
+    LaunchedEffect(mosqueRows) {
+        val hasFineLocation = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val hasBackgroundLocation = Build.VERSION.SDK_INT < 29 ||
+            context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (hasFineLocation && hasBackgroundLocation) {
+            val savedGpsMosques = container.mosques.enabledMosques()
+                .filter { it.detectionMethod == "GPS" && it.latitude != null && it.longitude != null }
+            if (savedGpsMosques.isNotEmpty()) {
+                runCatching { container.mosqueGeofences.register(savedGpsMosques) }
+                    .onFailure { locationStatus = it.message ?: "Could not restore GPS mosque detection." }
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         container.prayerSchedules.ensureDefaultSchedules()
@@ -573,6 +588,23 @@ fun MasjidModeApp(container: AppContainer) {
                     contentPadding = innerPadding,
                     isBangla = isBangla,
                     sessions = activeSessionRows,
+                    onStartManual = {
+                        scope.launch {
+                            runCatching {
+                                container.silentSessions.begin(
+                                    sourceType = "MANUAL",
+                                    sourceId = "manual:" + System.currentTimeMillis(),
+                                    sourceLabel = uiText(isBangla, "Manual quiet session", "ম্যানুয়াল নীরব সেশন"),
+                                    soundProfile = settings.defaultSoundProfile,
+                                    durationMinutes = 30
+                                )
+                            }.onSuccess {
+                                locationStatus = uiText(isBangla, "30-minute quiet session started.", "৩০ মিনিটের নীরব সেশন চালু হয়েছে।")
+                            }.onFailure {
+                                locationStatus = it.message ?: "Could not start a manual quiet session."
+                            }
+                        }
+                    },
                     onEndSession = { sessionId ->
                         scope.launch {
                             runCatching { container.silentSessions.end(sessionId) }
@@ -584,7 +616,17 @@ fun MasjidModeApp(container: AppContainer) {
                 )
                 AppPage.HEALTH -> AutomationHealthScreen(
                     contentPadding = innerPadding,
-                    isBangla = isBangla
+                    isBangla = isBangla,
+                    locationConfigured = settings.latitude != null && settings.longitude != null,
+                    prayerAutomationEnabled = settings.prayerAutomationEnabled,
+                    autoRestoreEnabled = settings.autoRestoreEnabled,
+                    exactAlarmsAllowed = container.prayerTriggerAlarms.canScheduleExactAlarms(),
+                    fineLocationGranted = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED,
+                    backgroundLocationGranted = Build.VERSION.SDK_INT < 29 || context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED,
+                    gpsMosqueCount = mosqueRows.count { it.detectionMethod == "GPS" },
+                    nfcAvailable = context.packageManager.hasSystemFeature(PackageManager.FEATURE_NFC),
+                    nfcEnabled = NfcAdapter.getDefaultAdapter(context)?.isEnabled == true,
+                    activeSessionCount = activeSessionRows.size
                 )
             }
         }
