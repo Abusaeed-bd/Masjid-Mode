@@ -1,5 +1,7 @@
 package com.abusaeedbd.masjidmode.feature.home
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,16 +26,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.abusaeedbd.masjidmode.ui.components.FeatureCard
 import com.abusaeedbd.masjidmode.ui.components.PageHeader
 import com.abusaeedbd.masjidmode.ui.components.PreviewNotice
 import com.abusaeedbd.masjidmode.ui.components.SectionHeading
 import com.abusaeedbd.masjidmode.ui.components.StatusPill
 import com.abusaeedbd.masjidmode.ui.uiText
+import java.time.LocalDate
+import java.time.chrono.HijrahDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlinx.coroutines.delay
 
 @Composable
 fun HomeScreen(
@@ -45,13 +57,36 @@ fun HomeScreen(
     onOpenSession: () -> Unit,
     onOpenHealth: () -> Unit
 ) {
+    val today by produceState(initialValue = LocalDate.now()) {
+        while (true) {
+            value = LocalDate.now()
+            delay(60_000L)
+        }
+    }
+    val gregorianDate = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH).format(today)
+    val gregorianWeekday = DateTimeFormatter.ofPattern("EEEE", Locale.ENGLISH)
+        .format(today).uppercase(Locale.ENGLISH)
+    val hijriDate = DateTimeFormatter.ofPattern("d MMMM yyyy 'هـ'", Locale.forLanguageTag("ar"))
+        .format(HijrahDate.from(today))
+    val arabicWeekday = DateTimeFormatter.ofPattern("EEEE", Locale.forLanguageTag("ar"))
+        .format(today)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.background,
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.32f),
+                        MaterialTheme.colorScheme.background
+                    )
+                )
+            )
             .padding(contentPadding)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         PageHeader(
             title = uiText(isBangla, "Assalamu Alaikum", "আসসালামু আলাইকুম"),
@@ -62,12 +97,32 @@ fun HomeScreen(
             )
         )
 
-        Card(
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            DateGlassCard(
+                label = uiText(isBangla, "GREGORIAN", "ইংরেজি তারিখ"),
+                date = gregorianDate,
+                weekday = gregorianWeekday,
+                modifier = Modifier.weight(1f)
+            )
+            DateGlassCard(
+                label = uiText(isBangla, "HIJRI", "আরবি তারিখ"),
+                date = hijriDate,
+                weekday = arabicWeekday,
+                modifier = Modifier.weight(1f),
+                rightToLeft = true
+            )
+        }
+
+        Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(26.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primary
-            )
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.88f),
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)),
+            shadowElevation = 3.dp
         ) {
             Column(
                 modifier = Modifier.padding(22.dp),
@@ -79,7 +134,7 @@ fun HomeScreen(
                 ) {
                     Text(
                         uiText(isBangla, "A moment of peace", "একটু প্রশান্তির মুহূর্ত"),
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.78f),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.76f),
                         style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.weight(1f)
                     )
@@ -90,7 +145,7 @@ fun HomeScreen(
                 }
                 Text(
                     uiText(isBangla, "Your next prayer, undisturbed.", "আপনার পরবর্তী নামাজ হোক নির্বিঘ্ন।"),
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -100,14 +155,14 @@ fun HomeScreen(
                         "Set up your prayer schedule to see Waqt and Jamaat times here.",
                         "এখানে ওয়াক্ত ও জামাতের সময় দেখতে আপনার নামাজের সময়সূচি সেট করুন।"
                     ),
-                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Button(
                     onClick = onOpenPrayer,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.primary
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Text(uiText(isBangla, "Set up prayer times", "নামাজের সময় সেট করুন"))
@@ -174,9 +229,8 @@ fun HomeScreen(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            )
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Row(
                 modifier = Modifier.padding(16.dp),
@@ -189,10 +243,7 @@ fun HomeScreen(
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        uiText(isBangla, "Automation health", "অটোমেশন যাচাই"),
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    Text(uiText(isBangla, "Automation health", "অটোমেশন যাচাই"), fontWeight = FontWeight.SemiBold)
                     Text(
                         uiText(isBangla, "Review setup requirements and device access.", "সেটআপ ও ডিভাইসের অনুমতি যাচাই করুন।"),
                         style = MaterialTheme.typography.bodySmall,
@@ -208,10 +259,64 @@ fun HomeScreen(
         PreviewNotice(
             uiText(
                 isBangla,
-                "UI preview only. Prayer scheduling and sound automation are not active in this build; your phone's sound settings will not be changed.",
-                "এটি UI প্রিভিউ মাত্র। এই সংস্করণে নামাজের সময়সূচি ও সাউন্ড অটোমেশন চালু নয়; আপনার ফোনের সাউন্ড সেটিংস পরিবর্তন হবে না।"
+                "Preview build: prayer scheduling and sound automation are not active yet. This app will not change your phone's sound settings.",
+                "প্রিভিউ সংস্করণ: নামাজের সময়সূচি ও সাউন্ড অটোমেশন এখনো চালু হয়নি। এই অ্যাপ আপনার ফোনের সাউন্ড সেটিংস পরিবর্তন করবে না।"
             )
         )
+    }
+}
+
+@Composable
+private fun DateGlassCard(
+    label: String,
+    date: String,
+    weekday: String,
+    modifier: Modifier = Modifier,
+    rightToLeft: Boolean = false
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.78f)),
+        shadowElevation = 2.dp
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = date,
+                style = MaterialTheme.typography.titleSmall,
+                fontSize = if (rightToLeft) 14.sp else 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                maxLines = 2
+            )
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f)
+            ) {
+                Text(
+                    text = weekday,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
+                )
+            }
+        }
     }
 }
 
@@ -226,9 +331,8 @@ private fun QuickAccessRow(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),

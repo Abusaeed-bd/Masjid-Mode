@@ -1,90 +1,70 @@
 # UI Screen Specification
 
-## UI milestone: Interactive Compose prototype
+## UI milestone: Glassmorphism Compose preview
 
-This milestone replaces the initial placeholder screens with a connected, bilingual Jetpack Compose prototype. It is a presentation and interaction layer only; it does not yet trigger Android sound changes, request sensitive permissions, calculate prayer times, or register geofences.
+This milestone provides a bilingual Jetpack Compose UI prototype with a light mint/cream glassmorphism theme. It does not trigger Android sound changes, request sensitive permissions, calculate prayer times, or register geofences.
 
-## Navigation model
+## Navigation
 
-Primary bottom navigation:
-- Home
-- Prayer
-- Mosques
-- Activity
-- Settings
+Primary bottom navigation: Home, Prayer, Mosques, Activity, Settings.
+Secondary pages: Active Session and Automation Health.
 
-Secondary pages use the top-bar back action:
-- Active Session
-- Automation Health
+## Home
 
-## Screen behavior
-
-### Home
 - Welcome header and product promise.
+- Dual Date Bar: Gregorian date and English weekday alongside Hijri date and Arabic weekday.
+- The date bar uses the device's current local date and refreshes while the app remains open.
+- Gregorian date is formatted in English; Hijri date is formatted in Arabic using the platform Hijrah calendar data.
 - Main call to action opens Prayer.
 - Summary cards for Prayer Mode and Mosque Mode.
 - Quick access to mosque management and Active Session.
-- Automation Health shortcut.
-- Persistent prototype notice explains that no sound setting is modified.
+- Automation Health shortcut and a persistent preview notice.
 
-### Prayer
+## Prayer
+
 - Five prayer cards: Fajr, Dhuhr, Asr, Maghrib, Isha.
 - Separate Waqt Start and Jamaat Time fields.
-- Per-prayer edit dialog with trigger basis (Waqt or Jamaat) and duration choices.
+- Per-prayer editor with trigger basis (Waqt or Jamaat) and duration choices.
 - Schedule edits update in-memory UI state only.
-- Location and automatic calculation are shown as not configured / coming soon.
+- Location and automatic calculation are not configured.
 
-### Mosques
+## Mosques
+
 - GPS, QR, and NFC method overview.
-- Add Mosque dialog with name, area/address, and preferred detection method.
-- Added entries are visible in the list and can be removed.
-- Entries are in-memory preview data; no GPS, camera, or NFC API is invoked.
+- Add Mosque form with name, area/address, and preferred detection method.
+- Added entries can be removed during the current app session.
+- No GPS, camera, or NFC API is invoked.
 
-### Active Session
-- Shows the empty session state and planned Prayer/Mosque sources.
-- No mute, vibrate, or restore action is exposed until the Sound State Manager is implemented.
+## Active Session
 
-### Activity
-- Empty-state timeline design for future activation and restoration events.
-- No location or sound activity is collected in this milestone.
+Shows an empty session state and planned Prayer/Mosque sources. No mute, vibrate, or restore action is exposed until the Sound State Manager is implemented.
 
-### Settings
-- English / বাংলা language selection.
-- Light / Dark appearance toggle.
-- Privacy-first explanation and Automation Health link.
-- Device automation controls remain unavailable until implemented.
+## Activity
 
-### Automation Health
-- Lists future checks for prayer schedule, background location, alarms/notifications, and sound control.
-- States are explanatory preview states, not live Android permission readings.
+Empty-state timeline design for future activation and restoration events. No location or sound activity is collected.
 
-## Interaction and state
+## Settings
 
-Prototype state is held in Compose state at the app root where navigation must preserve it:
-- Selected page
-- Language
-- Theme
-- Prayer schedule form values
-- Mosque entries
+English / Bengali language selection, Light / Dark appearance toggle, privacy-first explanation, and Automation Health link.
 
-The prototype state is intentionally not persisted across process restarts. Room and DataStore integration will be part of the data-layer milestone.
+## Automation Health
+
+Lists future checks for prayer schedule, background location, alarms/notifications, and sound control. These are explanatory preview states, not live Android permission readings.
 
 ## Design system
 
-- Primary: deep evergreen.
-- Secondary accent: muted brass/gold.
-- Light surfaces: warm off-white and clean white.
-- Dark surfaces: deep green-charcoal.
-- Cards: rounded corners, subtle elevation, restrained borders.
-- Spacing: consistent 8dp rhythm.
-- Typography: Material 3 type scale with platform font fallback for Bengali.
-- Accessibility: labelled navigation icons, text-backed status indicators, and large touch targets.
+- Primary: soft emerald green (#187A57).
+- Background: pale mint-cream (#F1F8F3).
+- Translucent white glass cards with restrained borders and elevation.
+- Highlight containers: pale mint (#DDF3E6).
+- Forest-green text for readable contrast.
+- 8dp spacing rhythm and Material 3 type scale.
 
 ## Completion criteria
 
-- All primary navigation destinations open.
-- Secondary pages can return to Home.
+- All primary destinations open and secondary pages return to Home.
 - Waqt/Jamaat values and trigger basis can be edited.
 - Mosques can be added and removed within the preview session.
-- Language and theme changes update the app immediately.
-- Every non-functional feature is labelled honestly as preview, not configured, or coming soon.
+- Language and theme changes update immediately.
+- Home shows live Gregorian and Hijri dates with their respective weekdays.
+- Every non-functional feature is clearly labelled as a preview or not configured.
