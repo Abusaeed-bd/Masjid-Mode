@@ -14,7 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -166,7 +166,7 @@ fun HomeScreen(
             QuickAccessRow(
                 title = uiText(isBangla, "Current sound session", "বর্তমান সাউন্ড সেশন"),
                 subtitle = uiText(isBangla, "View session status and restoration details", "সেশনের অবস্থা ও সাউন্ড ফেরানোর তথ্য দেখুন"),
-                icon = Icons.Filled.Shield,
+                icon = Icons.Filled.Security,
                 onClick = onOpenSession
             )
         }
