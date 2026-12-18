@@ -16,7 +16,7 @@ These are the initial project pins, not a promise that every local Android Studi
 
 1. Clone the repository.
 2. Open the repository root in Android Studio.
-3. Allow Gradle sync and install missing SDK components when prompted.
+3. Allow Gradle sync and install missing SDK components when prompted. For API 37, enable the Android SDK preview package channel.
 4. Select the `app` run configuration and launch on an Android 10+ emulator or device.
 
 ## Continuous integration
