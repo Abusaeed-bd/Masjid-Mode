@@ -2,10 +2,10 @@ package com.abusaeedbd.masjidmode.domain.prayer
 
 import com.batoulapps.adhan.CalculationMethod
 import com.batoulapps.adhan.Coordinates
-import com.batoulapps.adhan.DateComponents
 import com.batoulapps.adhan.HighLatitudeRule
 import com.batoulapps.adhan.Madhab
 import com.batoulapps.adhan.PrayerTimes
+import com.batoulapps.adhan.data.DateComponents
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -35,8 +35,9 @@ class PrayerTimeCalculator {
         val components = DateComponents(date.year, date.monthValue, date.dayOfMonth)
         val result = PrayerTimes(Coordinates(latitude, longitude), components, parameters)
 
-        fun localTime(value: java.util.Date) =
-            Instant.ofEpochMilli(value.time).atZone(zoneId).toLocalTime()
+        fun localTime(value: java.util.Date?): java.time.LocalTime =
+            requireNotNull(value) { "Prayer time calculation failed for the selected location and date." }
+                .let { Instant.ofEpochMilli(it.time).atZone(zoneId).toLocalTime() }
 
         return DailyPrayerTimes(
             date = date,
@@ -55,7 +56,7 @@ class PrayerTimeCalculator {
         PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE -> CalculationMethod.MUSLIM_WORLD_LEAGUE.parameters
         PrayerCalculationMethod.EGYPTIAN -> CalculationMethod.EGYPTIAN.parameters
         PrayerCalculationMethod.UMM_AL_QURA -> CalculationMethod.UMM_AL_QURA.parameters
-        PrayerCalculationMethod.MOONSIGHTING_COMMITTEE -> CalculationMethod.MOONSIGHTING_COMMITTEE.parameters
+        PrayerCalculationMethod.MOON_SIGHTING_COMMITTEE -> CalculationMethod.MOON_SIGHTING_COMMITTEE.parameters
         PrayerCalculationMethod.NORTH_AMERICA -> CalculationMethod.NORTH_AMERICA.parameters
     }
 }

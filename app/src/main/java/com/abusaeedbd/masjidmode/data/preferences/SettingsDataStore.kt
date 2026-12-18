@@ -75,7 +75,7 @@ class SettingsDataStore(private val context: Context) {
     }
 
     suspend fun updateCalculation(method: String, asrMethod: String) {
-        require(method in setOf("KARACHI", "MUSLIM_WORLD_LEAGUE", "EGYPTIAN", "UMM_AL_QURA", "MOONSIGHTING_COMMITTEE", "NORTH_AMERICA"))
+        require(method in setOf("KARACHI", "MUSLIM_WORLD_LEAGUE", "EGYPTIAN", "UMM_AL_QURA", "MOON_SIGHTING_COMMITTEE", "NORTH_AMERICA"))
         require(asrMethod in setOf("HANAFI", "STANDARD"))
         context.masjidSettings.edit {
             it[Keys.calculationMethod] = method
