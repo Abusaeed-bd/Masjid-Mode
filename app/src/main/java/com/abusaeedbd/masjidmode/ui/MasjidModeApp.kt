@@ -369,7 +369,7 @@ fun MasjidModeApp(container: AppContainer) {
                                     container.settings.updatePrayerAutomationEnabled(enabled)
                                     val count = container.prayerAutomationPlanner.rebuildNextDays()
                                     locationStatus = if (enabled) {
-                                        uiText(isBangla, "$count prayer triggers scheduled.", "$countটি নামাজের trigger নির্ধারিত হয়েছে।")
+                                        uiText(isBangla, "$count prayer triggers scheduled.", "${count}টি নামাজের trigger নির্ধারিত হয়েছে।")
                                     } else {
                                         uiText(isBangla, "Prayer automation paused.", "নামাজের অটোমেশন বন্ধ রাখা হয়েছে।")
                                     }
