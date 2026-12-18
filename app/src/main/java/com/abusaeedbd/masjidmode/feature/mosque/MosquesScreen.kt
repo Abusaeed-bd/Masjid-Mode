@@ -46,7 +46,7 @@ fun MosquesScreen(
     isBangla: Boolean,
     mosques: List<MosqueUi>,
     onAddMosque: (MosqueUi) -> Unit,
-    onRemoveMosque: (Int) -> Unit
+    onRemoveMosque: (Long) -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
 
@@ -195,7 +195,7 @@ fun MosquesScreen(
             isBangla = isBangla,
             onDismiss = { showAddDialog = false },
             onSave = { name, address, method ->
-                onAddMosque(MosqueUi(mosques.size + 1, name, address, method))
+                onAddMosque(MosqueUi(mosques.size.toLong() + 1L, name, address, method))
                 showAddDialog = false
             }
         )
