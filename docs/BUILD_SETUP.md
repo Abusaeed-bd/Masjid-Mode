@@ -19,6 +19,10 @@ These are the initial project pins, not a promise that every local Android Studi
 3. Allow Gradle sync and install missing SDK components when prompted.
 4. Select the `app` run configuration and launch on an Android 10+ emulator or device.
 
+## Continuous integration
+
+A GitHub Actions workflow at `.github/workflows/android-ci.yml` installs JDK 17, Android SDK Platform 37, and Gradle 9.6.0, then runs `:app:assembleDebug` on pushes to `main` and pull requests.
+
 ## Build from command line
 
 Once the Gradle Wrapper files are present, use:
