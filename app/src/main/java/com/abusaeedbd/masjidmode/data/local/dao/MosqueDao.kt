@@ -19,6 +19,12 @@ interface MosqueDao {
     @Query("SELECT * FROM mosques WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): MosqueEntity?
 
+    @Query("SELECT * FROM mosques WHERE qrCodeId = :codeId LIMIT 1")
+    suspend fun getByQrCodeId(codeId: String): MosqueEntity?
+
+    @Query("SELECT * FROM mosques WHERE nfcTagId = :tagId LIMIT 1")
+    suspend fun getByNfcTagId(tagId: String): MosqueEntity?
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(mosque: MosqueEntity): Long
 

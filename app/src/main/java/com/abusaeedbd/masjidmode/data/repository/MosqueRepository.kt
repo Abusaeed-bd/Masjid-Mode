@@ -20,5 +20,10 @@ class MosqueRepository(private val dao: MosqueDao) {
         dao.update(mosque)
     }
 
+    suspend fun getById(id: Long): MosqueEntity? = dao.getById(id)
+    suspend fun getByQrCodeId(codeId: String): MosqueEntity? = dao.getByQrCodeId(codeId)
+    suspend fun getByNfcTagId(tagId: String): MosqueEntity? = dao.getByNfcTagId(tagId)
+    suspend fun enabledMosques(): List<MosqueEntity> = dao.getEnabled()
+
     suspend fun remove(id: Long) = dao.deleteById(id)
 }
