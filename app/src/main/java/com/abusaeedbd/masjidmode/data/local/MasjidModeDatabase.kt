@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.abusaeedbd.masjidmode.domain.model.Mosque
 import com.abusaeedbd.masjidmode.domain.model.PrayerName
 import com.abusaeedbd.masjidmode.domain.model.PrayerSchedule
 import com.abusaeedbd.masjidmode.domain.model.ScheduleSource
@@ -67,11 +68,33 @@ class MasjidModeDatabase(context: Context) :
                 error_code TEXT
             )
         """.trimIndent())
+        createMosquesTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Add explicit forward-only ALTER TABLE migrations with each future schema version.
+        if (oldVersion < 2) createMosquesTable(db)
         // Destructive migration is intentionally not used.
+    }
+
+    private fun createMosquesTable(db: SQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS mosques (
+                id TEXT PRIMARY KEY NOT NULL,
+                name TEXT NOT NULL,
+                address TEXT,
+                latitude REAL,
+                longitude REAL,
+                radius_meters REAL NOT NULL DEFAULT 150,
+                gps_enabled INTEGER NOT NULL DEFAULT 0,
+                qr_payload TEXT,
+                nfc_tag_id TEXT,
+                is_enabled INTEGER NOT NULL DEFAULT 1,
+                created_at_millis INTEGER NOT NULL,
+                is_inside INTEGER NOT NULL DEFAULT 0,
+                active_session_id TEXT,
+                exit_pending_since_millis INTEGER
+            )
+        """.trimIndent())
     }
 
     fun savePrayerSchedule(schedule: PrayerSchedule) {
@@ -263,6 +286,144 @@ class MasjidModeDatabase(context: Context) :
         writableDatabase.delete("sound_state", "singleton_id = 1", null)
     }
 
+    fun saveMosque(mosque: Mosque) {
+        val values = ContentValues().apply {
+            put("id", mosque.id)
+            put("name", mosque.name)
+            put("address", mosque.address)
+            if (mosque.latitude == null) putNull("latitude") else put("latitude", mosque.latitude)
+            if (mosque.longitude == null) putNull("longitude") else put("longitude", mosque.longitude)
+            put("radius_meters", mosque.radiusMeters)
+            put("gps_enabled", if (mosque.gpsEnabled) 1 else 0)
+            put("qr_payload", mosque.qrPayload)
+            put("nfc_tag_id", mosque.nfcTagId)
+            put("is_enabled", if (mosque.isEnabled) 1 else 0)
+            put("created_at_millis", mosque.createdAtMillis)
+            put("is_inside", if (mosque.isInside) 1 else 0)
+            put("active_session_id", mosque.activeSessionId)
+            if (mosque.exitPendingSinceMillis == null) putNull("exit_pending_since_millis")
+            else put("exit_pending_since_millis", mosque.exitPendingSinceMillis)
+        }
+        writableDatabase.insertWithOnConflict("mosques", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun getMosques(): List<Mosque> =
+        readableDatabase.query("mosques", null, null, null, null, null, "name COLLATE NOCASE ASC").use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) add(cursor.toMosque())
+            }
+        }
+
+    fun getMosque(mosqueId: String): Mosque? =
+        readableDatabase.query("mosques", null, "id = ?", arrayOf(mosqueId), null, null, null).use { cursor ->
+            if (cursor.moveToFirst()) cursor.toMosque() else null
+        }
+
+    fun deleteMosque(mosqueId: String) {
+        writableDatabase.delete("mosques", "id = ?", arrayOf(mosqueId))
+    }
+
+    fun markMosqueEntered(
+        mosqueId: String,
+        activeSessionId: String?,
+        nowMillis: Long = System.currentTimeMillis()
+    ) {
+        val values = ContentValues().apply {
+            put("is_inside", 1)
+            if (activeSessionId != null) put("active_session_id", activeSessionId)
+            putNull("exit_pending_since_millis")
+        }
+        writableDatabase.update("mosques", values, "id = ?", arrayOf(mosqueId))
+        recordEvent(
+            activeSessionId,
+            "MOSQUE_GEOFENCE_ENTER",
+            nowMillis,
+            "INSIDE",
+            null
+        )
+    }
+
+    fun markMosqueExitPending(mosqueId: String, nowMillis: Long = System.currentTimeMillis()) {
+        writableDatabase.update(
+            "mosques",
+            ContentValues().apply {
+                put("is_inside", 1)
+                put("exit_pending_since_millis", nowMillis)
+            },
+            "id = ?",
+            arrayOf(mosqueId)
+        )
+        recordEvent("mosque-gps:" + mosqueId, "MOSQUE_GEOFENCE_EXIT_PENDING", nowMillis, "GRACE_PERIOD", null)
+    }
+
+    fun completeMosqueExitIfDue(
+        mosqueId: String,
+        nowMillis: Long = System.currentTimeMillis(),
+        graceMillis: Long
+    ): String? {
+        val state = readableDatabase.query(
+            "mosques",
+            arrayOf("exit_pending_since_millis", "active_session_id"),
+            "id = ?",
+            arrayOf(mosqueId),
+            null,
+            null,
+            null
+        ).use { cursor ->
+            if (!cursor.moveToFirst() || cursor.isNull(0)) null
+            else cursor.getLong(0) to if (cursor.isNull(1)) null else cursor.getString(1)
+        } ?: return null
+
+        val (pendingSince, activeSessionId) = state
+        if (nowMillis - pendingSince < graceMillis) return null
+        val updated = writableDatabase.update(
+            "mosques",
+            ContentValues().apply {
+                put("is_inside", 0)
+                putNull("active_session_id")
+                putNull("exit_pending_since_millis")
+            },
+            "id = ? AND exit_pending_since_millis = ?",
+            arrayOf(mosqueId, pendingSince.toString())
+        )
+        if (updated > 0) {
+            recordEvent(
+                activeSessionId,
+                "MOSQUE_GEOFENCE_EXIT_CONFIRMED",
+                nowMillis,
+                "OUTSIDE",
+                null
+            )
+            return activeSessionId
+        }
+        return null
+    }
+
+    private fun android.database.Cursor.toMosque(): Mosque {
+        val latitudeIndex = getColumnIndexOrThrow("latitude")
+        val longitudeIndex = getColumnIndexOrThrow("longitude")
+        val qrIndex = getColumnIndexOrThrow("qr_payload")
+        val nfcIndex = getColumnIndexOrThrow("nfc_tag_id")
+        val exitIndex = getColumnIndexOrThrow("exit_pending_since_millis")
+        val activeSessionIndex = getColumnIndexOrThrow("active_session_id")
+        return Mosque(
+            id = getString(getColumnIndexOrThrow("id")),
+            name = getString(getColumnIndexOrThrow("name")),
+            address = getString(getColumnIndexOrThrow("address")),
+            latitude = if (isNull(latitudeIndex)) null else getDouble(latitudeIndex),
+            longitude = if (isNull(longitudeIndex)) null else getDouble(longitudeIndex),
+            radiusMeters = getDouble(getColumnIndexOrThrow("radius_meters")),
+            gpsEnabled = getInt(getColumnIndexOrThrow("gps_enabled")) == 1,
+            qrPayload = if (isNull(qrIndex)) null else getString(qrIndex),
+            nfcTagId = if (isNull(nfcIndex)) null else getString(nfcIndex),
+            isEnabled = getInt(getColumnIndexOrThrow("is_enabled")) == 1,
+            createdAtMillis = getLong(getColumnIndexOrThrow("created_at_millis")),
+            isInside = getInt(getColumnIndexOrThrow("is_inside")) == 1,
+            activeSessionId = if (isNull(activeSessionIndex)) null else getString(activeSessionIndex),
+            exitPendingSinceMillis = if (isNull(exitIndex)) null else getLong(exitIndex)
+        )
+    }
+
     private fun addEvent(
         db: SQLiteDatabase,
         sessionId: String?,
@@ -283,7 +444,7 @@ class MasjidModeDatabase(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "masjid_mode.db"
-        private const val DATABASE_VERSION = 1
+        private const val DATABASE_VERSION = 2
         const val STATUS_ACTIVE = "ACTIVE"
         const val STATUS_COMPLETED = "COMPLETED"
         const val STATUS_FAILED = "FAILED"

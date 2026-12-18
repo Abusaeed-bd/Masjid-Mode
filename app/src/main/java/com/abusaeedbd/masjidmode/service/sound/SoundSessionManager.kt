@@ -31,7 +31,7 @@ class SoundSessionManager(context: Context) {
         durationMinutes: Int,
         nowMillis: Long = System.currentTimeMillis()
     ): SoundSessionResult {
-        if (durationMinutes !in 1..360) {
+        if (durationMinutes !in 1..720) {
             return SoundSessionResult(SoundSessionOutcome.FAILED, ringerController.currentMode(), "INVALID_DURATION")
         }
         val expiresAt = nowMillis + durationMinutes * 60_000L

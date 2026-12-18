@@ -3,6 +3,8 @@ package com.abusaeedbd.masjidmode.receiver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.abusaeedbd.masjidmode.data.local.MasjidModeDatabase
+import com.abusaeedbd.masjidmode.service.geofence.MosqueGeofenceManager
 import com.abusaeedbd.masjidmode.service.prayer.PrayerAutomationManager
 import com.abusaeedbd.masjidmode.service.sound.SoundSessionManager
 import java.util.concurrent.Executors
@@ -22,6 +24,26 @@ class AutomationRecoveryReceiver : BroadcastReceiver() {
                         soundManager.reconcile()
                         soundManager.rescheduleActiveExpiryAlarms()
                         PrayerAutomationManager(context).rebuildNextTwoDays()
+                        runCatching {
+                            MosqueGeofenceManager(context).registerAllEnabledMosques()
+                                .addOnFailureListener { error ->
+                                    MasjidModeDatabase(context).recordEvent(
+                                        null,
+                                        "MOSQUE_GEOFENCE_REBUILD_FAILED",
+                                        System.currentTimeMillis(),
+                                        "FAILED",
+                                        error.javaClass.simpleName
+                                    )
+                                }
+                        }.onFailure { error ->
+                            MasjidModeDatabase(context).recordEvent(
+                                null,
+                                "MOSQUE_GEOFENCE_REBUILD_FAILED",
+                                System.currentTimeMillis(),
+                                "FAILED",
+                                error.javaClass.simpleName
+                            )
+                        }
                     } finally {
                         pending.finish()
                     }
