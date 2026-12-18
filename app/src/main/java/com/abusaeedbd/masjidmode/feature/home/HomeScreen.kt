@@ -184,7 +184,7 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Shield,
+                    imageVector = Icons.Filled.Security,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )

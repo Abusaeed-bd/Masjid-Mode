@@ -98,7 +98,7 @@ fun MasjidModeApp() {
                             )
                             if (page == AppPage.HOME) {
                                 Text(
-                                    "Your prayer companion",
+                                    uiText(isBangla, "Your prayer companion", "আপনার নামাজের সঙ্গী"),
                                     style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
                                     color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
                                 )

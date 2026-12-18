@@ -182,7 +182,7 @@ private fun PrayerScheduleCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(prayer.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(localPrayerName(prayer.name, isBangla), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
                         uiText(isBangla, "Daily prayer", "দৈনিক নামাজ"),
                         style = MaterialTheme.typography.labelSmall,
@@ -222,7 +222,7 @@ private fun PrayerScheduleCard(
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    prayer.durationMinutes.toString() + " min",
+                    prayer.durationMinutes.toString() + " " + uiText(isBangla, "min", "মিনিট"),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -272,7 +272,7 @@ private fun PrayerEditorDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                prayer.name + " " + uiText(isBangla, "schedule", "সময় নির্ধারণ"),
+                localPrayerName(prayer.name, isBangla) + " " + uiText(isBangla, "schedule", "সময় নির্ধারণ"),
                 fontWeight = FontWeight.SemiBold
             )
         },
@@ -367,4 +367,16 @@ private fun PrayerEditorDialog(
             }
         }
     )
+}
+
+private fun localPrayerName(name: String, isBangla: Boolean): String {
+    if (!isBangla) return name
+    return when (name) {
+        "Fajr" -> "ফজর"
+        "Dhuhr" -> "জোহর"
+        "Asr" -> "আসর"
+        "Maghrib" -> "মাগরিব"
+        "Isha" -> "এশা"
+        else -> name
+    }
 }
