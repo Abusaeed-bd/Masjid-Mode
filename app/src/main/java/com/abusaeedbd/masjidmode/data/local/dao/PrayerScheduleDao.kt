@@ -13,8 +13,11 @@ interface PrayerScheduleDao {
     @Query("SELECT * FROM prayer_schedules WHERE scheduleDate = '' ORDER BY CASE prayerName WHEN 'FAJR' THEN 1 WHEN 'DHUHR' THEN 2 WHEN 'ASR' THEN 3 WHEN 'MAGHRIB' THEN 4 WHEN 'ISHA' THEN 5 ELSE 6 END")
     fun observeDailyTemplates(): Flow<List<PrayerScheduleEntity>>
 
-    @Query("SELECT * FROM prayer_schedules WHERE scheduleDate = :date ORDER BY prayerName")
+    @Query("SELECT * FROM prayer_schedules WHERE scheduleDate = :date ORDER BY CASE prayerName WHEN 'FAJR' THEN 1 WHEN 'DHUHR' THEN 2 WHEN 'ASR' THEN 3 WHEN 'MAGHRIB' THEN 4 WHEN 'ISHA' THEN 5 ELSE 6 END")
     fun observeOverrides(date: String): Flow<List<PrayerScheduleEntity>>
+
+    @Query("SELECT * FROM prayer_schedules WHERE scheduleDate = :date")
+    suspend fun getOverrides(date: String): List<PrayerScheduleEntity>
 
     @Query("SELECT * FROM prayer_schedules WHERE scheduleDate = ''")
     suspend fun getDailyTemplates(): List<PrayerScheduleEntity>

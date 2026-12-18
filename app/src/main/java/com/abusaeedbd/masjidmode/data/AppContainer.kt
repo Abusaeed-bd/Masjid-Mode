@@ -9,6 +9,8 @@ import com.abusaeedbd.masjidmode.data.preferences.SettingsDataStore
 import com.abusaeedbd.masjidmode.data.repository.MosqueRepository
 import com.abusaeedbd.masjidmode.data.repository.PrayerScheduleRepository
 import com.abusaeedbd.masjidmode.data.repository.SessionRepository
+import com.abusaeedbd.masjidmode.domain.prayer.PrayerTimeCalculator
+import com.abusaeedbd.masjidmode.location.DeviceLocationProvider
 
 class AppContainer(context: Context) {
     private val database = MasjidDatabase.getInstance(context)
@@ -19,4 +21,6 @@ class AppContainer(context: Context) {
     val soundStateManager = SoundStateManager(context, sessions, settings)
     val alarmScheduler = AutomationAlarmScheduler(context)
     val silentSessions = SilentSessionCoordinator(soundStateManager, alarmScheduler, sessions, settings)
+    val prayerTimeCalculator = PrayerTimeCalculator()
+    val locationProvider = DeviceLocationProvider(context)
 }

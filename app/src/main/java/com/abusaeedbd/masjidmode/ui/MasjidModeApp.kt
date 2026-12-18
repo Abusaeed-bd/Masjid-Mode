@@ -1,5 +1,11 @@
 package com.abusaeedbd.masjidmode.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -46,6 +53,8 @@ import com.abusaeedbd.masjidmode.data.AppContainer
 import com.abusaeedbd.masjidmode.data.local.entity.MosqueEntity
 import com.abusaeedbd.masjidmode.data.local.entity.PrayerScheduleEntity
 import com.abusaeedbd.masjidmode.data.preferences.UserSettings
+import com.abusaeedbd.masjidmode.domain.prayer.AsrMethod
+import com.abusaeedbd.masjidmode.domain.prayer.PrayerCalculationMethod
 import com.abusaeedbd.masjidmode.feature.activity.ActivityScreen
 import com.abusaeedbd.masjidmode.feature.active.ActiveSessionScreen
 import com.abusaeedbd.masjidmode.feature.health.AutomationHealthScreen
@@ -55,9 +64,14 @@ import com.abusaeedbd.masjidmode.feature.prayer.PrayerScreen
 import com.abusaeedbd.masjidmode.feature.settings.SettingsScreen
 import com.abusaeedbd.masjidmode.ui.theme.MasjidModeTheme
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.time.LocalDate
+import java.time.ZoneId
 
 private data class MainTab(
     val page: AppPage,
@@ -70,11 +84,94 @@ fun MasjidModeApp(container: AppContainer) {
     var page by rememberSaveable { mutableStateOf(AppPage.HOME) }
     val scope = rememberCoroutineScope()
     val settings by container.settings.settings.collectAsState(initial = UserSettings())
-    val prayerRows by container.prayerSchedules.dailySchedules.collectAsState(initial = emptyList())
+    val context = LocalContext.current
+    var locationStatus by rememberSaveable { mutableStateOf("") }
+    val today by produceState(initialValue = LocalDate.now()) {
+        while (true) {
+            value = LocalDate.now()
+            delay(60_000L)
+        }
+    }
+    val dateScheduleFlow = androidx.compose.runtime.remember(today) {
+        container.prayerSchedules.observeForDate(today)
+    }
+    val prayerRows by dateScheduleFlow.collectAsState(initial = emptyList())
     val mosqueRows by container.mosques.mosques.collectAsState(initial = emptyList())
 
     LaunchedEffect(Unit) {
         container.prayerSchedules.ensureDefaultSchedules()
+    }
+
+    LaunchedEffect(
+        settings.latitude,
+        settings.longitude,
+        settings.timezoneId,
+        settings.calculationMethod,
+        settings.asrMethod,
+        today
+    ) {
+        val latitude = settings.latitude
+        val longitude = settings.longitude
+        if (latitude != null && longitude != null) {
+            container.prayerSchedules.ensureDefaultSchedules()
+            runCatching {
+                withContext(Dispatchers.Default) {
+                    container.prayerTimeCalculator.calculate(
+                        latitude = latitude,
+                        longitude = longitude,
+                        date = today,
+                        timezoneId = settings.timezoneId,
+                        method = PrayerCalculationMethod.valueOf(settings.calculationMethod),
+                        asrMethod = AsrMethod.valueOf(settings.asrMethod)
+                    )
+                }
+            }.onSuccess { calculated ->
+                container.prayerSchedules.saveCalculatedTimes(today, calculated)
+            }
+        }
+    }
+
+    val saveCurrentLocation: suspend () -> Unit = {
+        val location = container.locationProvider.currentLocation()
+        container.settings.updateLocation(
+            latitude = location.latitude,
+            longitude = location.longitude,
+            timezoneId = ZoneId.systemDefault().id
+        )
+        locationStatus = String.format(Locale.ENGLISH, "Location saved: %.4f, %.4f", location.latitude, location.longitude)
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) {
+            scope.launch {
+                runCatching { saveCurrentLocation() }
+                    .onFailure { locationStatus = it.message ?: "Unable to read location." }
+            }
+        } else {
+            locationStatus = uiText(isBangla = settings.language == "bn", english = "Location permission was not granted.", bangla = "লোকেশন অনুমতি দেওয়া হয়নি।")
+        }
+    }
+
+    val requestCurrentLocation = {
+        val hasFine = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val hasCoarse = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (hasFine || hasCoarse) {
+            scope.launch {
+                runCatching { saveCurrentLocation() }
+                    .onFailure { locationStatus = it.message ?: "Unable to read location." }
+            }
+        } else {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                    Manifest.permission.ACCESS_FINE_LOCATION
+                )
+            )
+        }
     }
 
     val isBangla = settings.language == "bn"
@@ -227,11 +324,32 @@ fun MasjidModeApp(container: AppContainer) {
                     contentPadding = innerPadding,
                     isBangla = isBangla,
                     darkTheme = settings.isDarkTheme,
+                    latitude = settings.latitude,
+                    longitude = settings.longitude,
+                    locationStatus = locationStatus,
+                    calculationMethod = settings.calculationMethod,
+                    asrMethod = settings.asrMethod,
+                    hijriAdjustmentDays = settings.hijriAdjustmentDays,
+                    soundProfile = settings.defaultSoundProfile,
+                    autoRestoreEnabled = settings.autoRestoreEnabled,
                     onDarkThemeChange = { enabled ->
                         scope.launch { container.settings.updateDarkTheme(enabled) }
                     },
                     onLanguageChange = { bangla ->
                         scope.launch { container.settings.updateLanguage(if (bangla) "bn" else "en") }
+                    },
+                    onSetLocation = requestCurrentLocation,
+                    onCalculationMethodChange = { method ->
+                        scope.launch { container.settings.updateCalculation(method, settings.asrMethod) }
+                    },
+                    onAsrMethodChange = { method ->
+                        scope.launch { container.settings.updateCalculation(settings.calculationMethod, method) }
+                    },
+                    onHijriAdjustmentChange = { days ->
+                        scope.launch { container.settings.updateHijriAdjustment(days) }
+                    },
+                    onSoundSettingsChange = { profile, restore ->
+                        scope.launch { container.settings.updateSoundSettings(profile, restore) }
                     },
                     onOpenHealth = { page = AppPage.HEALTH }
                 )

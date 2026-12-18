@@ -147,8 +147,8 @@ fun PrayerScreen(
         PreviewNotice(
             uiText(
                 isBangla,
-                "Schedule edits in this prototype are temporary and remain in memory only. No prayer alarms are created yet.",
-                "এই প্রোটোটাইপে সময়সূচির পরিবর্তন সাময়িকভাবে মেমোরিতে থাকে। এখনো কোনো নামাজের অ্যালার্ম তৈরি হয় না।"
+                "Prayer schedule edits are saved on this device. Automatic prayer calculation uses your saved location; automatic sound sessions still require final setup and testing.",
+                "নামাজের সময়সূচি এই ডিভাইসে সংরক্ষিত হয়। স্বয়ংক্রিয় সময় গণনার জন্য লোকেশন প্রয়োজন; সাউন্ড অটোমেশন এখনো চূড়ান্ত সংযোগ ও পরীক্ষার অপেক্ষায়।"
             )
         )
     }

@@ -2,10 +2,23 @@ package com.abusaeedbd.masjidmode.data.repository
 
 import com.abusaeedbd.masjidmode.data.local.dao.PrayerScheduleDao
 import com.abusaeedbd.masjidmode.data.local.entity.PrayerScheduleEntity
+import com.abusaeedbd.masjidmode.domain.prayer.DailyPrayerTimes
+import com.abusaeedbd.masjidmode.domain.prayer.PrayerName
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 class PrayerScheduleRepository(private val dao: PrayerScheduleDao) {
     val dailySchedules: Flow<List<PrayerScheduleEntity>> = dao.observeDailyTemplates()
+
+    fun observeForDate(date: LocalDate): Flow<List<PrayerScheduleEntity>> {
+        val dateKey = date.toString()
+        return combine(dao.observeDailyTemplates(), dao.observeOverrides(dateKey)) { templates, overrides ->
+            val byName = overrides.associateBy { it.prayerName }
+            templates.map { template -> byName[template.prayerName] ?: template }
+        }
+    }
 
     suspend fun ensureDefaultSchedules() {
         if (dao.countDailyTemplates() == 0) {
@@ -31,8 +44,48 @@ class PrayerScheduleRepository(private val dao: PrayerScheduleDao) {
     }
 
     suspend fun update(schedule: PrayerScheduleEntity) {
+        require(schedule.silentDurationMinutes in 1..720)
+        require(schedule.triggerBasis in setOf("WAQT_START", "JAMAAT_TIME"))
+        require(schedule.soundProfile in setOf("SILENT", "VIBRATE"))
+        schedule.waqtTime?.let { requireTime(it) }
+        schedule.jamaatTime?.let { requireTime(it) }
         dao.update(schedule.copy(updatedAtEpochMillis = System.currentTimeMillis()))
     }
 
+    suspend fun saveCalculatedTimes(date: LocalDate, times: DailyPrayerTimes) {
+        require(times.date == date)
+        val dateKey = date.toString()
+        val templates = dao.getDailyTemplates().associateBy { it.prayerName }
+        val overrides = dao.getOverrides(dateKey).associateBy { it.prayerName }
+
+        val names = listOf(
+            PrayerName.FAJR to "FAJR",
+            PrayerName.DHUHR to "DHUHR",
+            PrayerName.ASR to "ASR",
+            PrayerName.MAGHRIB to "MAGHRIB",
+            PrayerName.ISHA to "ISHA"
+        )
+        names.forEach { (prayer, key) ->
+            val current = overrides[key]
+            if (current?.sourceType == "MANUAL") return@forEach
+            val template = current ?: templates[key] ?: return@forEach
+            dao.upsert(
+                template.copy(
+                    id = current?.id ?: 0L,
+                    scheduleDate = dateKey,
+                    waqtTime = times[prayer].format(DateTimeFormatter.ofPattern("HH:mm")),
+                    sourceType = "AUTOMATIC",
+                    updatedAtEpochMillis = System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
     suspend fun scheduleFor(id: Long): PrayerScheduleEntity? = dao.getById(id)
+
+    private fun requireTime(value: String) {
+        require(Regex("^([01]?[0-9]|2[0-3]):[0-5][0-9]$").matches(value)) {
+            "Time must use 24-hour HH:mm format."
+        }
+    }
 }

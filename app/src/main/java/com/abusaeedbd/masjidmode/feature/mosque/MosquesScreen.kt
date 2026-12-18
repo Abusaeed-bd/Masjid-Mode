@@ -184,8 +184,8 @@ fun MosquesScreen(
         PreviewNotice(
             uiText(
                 isBangla,
-                "Adding a mosque here updates this UI preview only. GPS registration, camera scanning and NFC reading are not connected yet.",
-                "এখানে মসজিদ যোগ করলে শুধু UI প্রিভিউ আপডেট হবে। GPS, ক্যামেরা স্ক্যান ও NFC এখনো যুক্ত হয়নি।"
+                "Mosque details are saved locally. GPS geofence registration, QR scanning and NFC tag reading will be enabled in the next detection milestone.",
+                "মসজিদের তথ্য ডিভাইসে সংরক্ষিত হয়। GPS geofence, QR স্ক্যান ও NFC শনাক্তকরণ পরবর্তী detection milestone-এ চালু হবে।"
             )
         )
     }
