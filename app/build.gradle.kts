@@ -45,6 +45,7 @@ dependencies {
     implementation(libs.adhan)
     implementation(libs.play.services.location)
     implementation(libs.play.services.code.scanner)
+    implementation(libs.zxing.core)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
