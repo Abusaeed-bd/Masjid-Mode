@@ -5,6 +5,13 @@ All notable changes to Masjid Mode will be documented here.
 ## [Unreleased]
 
 ### Added
+- Android Gradle project and Compose application shell.
+- Home, Prayer, Mosques, History, and Settings navigation screens.
+- Initial green-and-neutral light/dark theme.
+- GitHub Actions Android build workflow.
+
+
+### Added
 - Initial public repository foundation.
 - Product blueprint, draft SRS, technical specification, database schema, UI/UX guidelines, and user flows.
 - Apache License 2.0 and contribution guidelines.
