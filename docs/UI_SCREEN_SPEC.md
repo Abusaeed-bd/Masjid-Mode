@@ -12,7 +12,7 @@ Secondary pages: Active Session and Automation Health.
 ## Home
 
 - Welcome header and product promise.
-- Dual Date Bar: Gregorian date and English weekday alongside Hijri date and Arabic weekday.
+- Dual Date Bar: Gregorian date and English weekday alongside Hijri date and English weekday.
 - The date bar uses the device's current local date and refreshes while the app remains open.
 - Gregorian date is formatted in English; Hijri date is formatted in Arabic using the platform Hijrah calendar data.
 - Main call to action opens Prayer.
