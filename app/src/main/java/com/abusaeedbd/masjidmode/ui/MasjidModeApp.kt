@@ -205,5 +205,7 @@ private fun Mosque.toUiModel(): MosqueUi = MosqueUi(
     longitude = longitude,
     radiusMeters = radiusMeters,
     gpsEnabled = gpsEnabled,
-    isInside = isInside
+    isInside = isInside,
+    qrPayload = qrPayload,
+    nfcTagId = nfcTagId
 )

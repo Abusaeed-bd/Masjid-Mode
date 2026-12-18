@@ -47,6 +47,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.abusaeedbd.masjidmode.data.local.MasjidModeDatabase
 import com.abusaeedbd.masjidmode.domain.model.Mosque
+import com.abusaeedbd.masjidmode.domain.model.SessionSource
+import com.abusaeedbd.masjidmode.domain.model.SoundProfile
 import com.abusaeedbd.masjidmode.service.geofence.MosqueGeofenceManager
 import com.abusaeedbd.masjidmode.service.sound.SoundSessionManager
 import com.abusaeedbd.masjidmode.ui.MosqueUi
@@ -54,6 +56,9 @@ import com.abusaeedbd.masjidmode.ui.components.PageHeader
 import com.abusaeedbd.masjidmode.ui.components.PreviewNotice
 import com.abusaeedbd.masjidmode.ui.components.StatusPill
 import com.abusaeedbd.masjidmode.ui.uiText
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -200,6 +205,99 @@ fun MosquesScreen(
             !hasBackgroundLocation() -> showBackgroundPermissionDialog = true
             else -> enableGps(mosqueId)
         }
+    }
+
+    fun scanQr(mosqueId: String, registerCode: Boolean) {
+        val mosque = savedMosques.firstOrNull { it.id == mosqueId } ?: return
+        val options = GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+            .build()
+        val scanner = GmsBarcodeScanning.getClient(context, options)
+
+        scanner.startScan()
+            .addOnSuccessListener { barcode ->
+                val payload = barcode.rawValue?.trim()
+                if (payload.isNullOrBlank() || payload.length > 2048) {
+                    statusMessage = uiText(isBangla, "The QR code is empty or too large.", "QR code খালি অথবা অতিরিক্ত বড়।")
+                    return@addOnSuccessListener
+                }
+
+                if (registerCode) {
+                    scope.launch {
+                        val duplicate = withContext(Dispatchers.IO) {
+                            database.getMosques().any { it.id != mosqueId && it.qrPayload == payload }
+                        }
+                        if (duplicate) {
+                            statusMessage = uiText(
+                                isBangla,
+                                "This QR code is already assigned to another mosque.",
+                                "এই QR code অন্য একটি মসজিদে যুক্ত আছে।"
+                            )
+                        } else {
+                            withContext(Dispatchers.IO) {
+                                database.getMosque(mosqueId)?.let { current ->
+                                    database.saveMosque(current.copy(qrPayload = payload, preferredDetectionMethod = "QR"))
+                                }
+                            }
+                            statusMessage = uiText(
+                                isBangla,
+                                "QR code registered. Scan it again when you enter this mosque.",
+                                "QR code নিবন্ধিত হয়েছে। মসজিদে প্রবেশের সময় আবার স্ক্যান করুন।"
+                            )
+                            refreshMosques()
+                        }
+                    }
+                } else {
+                    if (mosque.qrPayload.isNullOrBlank() || payload != mosque.qrPayload) {
+                        statusMessage = uiText(
+                            isBangla,
+                            "This QR code does not match the selected mosque.",
+                            "এই QR code নির্বাচিত মসজিদের সঙ্গে মেলে না।"
+                        )
+                        return@addOnSuccessListener
+                    }
+                    scope.launch {
+                        val alreadyActive = withContext(Dispatchers.IO) {
+                            database.getActiveSoundLeases().any {
+                                it.source == SessionSource.MOSQUE_QR && it.sourceId == mosqueId
+                            }
+                        }
+                        if (alreadyActive) {
+                            statusMessage = uiText(
+                                isBangla,
+                                "A QR-based Silent session is already active.",
+                                "QR-এর মাধ্যমে Silent session ইতিমধ্যে চালু আছে।"
+                            )
+                        } else {
+                            val result = withContext(Dispatchers.IO) {
+                                SoundSessionManager(context).startSession(
+                                    sessionId = "mosque-qr:" + mosqueId + ":" + UUID.randomUUID(),
+                                    source = SessionSource.MOSQUE_QR,
+                                    sourceId = mosqueId,
+                                    profile = SoundProfile.SILENT,
+                                    durationMinutes = 120
+                                )
+                            }
+                            statusMessage = if (result.outcome.name == "APPLIED") {
+                                uiText(
+                                    isBangla,
+                                    "Silent session started for 120 minutes.",
+                                    "১২০ মিনিটের Silent session শুরু হয়েছে।"
+                                )
+                            } else {
+                                result.errorCode ?: result.outcome.name
+                            }
+                        }
+                    }
+                }
+            }
+            .addOnCanceledListener {
+                statusMessage = uiText(isBangla, "QR scan cancelled.", "QR scan বাতিল হয়েছে।")
+            }
+            .addOnFailureListener { error ->
+                statusMessage = error.localizedMessage
+                    ?: uiText(isBangla, "QR scanner is unavailable on this device.", "এই ডিভাইসে QR scanner পাওয়া যাচ্ছে না।")
+            }
     }
 
     fun disableGps(mosque: MosqueUi) {
@@ -396,18 +494,30 @@ fun MosquesScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            if (mosque.detectionMethod == "GPS") {
-                                if (mosque.gpsEnabled) {
-                                    TextButton(onClick = { disableGps(mosque) }) {
-                                        Text(uiText(isBangla, "Disable GPS", "GPS বন্ধ করুন"))
-                                    }
-                                } else {
-                                    Button(onClick = { requestGpsForMosque(mosque.id) }) {
-                                        Text(uiText(isBangla, "Enable GPS", "GPS চালু করুন"))
+                                                        when (mosque.detectionMethod) {
+                                "GPS" -> {
+                                    if (mosque.gpsEnabled) {
+                                        TextButton(onClick = { disableGps(mosque) }) {
+                                            Text(uiText(isBangla, "Disable GPS", "GPS বন্ধ করুন"))
+                                        }
+                                    } else {
+                                        Button(onClick = { requestGpsForMosque(mosque.id) }) {
+                                            Text(uiText(isBangla, "Enable GPS", "GPS চালু করুন"))
+                                        }
                                     }
                                 }
-                            } else {
-                                StatusPill(uiText(isBangla, "Setup next", "পরের ধাপ"))
+                                "QR" -> {
+                                    if (!mosque.qrPayload.isNullOrBlank()) {
+                                        Button(onClick = { scanQr(mosque.id, false) }) {
+                                            Text(uiText(isBangla, "Scan to silence", "Silent করতে স্ক্যান"))
+                                        }
+                                    } else {
+                                        Button(onClick = { scanQr(mosque.id, true) }) {
+                                            Text(uiText(isBangla, "Register QR", "QR নিবন্ধন"))
+                                        }
+                                    }
+                                }
+                                else -> StatusPill(uiText(isBangla, "NFC next", "NFC পরবর্তী ধাপ"))
                             }
                         }
                     }

@@ -49,6 +49,7 @@ dependencies {
     // Offline prayer calculations; MIT-licensed Adhan Kotlin library.
     implementation("com.batoulapps.adhan:adhan2:0.0.7")
     implementation("com.google.android.gms:play-services-location:21.4.0")
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

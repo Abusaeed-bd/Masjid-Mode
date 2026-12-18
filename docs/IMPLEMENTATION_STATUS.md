@@ -32,3 +32,11 @@
 - AudioManager changes are read back and verified. Fixed-volume policies and service errors are not treated as success.
 - A detected manual ringer-mode change prevents automatic re-application and restoration of the older baseline.
 - Physical-device and OEM testing is still required before production use.
+
+
+## QR detection milestone
+
+- Google Code Scanner 16.1.0 is used for user-initiated foreground QR scanning. It delegates camera handling to Google Play services and does not require the app to request CAMERA permission.
+- A QR payload is stored locally as an opaque mosque identifier; arbitrary QR text is never executed or opened.
+- Register a QR against a saved mosque, then scan it on arrival to start a time-limited Silent session.
+- This is a foreground scan flow, not continuous background camera scanning.

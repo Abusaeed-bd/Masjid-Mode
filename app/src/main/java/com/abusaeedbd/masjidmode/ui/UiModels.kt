@@ -24,7 +24,9 @@ data class MosqueUi(
     val longitude: Double? = null,
     val radiusMeters: Double = 150.0,
     val gpsEnabled: Boolean = false,
-    val isInside: Boolean = false
+    val isInside: Boolean = false,
+    val qrPayload: String? = null,
+    val nfcTagId: String? = null
 )
 
 fun uiText(isBangla: Boolean, english: String, bangla: String): String =
