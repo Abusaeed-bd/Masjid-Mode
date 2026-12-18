@@ -1,5 +1,13 @@
 package com.abusaeedbd.masjidmode.feature.mosque
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,29 +34,218 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.abusaeedbd.masjidmode.data.local.MasjidModeDatabase
+import com.abusaeedbd.masjidmode.domain.model.Mosque
+import com.abusaeedbd.masjidmode.service.geofence.MosqueGeofenceManager
+import com.abusaeedbd.masjidmode.service.sound.SoundSessionManager
 import com.abusaeedbd.masjidmode.ui.MosqueUi
 import com.abusaeedbd.masjidmode.ui.components.PageHeader
 import com.abusaeedbd.masjidmode.ui.components.PreviewNotice
 import com.abusaeedbd.masjidmode.ui.components.StatusPill
 import com.abusaeedbd.masjidmode.ui.uiText
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Locale
+import java.util.UUID
 
 @Composable
 fun MosquesScreen(
     contentPadding: PaddingValues,
     isBangla: Boolean,
     mosques: List<MosqueUi>,
-    onAddMosque: (MosqueUi) -> Unit,
-    onRemoveMosque: (Int) -> Unit
+    onMosquesChanged: (List<MosqueUi>) -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val database = remember(context) { MasjidModeDatabase(context) }
+    val geofenceManager = remember(context) { MosqueGeofenceManager(context) }
+
+    var savedMosques by remember { mutableStateOf(mosques) }
     var showAddDialog by remember { mutableStateOf(false) }
+    var showBackgroundPermissionDialog by remember { mutableStateOf(false) }
+    var pendingGpsMosqueId by remember { mutableStateOf<String?>(null) }
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+    var isLoading by remember { mutableStateOf(true) }
+
+    fun hasFineLocation(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+            context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+
+    fun hasBackgroundLocation(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+            context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+
+    fun refreshMosques() {
+        scope.launch {
+            val updated = withContext(Dispatchers.IO) {
+                database.getMosques().map { it.toUiModel() }
+            }
+            savedMosques = updated
+            onMosquesChanged(updated)
+        }
+    }
+
+    fun enableGps(mosqueId: String) {
+        val existing = savedMosques.firstOrNull { it.id == mosqueId } ?: return
+        val latitude = existing.latitude
+        val longitude = existing.longitude
+        if (latitude == null || longitude == null) {
+            statusMessage = uiText(
+                isBangla,
+                "This mosque needs valid latitude and longitude before GPS can be enabled.",
+                "GPS চালু করতে এই মসজিদের সঠিক অক্ষাংশ ও দ্রাঘিমাংশ প্রয়োজন।"
+            )
+            return
+        }
+
+        val updated = Mosque(
+            id = existing.id,
+            name = existing.name,
+            address = existing.address,
+            latitude = latitude,
+            longitude = longitude,
+            radiusMeters = existing.radiusMeters,
+            gpsEnabled = true,
+            preferredDetectionMethod = "GPS"
+        )
+
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) { database.saveMosque(updated) }
+                geofenceManager.registerMosque(updated)
+                    .addOnSuccessListener {
+                        scope.launch {
+                            statusMessage = uiText(
+                                isBangla,
+                                "GPS geofence enabled for " + existing.name + ".",
+                                existing.name + " মসজিদের GPS geofence চালু হয়েছে।"
+                            )
+                            refreshMosques()
+                        }
+                    }
+                    .addOnFailureListener { error ->
+                        scope.launch {
+                            withContext(Dispatchers.IO) {
+                                database.saveMosque(updated.copy(gpsEnabled = false))
+                            }
+                            statusMessage = error.localizedMessage
+                                ?: uiText(isBangla, "GPS geofence could not be registered.", "GPS geofence চালু করা যায়নি।")
+                            refreshMosques()
+                        }
+                    }
+            } catch (error: Exception) {
+                statusMessage = error.localizedMessage
+                    ?: uiText(isBangla, "GPS could not be enabled.", "GPS চালু করা যায়নি।")
+            }
+        }
+    }
+
+    val foregroundPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
+        val granted = result[Manifest.permission.ACCESS_FINE_LOCATION] == true || hasFineLocation()
+        val mosqueId = pendingGpsMosqueId
+        if (!granted) {
+            statusMessage = uiText(
+                isBangla,
+                "Precise location was not granted. GPS detection remains off.",
+                "Precise location অনুমতি পাওয়া যায়নি। GPS detection বন্ধই আছে।"
+            )
+        } else if (mosqueId != null && !hasBackgroundLocation()) {
+            showBackgroundPermissionDialog = true
+        } else if (mosqueId != null) {
+            enableGps(mosqueId)
+        }
+    }
+
+    val backgroundSettingsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        val mosqueId = pendingGpsMosqueId
+        if (mosqueId != null && hasFineLocation() && hasBackgroundLocation()) {
+            enableGps(mosqueId)
+        } else {
+            statusMessage = uiText(
+                isBangla,
+                "Allow location access all the time in Android settings to enable mosque geofencing.",
+                "মসজিদ GPS detection চালু করতে Android Settings-এ Location access-এর Allow all the time নির্বাচন করুন।"
+            )
+        }
+    }
+
+    fun requestGpsForMosque(mosqueId: String) {
+        pendingGpsMosqueId = mosqueId
+        statusMessage = null
+        when {
+            !hasFineLocation() -> foregroundPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                    Manifest.permission.ACCESS_FINE_LOCATION
+                )
+            )
+            !hasBackgroundLocation() -> showBackgroundPermissionDialog = true
+            else -> enableGps(mosqueId)
+        }
+    }
+
+    fun disableGps(mosque: MosqueUi) {
+        geofenceManager.removeMosque(mosque.id).addOnCompleteListener { task ->
+            scope.launch {
+                if (task.isSuccessful) {
+                    withContext(Dispatchers.IO) {
+                        database.getMosque(mosque.id)?.let { current ->
+                            database.saveMosque(current.copy(gpsEnabled = false, isInside = false, activeSessionId = null, exitPendingSinceMillis = null))
+                            current.activeSessionId?.let {
+                                SoundSessionManager(context).releaseSession(it)
+                            }
+                        }
+                    }
+                    statusMessage = uiText(isBangla, "GPS detection disabled.", "GPS detection বন্ধ হয়েছে।")
+                    refreshMosques()
+                } else {
+                    statusMessage = task.exception?.localizedMessage
+                        ?: uiText(isBangla, "GPS geofence could not be removed.", "GPS geofence বন্ধ করা যায়নি।")
+                }
+            }
+        }
+    }
+
+    fun deleteMosque(mosque: MosqueUi) {
+        geofenceManager.removeMosque(mosque.id).addOnCompleteListener {
+            scope.launch {
+                withContext(Dispatchers.IO) {
+                    database.getMosque(mosque.id)?.activeSessionId?.let {
+                        SoundSessionManager(context).releaseSession(it)
+                    }
+                    database.deleteMosque(mosque.id)
+                }
+                refreshMosques()
+            }
+        }
+    }
+
+    LaunchedEffect(database) {
+        refreshMosques()
+        isLoading = false
+    }
+
+    LaunchedEffect(mosques) {
+        savedMosques = mosques
+    }
 
     Column(
         modifier = Modifier
@@ -80,18 +277,15 @@ fun MosquesScreen(
                 Text(
                     uiText(
                         isBangla,
-                        "Use a nearby geofence, a mosque QR code, or an NFC tag to start a quiet session.",
-                        "নিকটবর্তী GPS geofence, মসজিদের QR code অথবা NFC tag দিয়ে নীরব সেশন শুরু করা যাবে।"
+                        "GPS geofencing can start a Silent session when you enter a saved mosque boundary. QR and NFC setup are next.",
+                        "সংরক্ষিত মসজিদের GPS সীমানায় প্রবেশ করলে Silent session শুরু হতে পারে। QR ও NFC setup পরবর্তী ধাপ।"
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
                 Button(onClick = { showAddDialog = true }) {
                     androidx.compose.material3.Icon(Icons.Filled.Add, contentDescription = null)
-                    Text(
-                        uiText(isBangla, "Add a mosque", "মসজিদ যোগ করুন"),
-                        modifier = Modifier.padding(start = 7.dp)
-                    )
+                    Text(uiText(isBangla, "Add a mosque", "মসজিদ যোগ করুন"), modifier = Modifier.padding(start = 7.dp))
                 }
             }
         }
@@ -101,13 +295,10 @@ fun MosquesScreen(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(9.dp)
-        ) {
-            MethodCard("GPS", uiText(isBangla, "Location boundary", "অবস্থান সীমানা"), Modifier.weight(1f))
-            MethodCard("QR", uiText(isBangla, "Scan a code", "কোড স্ক্যান"), Modifier.weight(1f))
-            MethodCard("NFC", uiText(isBangla, "Tap a tag", "ট্যাগ স্পর্শ"), Modifier.weight(1f))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            MethodCard("GPS", uiText(isBangla, "Geofence", "অবস্থান সীমানা"), "Available", Modifier.weight(1f))
+            MethodCard("QR", uiText(isBangla, "Scan a code", "কোড স্ক্যান"), "Next", Modifier.weight(1f))
+            MethodCard("NFC", uiText(isBangla, "Tap a tag", "ট্যাগ স্পর্শ"), "Next", Modifier.weight(1f))
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -117,18 +308,18 @@ fun MosquesScreen(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f)
             )
-            StatusPill(mosques.size.toString())
+            StatusPill(savedMosques.size.toString())
         }
 
-        if (mosques.isEmpty()) {
+        if (isLoading) {
+            StatusPill(uiText(isBangla, "Loading saved mosques…", "সংরক্ষিত মসজিদ লোড হচ্ছে…"))
+        } else if (savedMosques.isEmpty()) {
             Card(
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp),
+                    modifier = Modifier.fillMaxWidth().padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
@@ -138,12 +329,9 @@ fun MosquesScreen(
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(5.dp)
                     )
+                    Text(uiText(isBangla, "No mosque added yet", "এখনো কোনো মসজিদ যোগ করা হয়নি"), fontWeight = FontWeight.SemiBold)
                     Text(
-                        uiText(isBangla, "No mosque added yet", "এখনো কোনো মসজিদ যোগ করা হয়নি"),
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        uiText(isBangla, "Add your local mosque to prepare its detection settings.", "আপনার এলাকার মসজিদ যোগ করে শনাক্তকরণ সেটিংস প্রস্তুত করুন।"),
+                        uiText(isBangla, "Add your local mosque and enter its GPS coordinates to enable detection.", "মসজিদ যোগ করে GPS detection-এর জন্য স্থানাঙ্ক দিন।"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -153,39 +341,94 @@ fun MosquesScreen(
                 }
             }
         } else {
-            mosques.forEach { mosque ->
+            savedMosques.forEach { mosque ->
                 Card(
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier.padding(15.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        androidx.compose.material3.Icon(
-                            Icons.Filled.LocationOn,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(mosque.name, fontWeight = FontWeight.SemiBold)
-                            Text(mosque.address, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            StatusPill(mosque.detectionMethod + " · " + uiText(isBangla, "Preview", "প্রিভিউ"))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            androidx.compose.material3.Icon(
+                                Icons.Filled.LocationOn,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(mosque.name, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    mosque.address.ifBlank { uiText(isBangla, "Address not set", "ঠিকানা দেওয়া হয়নি") },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    mosque.latitude?.let { lat ->
+                                        mosque.longitude?.let { lon -> String.format(Locale.US, "%.5f, %.5f", lat, lon) }
+                                    } ?: uiText(isBangla, "Coordinates not set", "স্থানাঙ্ক দেওয়া হয়নি"),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            TextButton(onClick = { deleteMosque(mosque) }) {
+                                androidx.compose.material3.Icon(
+                                    Icons.Filled.DeleteOutline,
+                                    contentDescription = uiText(isBangla, "Remove", "মুছুন")
+                                )
+                            }
                         }
-                        TextButton(onClick = { onRemoveMosque(mosque.id) }) {
-                            androidx.compose.material3.Icon(Icons.Filled.DeleteOutline, contentDescription = uiText(isBangla, "Remove", "মুছুন"))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    if (mosque.gpsEnabled) uiText(isBangla, "GPS geofence active", "GPS geofence চালু")
+                                    else uiText(isBangla, "GPS geofence disabled", "GPS geofence বন্ধ"),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (mosque.gpsEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    uiText(isBangla, "Radius: ", "সীমানা: ") + mosque.radiusMeters.toInt() + " m",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (mosque.detectionMethod == "GPS") {
+                                if (mosque.gpsEnabled) {
+                                    TextButton(onClick = { disableGps(mosque) }) {
+                                        Text(uiText(isBangla, "Disable GPS", "GPS বন্ধ করুন"))
+                                    }
+                                } else {
+                                    Button(onClick = { requestGpsForMosque(mosque.id) }) {
+                                        Text(uiText(isBangla, "Enable GPS", "GPS চালু করুন"))
+                                    }
+                                }
+                            } else {
+                                StatusPill(uiText(isBangla, "Setup next", "পরের ধাপ"))
+                            }
                         }
                     }
                 }
             }
         }
 
+        if (statusMessage != null) {
+            Card(
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Text(statusMessage!!, modifier = Modifier.padding(13.dp), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+
         PreviewNotice(
             uiText(
                 isBangla,
-                "Adding a mosque here updates this UI preview only. GPS registration, camera scanning and NFC reading are not connected yet.",
-                "এখানে মসজিদ যোগ করলে শুধু UI প্রিভিউ আপডেট হবে। GPS, ক্যামেরা স্ক্যান ও NFC এখনো যুক্ত হয়নি।"
+                "GPS needs precise location and Android 'Allow all the time' access. Geofence events can be delayed by Android battery and location policies. QR and NFC are not wired in this milestone.",
+                "GPS-এর জন্য Precise location এবং Android-এর 'Allow all the time' অনুমতি প্রয়োজন। Battery ও location policy-র কারণে geofence event দেরি হতে পারে। QR ও NFC পরবর্তী ধাপে যুক্ত হবে।"
             )
         )
     }
@@ -194,9 +437,85 @@ fun MosquesScreen(
         AddMosqueDialog(
             isBangla = isBangla,
             onDismiss = { showAddDialog = false },
-            onSave = { name, address, method ->
-                onAddMosque(MosqueUi(mosques.size + 1, name, address, method))
-                showAddDialog = false
+            onSave = { name, address, method, latitude, longitude, radius ->
+                val lat = latitude.toDoubleOrNull()
+                val lon = longitude.toDoubleOrNull()
+                val radiusValue = radius.toDoubleOrNull() ?: 150.0
+                if (method == "GPS" && (lat == null || lon == null || lat !in -90.0..90.0 || lon !in -180.0..180.0)) {
+                    statusMessage = uiText(
+                        isBangla,
+                        "Enter valid latitude and longitude for GPS detection.",
+                        "GPS detection-এর জন্য সঠিক অক্ষাংশ ও দ্রাঘিমাংশ লিখুন।"
+                    )
+                } else if (radiusValue !in 50.0..2000.0) {
+                    statusMessage = uiText(
+                        isBangla,
+                        "Radius must be between 50 and 2000 metres.",
+                        "সীমানার ব্যাসার্ধ ৫০ থেকে ২০০০ মিটারের মধ্যে হতে হবে।"
+                    )
+                } else {
+                    val entity = Mosque(
+                        id = UUID.randomUUID().toString(),
+                        name = name,
+                        address = address.ifBlank { null },
+                        latitude = lat,
+                        longitude = lon,
+                        radiusMeters = radiusValue,
+                        gpsEnabled = false,
+                        preferredDetectionMethod = method
+                    )
+                    scope.launch {
+                        withContext(Dispatchers.IO) { database.saveMosque(entity) }
+                        refreshMosques()
+                        showAddDialog = false
+                        statusMessage = if (method == "GPS") {
+                            uiText(
+                                isBangla,
+                                "Mosque saved. Grant location access and enable GPS on its card.",
+                                "মসজিদ সংরক্ষিত হয়েছে। Location access দিয়ে কার্ড থেকে GPS চালু করুন।"
+                            )
+                        } else {
+                            uiText(
+                                isBangla,
+                                "Mosque saved. " + method + " activation will be added in a later milestone.",
+                                "মসজিদ সংরক্ষিত হয়েছে। " + method + " activation পরবর্তী ধাপে যুক্ত হবে।"
+                            )
+                        }
+                    }
+                }
+            }
+        )
+    }
+
+    if (showBackgroundPermissionDialog) {
+        AlertDialog(
+            onDismissRequest = { showBackgroundPermissionDialog = false },
+            title = { Text(uiText(isBangla, "Allow location all the time", "সবসময় Location অনুমতি দিন")) },
+            text = {
+                Text(
+                    uiText(
+                        isBangla,
+                        "Android requires background location for mosque detection when Masjid Mode is not open. In App permissions, choose Location → Allow all the time. Precise location should remain enabled.",
+                        "Masjid Mode বন্ধ থাকলেও মসজিদ শনাক্ত করতে background location প্রয়োজন। App permissions → Location → Allow all the time নির্বাচন করুন এবং Precise location চালু রাখুন।"
+                    )
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    showBackgroundPermissionDialog = false
+                    val intent = Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + context.packageName)
+                    )
+                    backgroundSettingsLauncher.launch(intent)
+                }) {
+                    Text(uiText(isBangla, "Open app settings", "App Settings খুলুন"))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBackgroundPermissionDialog = false }) {
+                    Text(uiText(isBangla, "Not now", "এখন নয়"))
+                }
             }
         )
     }
@@ -206,6 +525,7 @@ fun MosquesScreen(
 private fun MethodCard(
     method: String,
     description: String,
+    status: String,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -213,13 +533,10 @@ private fun MethodCard(
         shape = RoundedCornerShape(15.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(method, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text(description, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            StatusPill("Soon")
+            StatusPill(status)
         }
     }
 }
@@ -228,11 +545,14 @@ private fun MethodCard(
 private fun AddMosqueDialog(
     isBangla: Boolean,
     onDismiss: () -> Unit,
-    onSave: (String, String, String) -> Unit
+    onSave: (String, String, String, String, String, String) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("") }
     var method by remember { mutableStateOf("GPS") }
+    var latitude by remember { mutableStateOf("") }
+    var longitude by remember { mutableStateOf("") }
+    var radius by remember { mutableStateOf("150") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -241,9 +561,9 @@ private fun AddMosqueDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 500.dp)
+                    .heightIn(max = 560.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(11.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedTextField(
                     value = name,
@@ -259,35 +579,71 @@ private fun AddMosqueDialog(
                     label = { Text(uiText(isBangla, "Area or address", "এলাকা বা ঠিকানা")) },
                     singleLine = true
                 )
-                Text(
-                    uiText(isBangla, "Preferred detection", "শনাক্তকরণ পদ্ধতি"),
-                    fontWeight = FontWeight.SemiBold
-                )
+                Text(uiText(isBangla, "Preferred detection", "শনাক্তকরণ পদ্ধতি"), fontWeight = FontWeight.SemiBold)
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     listOf("GPS", "QR", "NFC").forEach { option ->
-                        FilterChip(
-                            selected = method == option,
-                            onClick = { method = option },
-                            label = { Text(option) }
-                        )
+                        FilterChip(selected = method == option, onClick = { method = option }, label = { Text(option) })
                     }
                 }
-                Text(
-                    uiText(isBangla, "You can change this method later. This form saves a temporary preview entry only.", "পরে পদ্ধতি পরিবর্তন করা যাবে। এই ফর্মে আপাতত শুধু প্রিভিউ তথ্য সংরক্ষিত হবে।"),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (method == "GPS") {
+                    Text(
+                        uiText(
+                            isBangla,
+                            "Enter the mosque coordinates. GPS access can be enabled after saving.",
+                            "মসজিদের স্থানাঙ্ক লিখুন। সংরক্ষণের পর GPS permission দিয়ে detection চালু করতে পারবেন।"
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = latitude,
+                            onValueChange = { latitude = it },
+                            modifier = Modifier.weight(1f),
+                            label = { Text(uiText(isBangla, "Latitude", "অক্ষাংশ")) },
+                            placeholder = { Text("24.59") },
+                            singleLine = true
+                        )
+                        OutlinedTextField(
+                            value = longitude,
+                            onValueChange = { longitude = it },
+                            modifier = Modifier.weight(1f),
+                            label = { Text(uiText(isBangla, "Longitude", "দ্রাঘিমাংশ")) },
+                            placeholder = { Text("88.27") },
+                            singleLine = true
+                        )
+                    }
+                    OutlinedTextField(
+                        value = radius,
+                        onValueChange = { radius = it.filter(Char::isDigit) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(uiText(isBangla, "Geofence radius (metres)", "GPS সীমানা (মিটার)")) },
+                        singleLine = true
+                    )
+                } else {
+                    Text(
+                        uiText(
+                            isBangla,
+                            "The mosque entry can be saved now. " + method + " activation will be connected in a later milestone.",
+                            "মসজিদ এখন সংরক্ষণ করা যাবে। " + method + " activation পরবর্তী ধাপে যুক্ত হবে।"
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         },
         confirmButton = {
             Button(
                 enabled = name.isNotBlank(),
-                onClick = { onSave(name.trim(), address.trim(), method) }
+                onClick = {
+                    onSave(name.trim(), address.trim(), method, latitude.trim(), longitude.trim(), radius.trim())
+                }
             ) {
-                Text(uiText(isBangla, "Add", "যোগ করুন"))
+                Text(uiText(isBangla, "Save mosque", "মসজিদ সংরক্ষণ"))
             }
         },
         dismissButton = {
@@ -297,3 +653,15 @@ private fun AddMosqueDialog(
         }
     )
 }
+
+private fun Mosque.toUiModel(): MosqueUi = MosqueUi(
+    id = id,
+    name = name,
+    address = address.orEmpty(),
+    detectionMethod = preferredDetectionMethod,
+    latitude = latitude,
+    longitude = longitude,
+    radiusMeters = radiusMeters,
+    gpsEnabled = gpsEnabled,
+    isInside = isInside
+)

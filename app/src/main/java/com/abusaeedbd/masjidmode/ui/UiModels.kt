@@ -16,10 +16,15 @@ data class PrayerScheduleUi(
 )
 
 data class MosqueUi(
-    val id: Int,
+    val id: String,
     val name: String,
     val address: String,
-    val detectionMethod: String
+    val detectionMethod: String,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val radiusMeters: Double = 150.0,
+    val gpsEnabled: Boolean = false,
+    val isInside: Boolean = false
 )
 
 fun uiText(isBangla: Boolean, english: String, bangla: String): String =
