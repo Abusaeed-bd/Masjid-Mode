@@ -1,6 +1,9 @@
 package com.abusaeedbd.masjidmode.data
 
 import android.content.Context
+import com.abusaeedbd.masjidmode.automation.AutomationAlarmScheduler
+import com.abusaeedbd.masjidmode.automation.SilentSessionCoordinator
+import com.abusaeedbd.masjidmode.automation.SoundStateManager
 import com.abusaeedbd.masjidmode.data.local.MasjidDatabase
 import com.abusaeedbd.masjidmode.data.preferences.SettingsDataStore
 import com.abusaeedbd.masjidmode.data.repository.MosqueRepository
@@ -13,4 +16,7 @@ class AppContainer(context: Context) {
     val prayerSchedules = PrayerScheduleRepository(database.prayerScheduleDao())
     val mosques = MosqueRepository(database.mosqueDao())
     val sessions = SessionRepository(database.automationSessionDao(), database.automationEventDao())
+    val soundStateManager = SoundStateManager(context, sessions, settings)
+    val alarmScheduler = AutomationAlarmScheduler(context)
+    val silentSessions = SilentSessionCoordinator(soundStateManager, alarmScheduler, sessions, settings)
 }
