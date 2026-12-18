@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.abusaeedbd.masjidmode.feature.activity.ActivityScreen
 import com.abusaeedbd.masjidmode.feature.active.ActiveSessionScreen
 import com.abusaeedbd.masjidmode.feature.health.AutomationHealthScreen
