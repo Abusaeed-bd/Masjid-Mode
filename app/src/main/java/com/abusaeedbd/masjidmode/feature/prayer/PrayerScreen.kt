@@ -1,5 +1,11 @@
 package com.abusaeedbd.masjidmode.feature.prayer
 
+import android.app.AlarmManager
+import android.app.NotificationManager
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -84,6 +90,19 @@ fun PrayerScreen(
     var isSavingSettings by remember { mutableStateOf(false) }
     var isSavingPrayer by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(true) }
+    var permissionRefresh by remember { mutableStateOf(0) }
+    val alarmManager = remember(context) {
+        context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    }
+    val notificationManager = remember(context) {
+        context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    }
+    val exactAlarmAllowed = remember(permissionRefresh) {
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+    }
+    val notificationPolicyAllowed = remember(permissionRefresh) {
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.N || notificationManager.isNotificationPolicyAccessGranted
+    }
 
     LaunchedEffect(automation) {
         val loaded = withContext(Dispatchers.IO) {
@@ -186,6 +205,31 @@ fun PrayerScreen(
                     }
                 }
             }
+        )
+
+        AccessSettingsCard(
+            isBangla = isBangla,
+            exactAlarmAllowed = exactAlarmAllowed,
+            notificationPolicyAllowed = notificationPolicyAllowed,
+            onOpenExactAlarm = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                                data = Uri.parse("package:" + context.packageName)
+                            }
+                        )
+                    }
+                }
+            },
+            onOpenNotificationPolicy = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    runCatching {
+                        context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                    }
+                }
+            },
+            onRefresh = { permissionRefresh++ }
         )
 
         Row(
@@ -422,6 +466,83 @@ private fun CalculationSettingsCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccessSettingsCard(
+    isBangla: Boolean,
+    exactAlarmAllowed: Boolean,
+    notificationPolicyAllowed: Boolean,
+    onOpenExactAlarm: () -> Unit,
+    onOpenNotificationPolicy: () -> Unit,
+    onRefresh: () -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                uiText(isBangla, "Android automation access", "Android অটোমেশনের অনুমতি"),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Silent / Notification Policy Access", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        uiText(
+                            isBangla,
+                            "Needed by Android to allow the app to switch to Silent.",
+                            "ফোন Silent করার অনুমতি Android Settings থেকে দিতে হবে।"
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                StatusPill(
+                    if (notificationPolicyAllowed) uiText(isBangla, "Allowed", "অনুমোদিত")
+                    else uiText(isBangla, "Needed", "প্রয়োজন"),
+                    positive = notificationPolicyAllowed
+                )
+            }
+            if (!notificationPolicyAllowed) {
+                Button(onClick = onOpenNotificationPolicy, modifier = Modifier.fillMaxWidth()) {
+                    Text(uiText(isBangla, "Grant Silent access", "Silent অনুমতি দিন"))
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Exact Alarm Access", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        uiText(
+                            isBangla,
+                            "Without this access, Android may delay prayer and restore alarms.",
+                            "এই অনুমতি না থাকলে নামাজ ও সাউন্ড ফেরানোর alarm দেরি হতে পারে।"
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                StatusPill(
+                    if (exactAlarmAllowed) uiText(isBangla, "Allowed", "অনুমোদিত")
+                    else uiText(isBangla, "Needed", "প্রয়োজন"),
+                    positive = exactAlarmAllowed
+                )
+            }
+            if (!exactAlarmAllowed) {
+                Button(onClick = onOpenExactAlarm, modifier = Modifier.fillMaxWidth()) {
+                    Text(uiText(isBangla, "Grant exact alarm access", "Exact alarm অনুমতি দিন"))
+                }
+            }
+            TextButton(onClick = onRefresh, modifier = Modifier.align(Alignment.End)) {
+                Text(uiText(isBangla, "Refresh permission status", "অনুমতির অবস্থা আবার দেখুন"))
             }
         }
     }
