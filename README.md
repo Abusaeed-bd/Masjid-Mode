@@ -24,14 +24,17 @@ Help Muslims maintain a quieter, more respectful prayer environment through reli
 ## Current implementation status
 
 ### Available in the repository
-- Initial Kotlin / Jetpack Compose Android application module.
-- Home, Prayer, Mosques, History, and Settings navigation screens.
-- Initial green-and-neutral light/dark theme.
-- Draft requirements, architecture, database, UI/UX, and user-flow documentation.
+- Kotlin / Jetpack Compose Android application module.
+- Connected Home, Prayer, Mosques, Activity, and Settings navigation.
+- Secondary Active Session and Automation Health screens.
+- English / Bengali language switch and Light / Dark theme switch.
+- Prayer editor with separate Waqt Start and Jamaat Time, trigger basis, and duration controls.
+- Mosque add/remove UI with GPS, QR, and NFC method selection.
+- Reusable Material 3 components and a green / warm-neutral design system.
 - GitHub Actions workflow for Android debug-build validation.
 
 ### Not implemented yet
-- Prayer time calculation or schedule persistence.
+- Prayer time calculation or persistent schedule storage.
 - Manual Waqt/Jamaat schedule editing.
 - Alarm scheduling and restoration.
 - Sound State Manager and session/lease coordination.
@@ -58,7 +61,7 @@ Initial build configuration:
 - compileSdk 36, targetSdk 36, minSdk 29
 - JDK 17
 
-See [Android Build Setup](docs/BUILD_SETUP.md) before building locally.
+See [Android Build Setup](docs/BUILD_SETUP.md) before building locally. The screen-level behavior is documented in [UI Screen Specification](docs/UI_SCREEN_SPEC.md).
 
 ## Documentation
 

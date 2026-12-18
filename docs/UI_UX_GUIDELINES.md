@@ -107,3 +107,12 @@ Exact color tokens and typography styles will be finalized in the design-system 
 ## 7. UI states to design
 
 Every screen must cover loading, empty, success, error, permission denied, disabled, and offline states where relevant. Session UI must distinguish scheduled, active, exit pending, completed, failed, and user override.
+
+
+## 8. Implemented prototype behavior
+
+The current Compose prototype includes five primary tabs and two secondary pages (Active Session and Automation Health). The language switch updates key labels between English and Bengali; the appearance switch updates the Material 3 theme immediately.
+
+The Prayer screen includes an in-memory editor for Waqt Start, Jamaat Time, trigger basis, and duration. The Mosques screen includes an in-memory add/remove form and detection-method selection. These controls are UI demonstrations only; they are not connected to Room, prayer calculation, Android alarms, GPS, Camera, NFC, or AudioManager.
+
+Refer to [UI_SCREEN_SPEC.md](UI_SCREEN_SPEC.md) for screen behavior and acceptance criteria.

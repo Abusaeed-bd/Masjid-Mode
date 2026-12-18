@@ -5,6 +5,14 @@ All notable changes to Masjid Mode will be documented here.
 ## [Unreleased]
 
 ### Added
+- Interactive bilingual Jetpack Compose UI prototype for Home, Prayer, Mosques, Activity, Settings, Active Session, and Automation Health.
+- In-memory Waqt/Jamaat schedule editor with trigger and duration choices.
+- In-memory mosque add/remove form with GPS/QR/NFC method selection.
+- Live language and light/dark theme controls.
+- UI screen specification and component design guidance.
+
+
+### Added
 - Android Gradle project and Compose application shell.
 - Home, Prayer, Mosques, History, and Settings navigation screens.
 - Initial green-and-neutral light/dark theme.
