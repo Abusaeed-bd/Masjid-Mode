@@ -39,6 +39,8 @@ Prayer calculation cannot infer a mosque's Jamaat time; it must be entered or im
 
 ## 4. Alarm strategy
 
+The first prayer activation scheduler now resolves each saved schedule using its explicit Waqt/Jamaat basis, gives each prayer/date a unique PendingIntent identity, and starts a persisted sound lease through the centralized SoundSessionManager. The automation manager prepares today's and tomorrow's daily prayer schedules when calculation settings are available.
+
 - Use AlarmManager for time-sensitive prayer activation and restore deadlines.
 - Check exact-alarm capability before relying on exact scheduling.
 - Use an inexact allow-while-idle restore alarm when exact-alarm permission is unavailable; report the degraded precision.

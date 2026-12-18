@@ -22,6 +22,11 @@
         </activity>
 
         <receiver
+            android:name=".receiver.PrayerActivationReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <receiver
             android:name=".receiver.SessionExpiryReceiver"
             android:enabled="true"
             android:exported="false" />

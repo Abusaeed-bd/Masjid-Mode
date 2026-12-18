@@ -13,12 +13,14 @@
 - Overlapping lease policy: Silent takes precedence over Vibrate.
 - Restore only after the last lease, unless a user override is detected.
 - Per-session restore alarms with exact-alarm capability check and inexact fallback.
+- Offline local calculation settings storage (coordinates, timezone, method, Asr method).
+- Prayer activation alarm planner for today's and tomorrow's generated prayer schedules.
+- Prayer activation receiver that validates the saved schedule before requesting a sound session.
 - Recovery receiver for reboot and date/time/timezone/app replacement changes.
 - Unit tests for trigger choice, missing Jamaat, offset semantics, lease precedence, and restore policy.
 
 ### Not yet implemented
-- Compose screens wired to persistent schedules and settings.
-- Prayer activation alarm creation and daily schedule rebuild.
+- Compose screens wired to persistent schedules and calculation settings.
 - Permission onboarding for exact alarms and Notification Policy Access.
 - GPS geofences, exit debounce, QR scanning, and NFC setup.
 - Full activity-history UI and physical-device/OEM test matrix.
