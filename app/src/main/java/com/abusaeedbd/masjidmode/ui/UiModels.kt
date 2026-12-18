@@ -10,14 +10,23 @@ data class PrayerScheduleUi(
     val jamaatTime: String = "",
     val triggerBasis: String = "WAQT",
     val durationMinutes: Int = 30,
-    val soundProfile: String = "SILENT"
+    val soundProfile: String = "SILENT",
+    val source: String = "AUTOMATIC",
+    val triggerOffsetMinutes: Int = 0
 )
 
 data class MosqueUi(
-    val id: Int,
+    val id: String,
     val name: String,
     val address: String,
-    val detectionMethod: String
+    val detectionMethod: String,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val radiusMeters: Double = 150.0,
+    val gpsEnabled: Boolean = false,
+    val isInside: Boolean = false,
+    val qrPayload: String? = null,
+    val nfcTagId: String? = null
 )
 
 fun uiText(isBangla: Boolean, english: String, bangla: String): String =

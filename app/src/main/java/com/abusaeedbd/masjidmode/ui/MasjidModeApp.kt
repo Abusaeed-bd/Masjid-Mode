@@ -21,14 +21,18 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.abusaeedbd.masjidmode.data.local.MasjidModeDatabase
+import com.abusaeedbd.masjidmode.domain.model.Mosque
 import com.abusaeedbd.masjidmode.feature.activity.ActivityScreen
 import com.abusaeedbd.masjidmode.feature.active.ActiveSessionScreen
 import com.abusaeedbd.masjidmode.feature.health.AutomationHealthScreen
@@ -38,6 +42,8 @@ import com.abusaeedbd.masjidmode.feature.prayer.PrayerScreen
 import com.abusaeedbd.masjidmode.feature.settings.SettingsScreen
 import com.abusaeedbd.masjidmode.ui.theme.MasjidModeTheme
 import com.abusaeedbd.masjidmode.ui.theme.GreenPrimary
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private data class TabItem(
     val page: AppPage,
@@ -53,6 +59,12 @@ fun MasjidModeApp() {
     var darkTheme by rememberSaveable { mutableStateOf(false) }
     var schedules by remember { mutableStateOf(initialPrayerSchedules) }
     var mosques by remember { mutableStateOf(emptyList<MosqueUi>()) }
+    val context = LocalContext.current
+    LaunchedEffect(context) {
+        mosques = withContext(Dispatchers.IO) {
+            MasjidModeDatabase(context).getMosques().map { it.toUiModel() }
+        }
+    }
 
     val tabs = listOf(
         TabItem(AppPage.HOME, uiText(isBangla, "Home", "হোম"), Icons.Filled.Home),
@@ -154,8 +166,7 @@ fun MasjidModeApp() {
                     contentPadding = innerPadding,
                     isBangla = isBangla,
                     mosques = mosques,
-                    onAddMosque = { entry -> mosques = mosques + entry },
-                    onRemoveMosque = { id -> mosques = mosques.filterNot { it.id == id } }
+                    onMosquesChanged = { updated -> mosques = updated }
                 )
                 AppPage.ACTIVITY -> ActivityScreen(
                     contentPadding = innerPadding,
@@ -183,3 +194,18 @@ fun MasjidModeApp() {
         }
     }
 }
+
+
+private fun Mosque.toUiModel(): MosqueUi = MosqueUi(
+    id = id,
+    name = name,
+    address = address.orEmpty(),
+    detectionMethod = preferredDetectionMethod,
+    latitude = latitude,
+    longitude = longitude,
+    radiusMeters = radiusMeters,
+    gpsEnabled = gpsEnabled,
+    isInside = isInside,
+    qrPayload = qrPayload,
+    nfcTagId = nfcTagId
+)

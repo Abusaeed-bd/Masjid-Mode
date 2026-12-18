@@ -66,10 +66,10 @@ fun HomeScreen(
     val gregorianDate = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH).format(today)
     val gregorianWeekday = DateTimeFormatter.ofPattern("EEEE", Locale.ENGLISH)
         .format(today).uppercase(Locale.ENGLISH)
-    val hijriDate = DateTimeFormatter.ofPattern("d MMMM yyyy 'هـ'", Locale.forLanguageTag("ar"))
+    val hijriDate = DateTimeFormatter.ofPattern("d MMMM yyyy 'AH'", Locale.ENGLISH)
         .format(HijrahDate.from(today))
-    val arabicWeekday = DateTimeFormatter.ofPattern("EEEE", Locale.forLanguageTag("ar"))
-        .format(today)
+    val hijriWeekday = DateTimeFormatter.ofPattern("EEEE", Locale.ENGLISH)
+        .format(HijrahDate.from(today)).uppercase(Locale.ENGLISH)
 
     Column(
         modifier = Modifier
@@ -110,7 +110,7 @@ fun HomeScreen(
             DateGlassCard(
                 label = uiText(isBangla, "HIJRI", "আরবি তারিখ"),
                 date = hijriDate,
-                weekday = arabicWeekday,
+                weekday = hijriWeekday,
                 modifier = Modifier.weight(1f),
                 rightToLeft = true
             )

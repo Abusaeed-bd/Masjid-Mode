@@ -48,3 +48,6 @@ jobs:
 
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
+
+      - name: Run JVM unit tests
+        run: gradle --no-daemon :app:testDebugUnitTest
