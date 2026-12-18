@@ -2,68 +2,52 @@
 
 **Your Phone, Silent. Your Prayer, Undisturbed.**
 
-Masjid Mode is an Android application designed to reduce phone-related distractions during salah by automatically applying a selected sound profile during prayer windows and mosque visits, then restoring the previous state safely.
+Masjid Mode is an Android application designed to reduce phone-related distractions during salah by applying a selected sound profile during prayer windows and mosque visits, then restoring the previous state safely.
 
-> **Project status: UI Preview — automation is not implemented yet.** This release is for on-device testing of the bilingual interface, navigation, theme, and live Gregorian/Hijri date display. It does not change your phone's sound settings.
+> **Project status: Development Preview.** The Compose interface is available. Core prayer calculation, local schedule storage, and the sound-session foundation are being implemented; full prayer activation and mosque detection are not complete yet.
 
-[![Android CI](https://github.com/Abusaeed-bd/Masjid-Mode/actions/workflows/android-ci.yml/badge.svg)](https://github.com/Abusaeed-bd/Masjid-Mode/actions/workflows/android-ci.yml)
-[![Latest Preview](https://img.shields.io/github/v/release/Abusaeed-bd/Masjid-Mode?include_prereleases&label=latest%20preview)](https://github.com/Abusaeed-bd/Masjid-Mode/releases)
+## Current implementation
+
+- Kotlin / Jetpack Compose application with bilingual navigation and a light mint/cream glassmorphism theme.
+- Live Gregorian and Hijri date cards on Home.
+- Core domain models for Waqt/Jamaat schedules, calculation options, sound profiles, and automation sessions.
+- Offline Adhan prayer-calculation adapter (Karachi/Hanafi defaults; configurable).
+- Versioned local SQLite schema for prayer schedules, active sound leases, sound-state snapshots, and automation events.
+- Centralized Silent/Vibrate lease policy and Android AudioManager adapter.
+- Per-session restore alarms with exact-alarm capability checks and inexact fallback.
+- Recovery receiver for reboot and system date/time/timezone changes.
+- Unit tests for trigger resolution and overlapping sound-lease policy.
+
+## Important limitations
+
+- The current Compose screens are not yet wired to the new schedule repository.
+- Prayer activation alarms are not yet created.
+- GPS geofencing, QR scanning, NFC detection, and permission onboarding are not complete.
+- Android may require Notification Policy Access to apply Silent mode. Exact alarms may require user-granted special access.
+- Physical-device testing and OEM background restrictions still need validation.
+- The application does not claim 100% trigger delivery.
 
 ## Planned MVP
 
-- Prayer-time automation using location-based calculation and/or manually configured schedules.
-- Separate Waqt Start and Jamaat Time values for each prayer.
-- GPS geofences, QR codes, and NFC mosque detection.
-- Silent and Vibrate profiles with safe restoration.
-- Offline-first operation; no mandatory account, subscription, or ads in the MVP.
-- Automation health and activity history.
+- Separate Waqt Start and Jamaat Time for each prayer.
+- User-configurable trigger basis and offsets.
+- Mosque detection through GPS, QR, and NFC.
+- Safe overlapping session coordination and restoration.
+- Offline-first operation with no mandatory login, ads, or subscription.
 
-## Included in the preview APK
+## Download the current preview
 
-- Kotlin / Jetpack Compose Android app.
-- Home, Prayer, Mosques, Activity, Settings, Active Session, and Automation Health screens.
-- English / Bengali language switch and Light / Dark theme switch.
-- Light mint/cream glassmorphism visual design.
-- Live Gregorian date and English weekday.
-- Live Hijri date and Arabic weekday using Android's Hijrah calendar data.
-- Prayer editor and mosque add/remove UI demonstrations (in-memory only).
+See [GitHub Releases](https://github.com/Abusaeed-bd/Masjid-Mode/releases) for the latest UI preview APK. The preview APK is not yet a production automation release.
 
-## Not implemented yet
+## Documentation
 
-- Prayer-time calculation or persistent schedule storage.
-- Alarm scheduling and sound restoration.
-- Sound State Manager and overlapping-session coordination.
-- GPS geofencing, QR scanning, NFC registration, and permission onboarding.
-
-**Important:** This preview does not request automation permissions and does not silence, vibrate, or otherwise modify the phone's ringer mode.
-
-## Download the Android preview
-
-Open [GitHub Releases](https://github.com/Abusaeed-bd/Masjid-Mode/releases) and download app-debug.apk from the latest Masjid Mode Preview release. On Android, allow installation from the browser or file manager when prompted. This is a debug-signed test build, not a Play Store release.
-
-## Platform and technology
-
-Kotlin, Jetpack Compose, Material 3, Android minSdk 29, targetSdk 36, compileSdk 36, JDK 17.
-
-See the docs folder for the SRS, project blueprint, technical specification, database schema, UI/UX guidelines, user flows, and build setup.
-
-## Privacy principles
-
-- Local-first data storage.
-- Collect location only for features the user enables and explain why it is needed.
-- No server transmission of mosque visits, prayer schedules, or location history in the MVP.
-- No account required for core functionality.
-
-## Roadmap
-
-1. [x] Public repository and foundational documentation.
-2. [x] Android project structure and Compose navigation.
-3. [x] Bilingual UI preview, lighter glassmorphism theme, and dual date bar.
-4. [ ] Prayer schedules, calculation settings, and local Jamaat overrides.
-5. [ ] Sound State Manager and safe restoration.
-6. [ ] GPS, QR, and NFC mosque detection.
-7. [ ] Permission onboarding, history, and automation health.
-8. [ ] Device testing, accessibility, privacy review, and release preparation.
+- [SRS](docs/SRS.md)
+- [Project Blueprint](docs/PROJECT_BLUEPRINT.md)
+- [Technical Specification](docs/TECHNICAL_SPECIFICATION.md)
+- [Database Schema](docs/DATABASE_SCHEMA.md)
+- [UI/UX Guidelines](docs/UI_UX_GUIDELINES.md)
+- [Implementation Status](docs/IMPLEMENTATION_STATUS.md)
+- [Build Setup](docs/BUILD_SETUP.md)
 
 ## License
 

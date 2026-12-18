@@ -46,6 +46,9 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
 
+    // Offline prayer calculations; MIT-licensed Adhan Kotlin library.
+    implementation("com.batoulapps.adhan:adhan2:0.0.7")
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
