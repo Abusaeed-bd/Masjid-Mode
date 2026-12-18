@@ -54,8 +54,8 @@ Initial build configuration:
 - Android Gradle Plugin 9.5.3
 - Gradle 9.6.0
 - Kotlin / Compose Compiler plugin 2.5.0
-- Jetpack Compose BOM 2026.12.00
-- compileSdk 37, targetSdk 36, minSdk 29
+- Jetpack Compose BOM 2026.06.01
+- compileSdk 36, targetSdk 36, minSdk 29
 - JDK 17
 
 See [Android Build Setup](docs/BUILD_SETUP.md) before building locally.
