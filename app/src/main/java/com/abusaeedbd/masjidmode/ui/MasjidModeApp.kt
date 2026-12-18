@@ -97,6 +97,8 @@ fun MasjidModeApp(container: AppContainer) {
     }
     val prayerRows by dateScheduleFlow.collectAsState(initial = emptyList())
     val mosqueRows by container.mosques.mosques.collectAsState(initial = emptyList())
+    val activeSessionRows by container.sessions.activeSessions.collectAsState(initial = emptyList())
+    val recentEventRows by container.sessions.recentEvents.collectAsState(initial = emptyList())
 
     LaunchedEffect(Unit) {
         container.prayerSchedules.ensureDefaultSchedules()
@@ -345,7 +347,8 @@ fun MasjidModeApp(container: AppContainer) {
                 )
                 AppPage.ACTIVITY -> ActivityScreen(
                     contentPadding = innerPadding,
-                    isBangla = isBangla
+                    isBangla = isBangla,
+                    events = recentEventRows
                 )
                 AppPage.SETTINGS -> SettingsScreen(
                     contentPadding = innerPadding,
@@ -417,6 +420,13 @@ fun MasjidModeApp(container: AppContainer) {
                 AppPage.ACTIVE_SESSION -> ActiveSessionScreen(
                     contentPadding = innerPadding,
                     isBangla = isBangla,
+                    sessions = activeSessionRows,
+                    onEndSession = { sessionId ->
+                        scope.launch {
+                            runCatching { container.silentSessions.end(sessionId) }
+                                .onFailure { locationStatus = it.message ?: "Could not end the session." }
+                        }
+                    },
                     onOpenPrayer = { page = AppPage.PRAYER },
                     onOpenMosques = { page = AppPage.MOSQUES }
                 )

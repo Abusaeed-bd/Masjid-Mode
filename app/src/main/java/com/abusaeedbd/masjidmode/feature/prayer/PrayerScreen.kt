@@ -137,11 +137,7 @@ fun PrayerScreen(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    uiText(
-                        isBangla,
-                        "Calculation method, Asr method, high-latitude rule and location will be configured here.",
-                        "ক্যালকুলেশন পদ্ধতি, আসরের নিয়ম, উচ্চ অক্ষাংশের নিয়ম ও অবস্থান এখানে নির্ধারণ করা যাবে।"
-                    ),
+                    calculationSummary,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
