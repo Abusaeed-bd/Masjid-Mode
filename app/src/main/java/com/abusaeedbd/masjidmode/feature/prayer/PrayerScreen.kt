@@ -46,6 +46,9 @@ fun PrayerScreen(
     contentPadding: PaddingValues,
     isBangla: Boolean,
     schedules: List<PrayerScheduleUi>,
+    locationLabel: String,
+    calculationSummary: String,
+    onOpenSettings: () -> Unit,
     onUpdateSchedule: (PrayerScheduleUi) -> Unit
 ) {
     var editingPrayer by remember { mutableStateOf<PrayerScheduleUi?>(null) }
@@ -89,12 +92,14 @@ fun PrayerScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        uiText(isBangla, "Not configured yet", "এখনো নির্ধারণ করা হয়নি"),
+                        locationLabel,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                StatusPill(uiText(isBangla, "Required", "প্রয়োজন"))
+                TextButton(onClick = onOpenSettings) {
+                    Text(uiText(isBangla, "Set up", "সেট করুন"))
+                }
             }
         }
 
@@ -140,7 +145,9 @@ fun PrayerScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                StatusPill(uiText(isBangla, "Coming soon", "শিগগিরই আসছে"))
+                TextButton(onClick = onOpenSettings) {
+                    Text(uiText(isBangla, "Calculation settings", "গণনার সেটিংস"))
+                }
             }
         }
 
@@ -267,6 +274,7 @@ private fun PrayerEditorDialog(
     var jamaat by remember(prayer) { mutableStateOf(prayer.jamaatTime) }
     var basis by remember(prayer) { mutableStateOf(prayer.triggerBasis) }
     var duration by remember(prayer) { mutableStateOf(prayer.durationMinutes) }
+    var timeError by remember(prayer) { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -334,11 +342,22 @@ private fun PrayerEditorDialog(
                         )
                     }
                 }
+                if (timeError) {
+                    Text(
+                        uiText(
+                            isBangla,
+                            "Enter a valid time (e.g. 05:20 AM). The selected trigger time cannot be blank.",
+                            "সঠিক সময় লিখুন (যেমন 05:20 AM)। নির্বাচিত ট্রিগারের সময় খালি রাখা যাবে না।"
+                        ),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 Text(
                     uiText(
                         isBangla,
-                        "Time format: enter a local time such as 05:20 AM. Validation and a native time picker will be added with schedule storage.",
-                        "সময় লিখুন যেমন ০৫:২০ AM। সময় যাচাই ও native time picker পরবর্তী ধাপে যুক্ত হবে।"
+                        "Use 12-hour time with AM/PM, or 24-hour HH:mm.",
+                        "AM/PM-সহ ১২ ঘণ্টার সময় অথবা ২৪ ঘণ্টার HH:mm ব্যবহার করুন।"
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -348,14 +367,20 @@ private fun PrayerEditorDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    onSave(
-                        prayer.copy(
-                            waqtStart = waqt.trim(),
-                            jamaatTime = jamaat.trim(),
-                            triggerBasis = basis,
-                            durationMinutes = duration
+                    val triggerMissing = if (basis == "WAQT") waqt.isBlank() else jamaat.isBlank()
+                    val invalidWaqt = waqt.isNotBlank() && !isValidTime(waqt)
+                    val invalidJamaat = jamaat.isNotBlank() && !isValidTime(jamaat)
+                    timeError = triggerMissing || invalidWaqt || invalidJamaat
+                    if (!timeError) {
+                        onSave(
+                            prayer.copy(
+                                waqtStart = waqt.trim(),
+                                jamaatTime = jamaat.trim(),
+                                triggerBasis = basis,
+                                durationMinutes = duration
+                            )
                         )
-                    )
+                    }
                 }
             ) {
                 Text(uiText(isBangla, "Save", "সংরক্ষণ"))
@@ -378,5 +403,20 @@ private fun localPrayerName(name: String, isBangla: Boolean): String {
         "Maghrib" -> "মাগরিব"
         "Isha" -> "এশা"
         else -> name
+    }
+}
+
+
+private fun isValidTime(value: String): Boolean {
+    val formats = listOf(
+        java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH),
+        java.time.format.DateTimeFormatter.ofPattern("hh:mm a", java.util.Locale.ENGLISH),
+        java.time.format.DateTimeFormatter.ofPattern("H:mm", java.util.Locale.ENGLISH),
+        java.time.format.DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.ENGLISH)
+    )
+    return formats.any { formatter ->
+        runCatching {
+            java.time.LocalTime.parse(value.trim().uppercase(java.util.Locale.ENGLISH), formatter)
+        }.isSuccess
     }
 }

@@ -69,6 +69,7 @@ class PrayerScheduleRepository(private val dao: PrayerScheduleDao) {
             val current = overrides[key]
             if (current?.sourceType == "MANUAL") return@forEach
             val template = current ?: templates[key] ?: return@forEach
+            if (current == null && template.sourceType == "MANUAL" && template.waqtTime != null) return@forEach
             dao.upsert(
                 template.copy(
                     id = current?.id ?: 0L,

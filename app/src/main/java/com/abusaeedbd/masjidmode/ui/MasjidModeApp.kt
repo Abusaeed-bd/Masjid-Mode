@@ -156,7 +156,7 @@ fun MasjidModeApp(container: AppContainer) {
         }
     }
 
-    val requestCurrentLocation = {
+    val requestCurrentLocation: () -> Unit = {
         val hasFine = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val hasCoarse = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (hasFine || hasCoarse) {
@@ -172,6 +172,7 @@ fun MasjidModeApp(container: AppContainer) {
                 )
             )
         }
+        Unit
     }
 
     val isBangla = settings.language == "bn"
@@ -264,6 +265,8 @@ fun MasjidModeApp(container: AppContainer) {
                     contentPadding = innerPadding,
                     isBangla = isBangla,
                     mosqueCount = mosques.size,
+                    prayerSchedules = schedules,
+                    hijriAdjustmentDays = settings.hijriAdjustmentDays,
                     onOpenPrayer = { page = AppPage.PRAYER },
                     onOpenMosques = { page = AppPage.MOSQUES },
                     onOpenSession = { page = AppPage.ACTIVE_SESSION },
@@ -286,7 +289,7 @@ fun MasjidModeApp(container: AppContainer) {
                                         current.copy(
                                             waqtTime = waqt,
                                             jamaatTime = jamaat,
-                                            sourceType = "MANUAL",
+                                            sourceType = if (waqt != current.waqtTime) "MANUAL" else current.sourceType,
                                             triggerBasis = if (updated.triggerBasis == "JAMAAT") "JAMAAT_TIME" else "WAQT_START",
                                             silentDurationMinutes = updated.durationMinutes,
                                             soundProfile = updated.soundProfile
