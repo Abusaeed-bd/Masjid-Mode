@@ -2,6 +2,13 @@ package com.abusaeedbd.masjidmode.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.runtime.DisposableEffect
+import com.abusaeedbd.masjidmode.MainActivity
+import com.google.android.gms.mlkit.vision.codescanner.GmsBarcodeScanning
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
@@ -72,6 +79,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.UUID
 
 private data class MainTab(
     val page: AppPage,
@@ -86,6 +94,7 @@ fun MasjidModeApp(container: AppContainer) {
     val settings by container.settings.settings.collectAsState(initial = UserSettings())
     val context = LocalContext.current
     var locationStatus by rememberSaveable { mutableStateOf("") }
+    var pendingNfcRegistrationId by rememberSaveable { mutableStateOf<Long?>(null) }
     val today by produceState(initialValue = LocalDate.now()) {
         while (true) {
             value = LocalDate.now()
@@ -190,6 +199,125 @@ fun MasjidModeApp(container: AppContainer) {
         Unit
     }
 
+    val registerGpsGeofence: (Long) -> Unit = { mosqueId ->
+        val hasFine = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val hasBackground = Build.VERSION.SDK_INT < 29 ||
+            context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!hasFine) {
+            locationPermissionLauncher.launch(
+                arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+            )
+            locationStatus = uiText(isBangla = settings.language == "bn", english = "Grant precise location, then tap Enable GPS geofence again.", bangla = "Precise location অনুমতি দিন, তারপর আবার GPS geofence চালু করুন।")
+        } else if (!hasBackground) {
+            locationStatus = uiText(isBangla = settings.language == "bn", english = "Set location access to Allow all the time in App permissions.", bangla = "App permissions থেকে location access Allow all the time করুন।")
+            runCatching {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        } else {
+            scope.launch {
+                val mosque = container.mosques.getById(mosqueId)
+                if (mosque == null) {
+                    locationStatus = "Mosque not found."
+                } else {
+                    runCatching {
+                        container.mosqueGeofences.register(listOf(mosque))
+                            .addOnSuccessListener {
+                                locationStatus = uiText(settings.language == "bn", "GPS geofence enabled for " + mosque.name + ".", mosque.name + " মসজিদের GPS geofence চালু হয়েছে।")
+                            }
+                            .addOnFailureListener { error ->
+                                locationStatus = error.message ?: "Could not register GPS geofence."
+                            }
+                    }.onFailure { locationStatus = it.message ?: "Could not register GPS geofence." }
+                }
+            }
+        }
+    }
+
+    val scanMosqueQrCode: () -> Unit = {
+        runCatching {
+            GmsBarcodeScanning.getClient(context).startScan()
+                .addOnSuccessListener { barcode ->
+                    val raw = barcode.rawValue?.trim().orEmpty()
+                    val token = raw.removePrefix("MASJIDMODE:").removePrefix("masjidmode://mosque/").trim()
+                    if (token.isBlank()) {
+                        locationStatus = uiText(settings.language == "bn", "This QR code is not a Masjid Mode mosque code.", "এটি Masjid Mode মসজিদের QR কোড নয়।")
+                    } else {
+                        scope.launch {
+                            val mosque = container.mosques.getByQrCodeId(token)
+                            if (mosque == null) {
+                                locationStatus = uiText(settings.language == "bn", "No saved mosque matches this QR code.", "এই QR কোডের সঙ্গে মিলে এমন কোনো সংরক্ষিত মসজিদ নেই।")
+                            } else {
+                                val active = container.sessions.activeSessionSnapshot()
+                                    .any { it.sourceType == "MOSQUE" && it.sourceId == "mosque:" + mosque.id }
+                                if (!active) {
+                                    runCatching {
+                                        container.silentSessions.begin(
+                                            sourceType = "MOSQUE",
+                                            sourceId = "mosque:" + mosque.id,
+                                            sourceLabel = mosque.name,
+                                            soundProfile = settings.defaultSoundProfile,
+                                            durationMinutes = 120
+                                        )
+                                    }.onSuccess {
+                                        locationStatus = uiText(settings.language == "bn", "Quiet session started for " + mosque.name + ".", mosque.name + " মসজিদের জন্য নীরব সেশন শুরু হয়েছে।")
+                                    }.onFailure { locationStatus = it.message ?: "Could not start mosque session." }
+                                } else {
+                                    locationStatus = uiText(settings.language == "bn", "A quiet session is already active for " + mosque.name + ".", mosque.name + " মসজিদের জন্য নীরব সেশন আগে থেকেই চালু আছে।")
+                                }
+                            }
+                        }
+                    }
+                }
+                .addOnFailureListener { error ->
+                    locationStatus = error.message ?: "QR scanner could not start."
+                }
+                .addOnCanceledListener {
+                    locationStatus = uiText(settings.language == "bn", "QR scan cancelled.", "QR স্ক্যান বাতিল হয়েছে।")
+                }
+        }.onFailure { locationStatus = it.message ?: "Google Code Scanner is unavailable on this device." }
+    }
+
+    val mainActivity = context as? MainActivity
+    DisposableEffect(mainActivity, pendingNfcRegistrationId) {
+        mainActivity?.setNfcTagListener { tagId ->
+            scope.launch {
+                val pendingId = pendingNfcRegistrationId
+                if (pendingId != null) {
+                    val mosque = container.mosques.getById(pendingId)
+                    if (mosque != null) {
+                        container.mosques.update(mosque.copy(nfcTagId = tagId, detectionMethod = "NFC"))
+                        pendingNfcRegistrationId = null
+                        locationStatus = uiText(settings.language == "bn", "NFC tag registered for " + mosque.name + ".", mosque.name + " মসজিদের NFC ট্যাগ নিবন্ধিত হয়েছে।")
+                    }
+                } else {
+                    val mosque = container.mosques.getByNfcTagId(tagId)
+                    if (mosque != null) {
+                        val sourceId = "mosque:" + mosque.id
+                        val active = container.sessions.activeSessionSnapshot()
+                            .any { it.sourceType == "MOSQUE" && it.sourceId == sourceId }
+                        if (!active) {
+                            runCatching {
+                                container.silentSessions.begin(
+                                    sourceType = "MOSQUE",
+                                    sourceId = sourceId,
+                                    sourceLabel = mosque.name,
+                                    soundProfile = settings.defaultSoundProfile,
+                                    durationMinutes = 120
+                                )
+                            }.onSuccess {
+                                locationStatus = uiText(settings.language == "bn", "Quiet session started for " + mosque.name + ".", mosque.name + " মসজিদের জন্য নীরব সেশন শুরু হয়েছে।")
+                            }.onFailure { locationStatus = it.message ?: "Could not start NFC mosque session." }
+                        }
+                    }
+                }
+            }
+        }
+        onDispose { mainActivity?.setNfcTagListener(null) }
+    }
+
     val isBangla = settings.language == "bn"
     val schedules = prayerRows.map { it.toUiModel() }
     val mosques = mosqueRows.map {
@@ -197,7 +325,12 @@ fun MasjidModeApp(container: AppContainer) {
             id = it.id,
             name = it.name,
             address = it.address.orEmpty(),
-            detectionMethod = it.detectionMethod
+            detectionMethod = it.detectionMethod,
+            latitude = it.latitude,
+            longitude = it.longitude,
+            geofenceRadiusMeters = it.geofenceRadiusMeters,
+            qrCodeId = it.qrCodeId,
+            nfcTagId = it.nfcTagId
         )
     }
 
@@ -330,20 +463,39 @@ fun MasjidModeApp(container: AppContainer) {
                     contentPadding = innerPadding,
                     isBangla = isBangla,
                     mosques = mosques,
+                    pendingNfcRegistrationId = pendingNfcRegistrationId,
+                    locationStatus = locationStatus,
                     onAddMosque = { entry ->
                         scope.launch {
-                            container.mosques.add(
-                                MosqueEntity(
-                                    name = entry.name,
-                                    address = entry.address.ifBlank { null },
-                                    detectionMethod = entry.detectionMethod
+                            runCatching {
+                                container.mosques.add(
+                                    MosqueEntity(
+                                        name = entry.name,
+                                        address = entry.address.ifBlank { null },
+                                        latitude = entry.latitude,
+                                        longitude = entry.longitude,
+                                        geofenceRadiusMeters = entry.geofenceRadiusMeters,
+                                        detectionMethod = entry.detectionMethod,
+                                        qrCodeId = entry.qrCodeId
+                                    )
                                 )
-                            )
+                            }.onSuccess {
+                                locationStatus = uiText(isBangla, "Mosque saved. QR code is ready.", "মসজিদ সংরক্ষিত হয়েছে। QR কোড তৈরি আছে।")
+                            }.onFailure { locationStatus = it.message ?: "Could not save mosque." }
                         }
                     },
                     onRemoveMosque = { id ->
-                        scope.launch { container.mosques.remove(id) }
-                    }
+                        scope.launch {
+                            runCatching { container.mosqueGeofences.remove(id) }
+                            container.mosques.remove(id)
+                        }
+                    },
+                    onEnableGps = registerGpsGeofence,
+                    onRegisterNfc = { id ->
+                        pendingNfcRegistrationId = id
+                        locationStatus = uiText(isBangla, "Hold this phone near the mosque's NFC tag.", "ফোনটি মসজিদের NFC ট্যাগের কাছে ধরুন।")
+                    },
+                    onScanQrCode = scanMosqueQrCode
                 )
                 AppPage.ACTIVITY -> ActivityScreen(
                     contentPadding = innerPadding,
