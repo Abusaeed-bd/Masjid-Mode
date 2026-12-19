@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Crescent -->
+    <path
+        android:fillColor="#F4D77B"
+        android:pathData="M70,14 C60,18 55,29 59,39 C63,49 75,53 85,48 C79,58 65,61 55,55 C44,48 41,34 48,23 C53,15 62,11 70,14 Z" />
+    <!-- Left minaret -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M18,43 L25,35 L32,43 L30,47 L30,79 L20,79 L20,47 Z M22,30 L28,30 L28,35 L22,35 Z" />
+    <!-- Right minaret -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M76,43 L83,35 L90,43 L88,47 L88,79 L78,79 L78,47 Z M80,30 L86,30 L86,35 L80,35 Z" />
+    <!-- Main dome -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M38,58 C38,47 46,38 54,34 C62,38 70,47 70,58 Z" />
+    <!-- Dome finial -->
+    <path
+        android:fillColor="#F4D77B"
+        android:pathData="M53,31 L53,25 L55,25 L55,31 Z M51,25 C51,22 57,22 57,25 Z" />
+    <!-- Mosque body and entrance -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M28,58 L80,58 L80,84 L28,84 Z" />
+    <path
+        android:fillColor="#0B5D46"
+        android:pathData="M47,84 L47,72 C47,66 50,63 54,63 C58,63 61,66 61,72 L61,84 Z" />
+    <!-- Base -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M22,84 L86,84 L86,90 L22,90 Z" />
+</vector>
