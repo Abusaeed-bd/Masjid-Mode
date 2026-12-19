@@ -49,6 +49,7 @@ fun SettingsScreen(
     hijriAdjustmentDays: Int,
     soundProfile: String,
     autoRestoreEnabled: Boolean,
+    notificationPolicyAccessGranted: Boolean,
     prayerAutomationEnabled: Boolean,
     onPrayerAutomationChange: (Boolean) -> Unit,
     onDarkThemeChange: (Boolean) -> Unit,
@@ -59,6 +60,7 @@ fun SettingsScreen(
     onHighLatitudeRuleChange: (String) -> Unit,
     onHijriAdjustmentChange: (Int) -> Unit,
     onSoundSettingsChange: (String, Boolean) -> Unit,
+    onRequestNotificationPolicyAccess: () -> Unit,
     onOpenHealth: () -> Unit
 ) {
     Column(
@@ -211,6 +213,31 @@ fun SettingsScreen(
                     label = { Text(uiText(isBangla, "Vibrate", "ভাইব্রেট")) }
                 )
             }
+            Text(
+                uiText(isBangla, "Silent-mode access", "সাইলেন্ট মোড নিয়ন্ত্রণের অনুমতি"),
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                uiText(
+                    isBangla,
+                    "Android requires Notification Policy Access when an app changes the ringer to or from Silent. This does not create a Do Not Disturb schedule.",
+                    "Android-এ রিংগার Silent করা বা Silent থেকে ফেরানোর জন্য Notification Policy Access লাগে। এটি Do Not Disturb schedule চালু করে না।"
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (notificationPolicyAccessGranted) {
+                Text(
+                    uiText(isBangla, "Access granted", "অনুমতি দেওয়া আছে"),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
+                )
+            } else {
+                Button(onClick = onRequestNotificationPolicyAccess, modifier = Modifier.fillMaxWidth()) {
+                    Text(uiText(isBangla, "Open Silent-mode access settings", "সাইলেন্ট মোডের অনুমতি দিন"))
+                }
+            }
+            androidx.compose.material3.HorizontalDivider()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(uiText(isBangla, "Automatic restore", "স্বয়ংক্রিয়ভাবে আগের সাউন্ড ফেরান"), fontWeight = FontWeight.SemiBold)

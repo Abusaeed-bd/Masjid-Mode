@@ -96,7 +96,8 @@ Observe device ringer state where feasible and compare with the app's last appli
 ### Profiles
 - Silent: `AudioManager.RINGER_MODE_SILENT`.
 - Vibrate: `AudioManager.RINGER_MODE_VIBRATE`.
-- DND: optional advanced feature through NotificationManager policy access; DND is not identical to silent mode and must be separately explained.
+- Silent transitions: on Android versions that gate ringer changes affecting Do Not Disturb, check NotificationManager.isNotificationPolicyAccessGranted() before changing into or out of Silent. Request the special access through Android settings and verify it after return. This access is distinct from implementing DND schedules.
+- DND scheduling: optional advanced feature; it is not part of the MVP.
 
 ## 6. Mosque detection
 
@@ -126,8 +127,9 @@ Request permissions contextually with explanation. Candidate permissions include
 - CAMERA for QR scanning.
 - POST_NOTIFICATIONS on Android 13+ for visible session/health notifications where applicable.
 - SCHEDULE_EXACT_ALARM when exact alarm access is needed and permitted.
+- ACCESS_NOTIFICATION_POLICY when Silent ringer transitions require Notification Policy Access.
 - RECEIVE_BOOT_COMPLETED for rebuilding schedules.
-- Notification Policy Access only if DND is implemented.
+- Notification Policy Access must be clearly explained as a ringer-control requirement; it does not mean the app implements DND scheduling.
 
 Permission names, platform version behavior, and Google Play policy must be revalidated during implementation and release.
 

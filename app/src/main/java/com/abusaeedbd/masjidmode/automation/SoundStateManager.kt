@@ -1,5 +1,6 @@
 package com.abusaeedbd.masjidmode.automation
 
+import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioManager
 import com.abusaeedbd.masjidmode.data.local.entity.AutomationEventEntity
@@ -13,13 +14,21 @@ import kotlinx.coroutines.sync.withLock
 /**
  * Owns all ringer-mode mutations. Sessions act as leases: the original mode is captured once
  * and restored only after the final lease ends, unless the user has changed the mode manually.
+ * On Android, a transition into or out of Silent may require Notification Policy Access.
  */
+class NotificationPolicyAccessRequiredException :
+    IllegalStateException(
+        "Grant Notification Policy Access in Android settings to switch the phone to or from Silent mode."
+    )
+
 class SoundStateManager(
     context: Context,
     private val sessions: SessionRepository,
     private val settings: SettingsDataStore
 ) {
-    private val audioManager = context.applicationContext.getSystemService(AudioManager::class.java)
+    private val appContext = context.applicationContext
+    private val audioManager = appContext.getSystemService(AudioManager::class.java)
+    private val notificationManager = appContext.getSystemService(NotificationManager::class.java)
     private val mutex = Mutex()
 
     suspend fun startSession(
@@ -106,21 +115,39 @@ class SoundStateManager(
         val originalMode = closing.originalRingerMode
         val expectedMode = desiredRingerMode(active.map { it.soundProfile })
         val userChangedMode = active.any { it.userOverride } || audioManager.ringerMode != expectedMode
+        val remaining = active.filterNot { it.id == sessionId }
+        val restoreEnabled = settings.settings.first().autoRestoreEnabled
+
+        // Do not close the persisted lease until the required ringer transition succeeds.
+        // If Android access has been revoked, keep the session visible so the user can recover it.
+        try {
+            when {
+                remaining.isNotEmpty() && !userChangedMode ->
+                    applyRingerMode(desiredRingerMode(remaining.map { it.soundProfile }))
+                remaining.isEmpty() && !userChangedMode && restoreEnabled ->
+                    applyRingerMode(originalMode)
+            }
+        } catch (error: Exception) {
+            sessions.recordEvent(
+                AutomationEventEntity(
+                    sessionId = sessionId,
+                    eventType = "RESTORATION",
+                    sourceType = closing.sourceType,
+                    result = "FAILED",
+                    details = error.message ?: "The device rejected the ringer-mode restoration."
+                )
+            )
+            throw error
+        }
 
         sessions.setSessionStatus(sessionId, if (reason == "CANCELLED") "CANCELLED" else "COMPLETED")
-        val remaining = active.filterNot { it.id == sessionId }
-
         if (remaining.isNotEmpty()) {
             if (userChangedMode) {
                 remaining.forEach { sessions.updateSession(it.copy(userOverride = true)) }
             } else {
                 val nextMode = desiredRingerMode(remaining.map { it.soundProfile })
-                applyRingerMode(nextMode)
                 remaining.forEach { sessions.updateSession(it.copy(appliedRingerMode = nextMode)) }
             }
-        } else {
-            val shouldRestore = !userChangedMode && settings.settings.first().autoRestoreEnabled
-            if (shouldRestore) applyRingerMode(originalMode)
         }
 
         sessions.recordEvent(
@@ -131,7 +158,7 @@ class SoundStateManager(
                 result = when {
                     userChangedMode -> "SKIPPED_USER_OVERRIDE"
                     remaining.isNotEmpty() -> "SESSION_RELEASED"
-                    settings.settings.first().autoRestoreEnabled -> "RESTORED"
+                    restoreEnabled -> "RESTORED"
                     else -> "RESTORE_DISABLED"
                 },
                 details = reason
@@ -162,6 +189,13 @@ class SoundStateManager(
         else AudioManager.RINGER_MODE_VIBRATE
 
     private fun applyRingerMode(mode: Int) {
+        if (audioManager.ringerMode == mode) return
+        val currentMode = audioManager.ringerMode
+        if ((currentMode == AudioManager.RINGER_MODE_SILENT || mode == AudioManager.RINGER_MODE_SILENT) &&
+            !notificationManager.isNotificationPolicyAccessGranted
+        ) {
+            throw NotificationPolicyAccessRequiredException()
+        }
         audioManager.ringerMode = mode
         check(audioManager.ringerMode == mode) {
             "The device did not accept the requested sound profile."

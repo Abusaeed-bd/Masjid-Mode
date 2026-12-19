@@ -16,7 +16,7 @@ Masjid Mode is an offline-first Android app intended to reduce phone-related dis
 - Adhan-based prayer-time calculation using saved coordinates, timezone, calculation method, Hanafi/Standard Asr choice, and configurable high-latitude rules.
 - Separate Waqt Start and manually entered Jamaat Time, per-prayer trigger basis, signed start offset (up to 120 minutes early or late), duration and Silent/Vibrate profile.
 - Exact-alarm-based prayer triggers and timed restoration alarms, with schedule re-planning after date/time, timezone, boot and app update events.
-- Sound State Manager with overlapping session leases, original ringer-state capture, and a manual-change override safeguard.
+- Sound State Manager with overlapping session leases, original ringer-state capture, manual-change override protection, and a verified Notification Policy Access gate for Silent-mode transitions.
 - Mosque registration using GPS coordinates and radius, generated mosque QR codes and scanner lookup, and NFC tag registration/reading while the app is in the foreground.
 - GPS geofence entry/exit handling, local activity history, live active-session controls and automation-health checks.
 
@@ -26,7 +26,8 @@ Masjid Mode is an offline-first Android app intended to reduce phone-related dis
 - GPS geofence automation requires precise location and background location access (“Allow all the time”) on supported Android versions. Registration and transitions must be verified on physical devices.
 - Google Code Scanner relies on Google Play services. NFC tag reading currently happens only while the app is open; a device without NFC cannot use that method.
 - OEM battery optimizations may delay background work or location transitions. The app reports capability issues, but cannot override Android or manufacturer restrictions.
-- Silent/Vibrate behavior and restoration must be tested on each target device. DND is not part of the MVP.
+- Changing the ringer to or from Silent may require the user to grant Android Notification Policy Access; Vibrate-only mode can be used without that Silent transition. DND scheduling is not part of the MVP.
+- Silent/Vibrate behavior and restoration must be tested on each target device.
 - The project has not completed physical-device, multi-OEM, accessibility, privacy or Google Play policy testing. No Play Store release is available yet.
 
 ## Build and test

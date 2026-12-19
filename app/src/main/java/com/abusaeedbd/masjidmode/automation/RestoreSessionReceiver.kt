@@ -23,7 +23,9 @@ class RestoreSessionReceiver : BroadcastReceiver() {
 
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                app.container.soundStateManager.endSession(sessionId, reason = "EXPIRED")
+                runCatching {
+                    app.container.soundStateManager.endSession(sessionId, reason = "EXPIRED")
+                }
             } finally {
                 pendingResult.finish()
             }

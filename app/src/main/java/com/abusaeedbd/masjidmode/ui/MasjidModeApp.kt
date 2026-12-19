@@ -1,6 +1,7 @@
 package com.abusaeedbd.masjidmode.ui
 
 import android.Manifest
+import android.app.NotificationManager
 import android.nfc.NfcAdapter
 import android.content.pm.PackageManager
 import android.content.Intent
@@ -97,6 +98,15 @@ fun MasjidModeApp(container: AppContainer) {
     val context = LocalContext.current
     var locationStatus by rememberSaveable { mutableStateOf("") }
     var pendingNfcRegistrationId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var notificationPolicyAccessGranted by rememberSaveable {
+        mutableStateOf(context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted)
+    }
+    val notificationPolicySettingsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        notificationPolicyAccessGranted =
+            context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
+    }
     val today by produceState(initialValue = LocalDate.now()) {
         while (true) {
             value = LocalDate.now()
@@ -564,6 +574,7 @@ fun MasjidModeApp(container: AppContainer) {
                     hijriAdjustmentDays = settings.hijriAdjustmentDays,
                     soundProfile = settings.defaultSoundProfile,
                     autoRestoreEnabled = settings.autoRestoreEnabled,
+                    notificationPolicyAccessGranted = notificationPolicyAccessGranted,
                     onDarkThemeChange = { enabled ->
                         scope.launch { container.settings.updateDarkTheme(enabled) }
                     },
@@ -582,6 +593,15 @@ fun MasjidModeApp(container: AppContainer) {
                     },
                     onHijriAdjustmentChange = { days ->
                         scope.launch { container.settings.updateHijriAdjustment(days) }
+                    },
+                    onRequestNotificationPolicyAccess = {
+                        runCatching {
+                            notificationPolicySettingsLauncher.launch(
+                                Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+                            )
+                        }.onFailure {
+                            locationStatus = it.message ?: "Unable to open Android notification access settings."
+                        }
                     },
                     onSoundSettingsChange = { profile, restore ->
                         scope.launch {
@@ -633,6 +653,7 @@ fun MasjidModeApp(container: AppContainer) {
                     prayerAutomationEnabled = settings.prayerAutomationEnabled,
                     autoRestoreEnabled = settings.autoRestoreEnabled,
                     exactAlarmsAllowed = container.prayerTriggerAlarms.canScheduleExactAlarms(),
+                    notificationPolicyAccessGranted = notificationPolicyAccessGranted,
                     fineLocationGranted = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED,
                     backgroundLocationGranted = Build.VERSION.SDK_INT < 29 || context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED,
                     gpsMosqueCount = mosqueRows.count { it.detectionMethod == "GPS" },

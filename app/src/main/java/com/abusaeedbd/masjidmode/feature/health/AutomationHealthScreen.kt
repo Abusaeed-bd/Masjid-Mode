@@ -38,6 +38,7 @@ fun AutomationHealthScreen(
     prayerAutomationEnabled: Boolean,
     autoRestoreEnabled: Boolean,
     exactAlarmsAllowed: Boolean,
+    notificationPolicyAccessGranted: Boolean,
     fineLocationGranted: Boolean,
     backgroundLocationGranted: Boolean,
     gpsMosqueCount: Int,
@@ -71,6 +72,23 @@ fun AutomationHealthScreen(
             title = uiText(isBangla, "Automatic restoration", "স্বয়ংক্রিয় সাউন্ড ফেরত"),
             detail = uiText(isBangla, "The app must restore the previous ringer state after each session.", "প্রতিটি সেশন শেষে আগের রিংগার অবস্থা ফেরত দিতে হবে।"),
             state = stateText(isBangla, autoRestoreEnabled, "Enabled", "চালু", "Disabled", "বন্ধ")
+        )
+        HealthItem(
+            icon = Icons.Filled.Security,
+            title = uiText(isBangla, "Silent-mode access", "সাইলেন্ট মোডের অনুমতি"),
+            detail = uiText(
+                isBangla,
+                "Android requires this special access when the app changes the ringer to or from Silent.",
+                "অ্যাপ থেকে রিংগার Silent করা বা Silent থেকে ফেরানোর জন্য Android-এর এই বিশেষ অনুমতি প্রয়োজন।"
+            ),
+            state = stateText(
+                isBangla,
+                notificationPolicyAccessGranted,
+                "Granted",
+                "অনুমতি আছে",
+                "Action needed",
+                "অনুমতি প্রয়োজন"
+            )
         )
         HealthItem(
             icon = Icons.Filled.AccessTime,
