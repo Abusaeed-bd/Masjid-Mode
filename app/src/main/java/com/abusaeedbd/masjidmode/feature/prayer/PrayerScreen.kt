@@ -24,6 +24,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,12 +41,16 @@ import com.abusaeedbd.masjidmode.ui.components.PageHeader
 import com.abusaeedbd.masjidmode.ui.components.PreviewNotice
 import com.abusaeedbd.masjidmode.ui.components.StatusPill
 import com.abusaeedbd.masjidmode.ui.uiText
+import kotlin.math.roundToInt
 
 @Composable
 fun PrayerScreen(
     contentPadding: PaddingValues,
     isBangla: Boolean,
     schedules: List<PrayerScheduleUi>,
+    locationLabel: String,
+    calculationSummary: String,
+    onOpenSettings: () -> Unit,
     onUpdateSchedule: (PrayerScheduleUi) -> Unit
 ) {
     var editingPrayer by remember { mutableStateOf<PrayerScheduleUi?>(null) }
@@ -89,12 +94,14 @@ fun PrayerScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        uiText(isBangla, "Not configured yet", "এখনো নির্ধারণ করা হয়নি"),
+                        locationLabel,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                StatusPill(uiText(isBangla, "Required", "প্রয়োজন"))
+                TextButton(onClick = onOpenSettings) {
+                    Text(uiText(isBangla, "Set up", "সেট করুন"))
+                }
             }
         }
 
@@ -132,23 +139,21 @@ fun PrayerScreen(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    uiText(
-                        isBangla,
-                        "Calculation method, Asr method, high-latitude rule and location will be configured here.",
-                        "ক্যালকুলেশন পদ্ধতি, আসরের নিয়ম, উচ্চ অক্ষাংশের নিয়ম ও অবস্থান এখানে নির্ধারণ করা যাবে।"
-                    ),
+                    calculationSummary,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                StatusPill(uiText(isBangla, "Coming soon", "শিগগিরই আসছে"))
+                TextButton(onClick = onOpenSettings) {
+                    Text(uiText(isBangla, "Calculation settings", "গণনার সেটিংস"))
+                }
             }
         }
 
         PreviewNotice(
             uiText(
                 isBangla,
-                "Schedule edits in this prototype are temporary and remain in memory only. No prayer alarms are created yet.",
-                "এই প্রোটোটাইপে সময়সূচির পরিবর্তন সাময়িকভাবে মেমোরিতে থাকে। এখনো কোনো নামাজের অ্যালার্ম তৈরি হয় না।"
+                "Prayer schedule edits are saved on this device. Automatic prayer calculation uses your saved location; automatic sound sessions still require final setup and testing.",
+                "নামাজের সময়সূচি এই ডিভাইসে সংরক্ষিত হয়। স্বয়ংক্রিয় সময় গণনার জন্য লোকেশন প্রয়োজন; সাউন্ড অটোমেশন এখনো চূড়ান্ত সংযোগ ও পরীক্ষার অপেক্ষায়।"
             )
         )
     }
@@ -266,7 +271,10 @@ private fun PrayerEditorDialog(
     var waqt by remember(prayer) { mutableStateOf(prayer.waqtStart) }
     var jamaat by remember(prayer) { mutableStateOf(prayer.jamaatTime) }
     var basis by remember(prayer) { mutableStateOf(prayer.triggerBasis) }
+    var offsetMinutes by remember(prayer) { mutableStateOf(prayer.offsetMinutes) }
     var duration by remember(prayer) { mutableStateOf(prayer.durationMinutes) }
+    var soundProfile by remember(prayer) { mutableStateOf(prayer.soundProfile) }
+    var timeError by remember(prayer) { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -318,6 +326,55 @@ private fun PrayerEditorDialog(
                     )
                 }
                 Text(
+                    uiText(isBangla, "Start offset", "চালু হওয়ার সময়ের ব্যবধান"),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    when {
+                        offsetMinutes > 0 -> uiText(isBangla, "${offsetMinutes} min earlier", "${offsetMinutes} মিনিট আগে")
+                        offsetMinutes < 0 -> uiText(isBangla, "${-offsetMinutes} min later", "${-offsetMinutes} মিনিট পরে")
+                        else -> uiText(isBangla, "At the selected time", "নির্ধারিত সময়েই")
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Slider(
+                    value = offsetMinutes.toFloat(),
+                    onValueChange = { value ->
+                        offsetMinutes = (value / 5f).roundToInt().times(5).coerceIn(-120, 120)
+                    },
+                    valueRange = -120f..120f,
+                    steps = 47
+                )
+                Text(
+                    uiText(
+                        isBangla,
+                        "Positive = earlier; negative = later. Range: 2 hours before to 2 hours after.",
+                        "ধনাত্মক মানে আগে, ঋণাত্মক মানে পরে। সীমা: ২ ঘণ্টা আগে থেকে ২ ঘণ্টা পরে।"
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    uiText(isBangla, "Sound profile", "সাউন্ড প্রোফাইল"),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = soundProfile == "SILENT",
+                        onClick = { soundProfile = "SILENT" },
+                        label = { Text(uiText(isBangla, "Silent", "সাইলেন্ট")) }
+                    )
+                    FilterChip(
+                        selected = soundProfile == "VIBRATE",
+                        onClick = { soundProfile = "VIBRATE" },
+                        label = { Text(uiText(isBangla, "Vibrate", "ভাইব্রেট")) }
+                    )
+                }
+                Text(
                     uiText(isBangla, "Silent duration", "নীরব থাকার সময়"),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
@@ -334,11 +391,22 @@ private fun PrayerEditorDialog(
                         )
                     }
                 }
+                if (timeError) {
+                    Text(
+                        uiText(
+                            isBangla,
+                            "Enter a valid time (e.g. 05:20 AM). The selected trigger time cannot be blank.",
+                            "সঠিক সময় লিখুন (যেমন 05:20 AM)। নির্বাচিত ট্রিগারের সময় খালি রাখা যাবে না।"
+                        ),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 Text(
                     uiText(
                         isBangla,
-                        "Time format: enter a local time such as 05:20 AM. Validation and a native time picker will be added with schedule storage.",
-                        "সময় লিখুন যেমন ০৫:২০ AM। সময় যাচাই ও native time picker পরবর্তী ধাপে যুক্ত হবে।"
+                        "Use 12-hour time with AM/PM, or 24-hour HH:mm.",
+                        "AM/PM-সহ ১২ ঘণ্টার সময় অথবা ২৪ ঘণ্টার HH:mm ব্যবহার করুন।"
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -348,14 +416,22 @@ private fun PrayerEditorDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    onSave(
-                        prayer.copy(
-                            waqtStart = waqt.trim(),
-                            jamaatTime = jamaat.trim(),
-                            triggerBasis = basis,
-                            durationMinutes = duration
+                    val triggerMissing = if (basis == "WAQT") waqt.isBlank() else jamaat.isBlank()
+                    val invalidWaqt = waqt.isNotBlank() && !isValidTime(waqt)
+                    val invalidJamaat = jamaat.isNotBlank() && !isValidTime(jamaat)
+                    timeError = triggerMissing || invalidWaqt || invalidJamaat
+                    if (!timeError) {
+                        onSave(
+                            prayer.copy(
+                                waqtStart = waqt.trim(),
+                                jamaatTime = jamaat.trim(),
+                                triggerBasis = basis,
+                                offsetMinutes = offsetMinutes,
+                                durationMinutes = duration,
+                                soundProfile = soundProfile
+                            )
                         )
-                    )
+                    }
                 }
             ) {
                 Text(uiText(isBangla, "Save", "সংরক্ষণ"))
@@ -378,5 +454,20 @@ private fun localPrayerName(name: String, isBangla: Boolean): String {
         "Maghrib" -> "মাগরিব"
         "Isha" -> "এশা"
         else -> name
+    }
+}
+
+
+private fun isValidTime(value: String): Boolean {
+    val formats = listOf(
+        java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH),
+        java.time.format.DateTimeFormatter.ofPattern("hh:mm a", java.util.Locale.ENGLISH),
+        java.time.format.DateTimeFormatter.ofPattern("H:mm", java.util.Locale.ENGLISH),
+        java.time.format.DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.ENGLISH)
+    )
+    return formats.any { formatter ->
+        runCatching {
+            java.time.LocalTime.parse(value.trim().uppercase(java.util.Locale.ENGLISH), formatter)
+        }.isSuccess
     }
 }

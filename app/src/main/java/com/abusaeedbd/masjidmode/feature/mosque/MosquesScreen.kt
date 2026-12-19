@@ -1,5 +1,7 @@
 package com.abusaeedbd.masjidmode.feature.mosque
 
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -16,12 +19,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Nfc
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,45 +38,48 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.abusaeedbd.masjidmode.ui.MosqueUi
 import com.abusaeedbd.masjidmode.ui.components.PageHeader
-import com.abusaeedbd.masjidmode.ui.components.PreviewNotice
 import com.abusaeedbd.masjidmode.ui.components.StatusPill
 import com.abusaeedbd.masjidmode.ui.uiText
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
+import java.util.UUID
 
 @Composable
 fun MosquesScreen(
     contentPadding: PaddingValues,
     isBangla: Boolean,
     mosques: List<MosqueUi>,
+    pendingNfcRegistrationId: Long?,
+    locationStatus: String,
     onAddMosque: (MosqueUi) -> Unit,
-    onRemoveMosque: (Int) -> Unit
+    onRemoveMosque: (Long) -> Unit,
+    onEnableGps: (Long) -> Unit,
+    onRegisterNfc: (Long) -> Unit,
+    onScanQrCode: () -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(contentPadding)
+        modifier = Modifier.fillMaxSize().padding(contentPadding)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         PageHeader(
             uiText(isBangla, "Your mosques", "আপনার মসজিদ"),
-            uiText(isBangla, "Choose how Masjid Mode should recognise a mosque.", "মসজিদ শনাক্ত করার পদ্ধতি বেছে নিন।")
+            uiText(isBangla, "Quiet sessions can start when a saved mosque is detected.", "সংরক্ষিত মসজিদ শনাক্ত হলে নীরব সেশন শুরু হতে পারে।")
         )
 
         Card(
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         ) {
-            Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     uiText(isBangla, "Mosque detection", "মসজিদ শনাক্তকরণ"),
                     style = MaterialTheme.typography.titleMedium,
@@ -80,34 +89,27 @@ fun MosquesScreen(
                 Text(
                     uiText(
                         isBangla,
-                        "Use a nearby geofence, a mosque QR code, or an NFC tag to start a quiet session.",
-                        "নিকটবর্তী GPS geofence, মসজিদের QR code অথবা NFC tag দিয়ে নীরব সেশন শুরু করা যাবে।"
+                        "GPS works in the background after location access is granted. QR scanning uses Google Play services. NFC tag reading works while this app is open.",
+                        "লোকেশন অনুমতি দিলে GPS ব্যাকগ্রাউন্ডেও কাজ করবে। QR স্ক্যান Google Play services ব্যবহার করে। NFC ট্যাগ পড়া যাবে অ্যাপ খোলা থাকা অবস্থায়।"
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
-                Button(onClick = { showAddDialog = true }) {
-                    androidx.compose.material3.Icon(Icons.Filled.Add, contentDescription = null)
-                    Text(
-                        uiText(isBangla, "Add a mosque", "মসজিদ যোগ করুন"),
-                        modifier = Modifier.padding(start = 7.dp)
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { showAddDialog = true }, modifier = Modifier.weight(1f)) {
+                        androidx.compose.material3.Icon(Icons.Filled.Add, contentDescription = null)
+                        Text(uiText(isBangla, "Add mosque", "মসজিদ যোগ করুন"), modifier = Modifier.padding(start = 6.dp))
+                    }
+                    OutlinedButton(onClick = onScanQrCode, modifier = Modifier.weight(1f)) {
+                        androidx.compose.material3.Icon(Icons.Filled.QrCodeScanner, contentDescription = null)
+                        Text(uiText(isBangla, "Scan QR", "QR স্ক্যান"), modifier = Modifier.padding(start = 6.dp))
+                    }
                 }
             }
         }
 
-        Text(
-            uiText(isBangla, "Detection methods", "শনাক্তকরণ পদ্ধতি"),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(9.dp)
-        ) {
-            MethodCard("GPS", uiText(isBangla, "Location boundary", "অবস্থান সীমানা"), Modifier.weight(1f))
-            MethodCard("QR", uiText(isBangla, "Scan a code", "কোড স্ক্যান"), Modifier.weight(1f))
-            MethodCard("NFC", uiText(isBangla, "Tap a tag", "ট্যাগ স্পর্শ"), Modifier.weight(1f))
+        if (locationStatus.isNotBlank()) {
+            Text(locationStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -122,80 +124,114 @@ fun MosquesScreen(
 
         if (mosques.isEmpty()) {
             Card(
+                modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp),
+                    modifier = Modifier.fillMaxWidth().padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
-                    androidx.compose.material3.Icon(
-                        imageVector = Icons.Filled.LocationOn,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(5.dp)
-                    )
+                    androidx.compose.material3.Icon(Icons.Filled.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Text(uiText(isBangla, "No mosque added yet", "এখনো কোনো মসজিদ যোগ করা হয়নি"), fontWeight = FontWeight.SemiBold)
                     Text(
-                        uiText(isBangla, "No mosque added yet", "এখনো কোনো মসজিদ যোগ করা হয়নি"),
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        uiText(isBangla, "Add your local mosque to prepare its detection settings.", "আপনার এলাকার মসজিদ যোগ করে শনাক্তকরণ সেটিংস প্রস্তুত করুন।"),
+                        uiText(isBangla, "Add your local mosque and choose how it should be recognised.", "আপনার এলাকার মসজিদ যোগ করে শনাক্তকরণের পদ্ধতি বেছে নিন।"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    TextButton(onClick = { showAddDialog = true }) {
-                        Text(uiText(isBangla, "Add first mosque", "প্রথম মসজিদ যোগ করুন"))
-                    }
                 }
             }
         } else {
             mosques.forEach { mosque ->
                 Card(
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(15.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        androidx.compose.material3.Icon(
-                            Icons.Filled.LocationOn,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(mosque.name, fontWeight = FontWeight.SemiBold)
-                            Text(mosque.address, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            StatusPill(mosque.detectionMethod + " · " + uiText(isBangla, "Preview", "প্রিভিউ"))
+                    Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Icon(Icons.Filled.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(mosque.name, fontWeight = FontWeight.SemiBold)
+                                if (mosque.address.isNotBlank()) {
+                                    Text(mosque.address, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                StatusPill(mosque.detectionMethod)
+                            }
+                            TextButton(onClick = { onRemoveMosque(mosque.id) }) {
+                                androidx.compose.material3.Icon(Icons.Filled.DeleteOutline, contentDescription = uiText(isBangla, "Remove", "মুছুন"))
+                            }
                         }
-                        TextButton(onClick = { onRemoveMosque(mosque.id) }) {
-                            androidx.compose.material3.Icon(Icons.Filled.DeleteOutline, contentDescription = uiText(isBangla, "Remove", "মুছুন"))
+                        if (mosque.detectionMethod == "GPS") {
+                            Text(
+                                if (mosque.latitude != null && mosque.longitude != null) {
+                                    String.format(java.util.Locale.ENGLISH, "%.5f, %.5f · %dm", mosque.latitude, mosque.longitude, mosque.geofenceRadiusMeters.toInt())
+                                } else {
+                                    uiText(isBangla, "GPS coordinates are missing.", "GPS স্থানাঙ্ক দেওয়া হয়নি।")
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Button(
+                                onClick = { onEnableGps(mosque.id) },
+                                enabled = mosque.latitude != null && mosque.longitude != null,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(uiText(isBangla, "Enable GPS geofence", "GPS geofence চালু করুন"))
+                            }
+                        }
+                        if (!mosque.qrCodeId.isNullOrBlank()) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                val qrBitmap = remember(mosque.qrCodeId) { createQrBitmap("MASJIDMODE:" + mosque.qrCodeId) }
+                                if (qrBitmap != null) {
+                                    Image(
+                                        bitmap = qrBitmap.asImageBitmap(),
+                                        contentDescription = uiText(isBangla, "Mosque QR code", "মসজিদের QR কোড"),
+                                        modifier = Modifier.size(88.dp)
+                                    )
+                                }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(uiText(isBangla, "Mosque QR code", "মসজিদের QR কোড"), fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        uiText(isBangla, "Show this code to scan and start a quiet session.", "নীরব সেশন চালু করতে এই কোড স্ক্যান করুন।"),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                        if (mosque.nfcTagId.isNullOrBlank()) {
+                            OutlinedButton(onClick = { onRegisterNfc(mosque.id) }, modifier = Modifier.fillMaxWidth()) {
+                                androidx.compose.material3.Icon(Icons.Filled.Nfc, contentDescription = null)
+                                Text(
+                                    if (pendingNfcRegistrationId == mosque.id) {
+                                        uiText(isBangla, "Waiting for NFC tag…", "NFC ট্যাগের অপেক্ষায়…")
+                                    } else {
+                                        uiText(isBangla, "Register NFC tag", "NFC ট্যাগ নিবন্ধন করুন")
+                                    },
+                                    modifier = Modifier.padding(start = 7.dp)
+                                )
+                            }
+                        } else {
+                            Text(
+                                uiText(isBangla, "NFC tag registered · " + mosque.nfcTagId, "NFC ট্যাগ নিবন্ধিত · " + mosque.nfcTagId),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
                     }
                 }
             }
         }
-
-        PreviewNotice(
-            uiText(
-                isBangla,
-                "Adding a mosque here updates this UI preview only. GPS registration, camera scanning and NFC reading are not connected yet.",
-                "এখানে মসজিদ যোগ করলে শুধু UI প্রিভিউ আপডেট হবে। GPS, ক্যামেরা স্ক্যান ও NFC এখনো যুক্ত হয়নি।"
-            )
-        )
     }
 
     if (showAddDialog) {
         AddMosqueDialog(
             isBangla = isBangla,
             onDismiss = { showAddDialog = false },
-            onSave = { name, address, method ->
-                onAddMosque(MosqueUi(mosques.size + 1, name, address, method))
+            onSave = {
+                onAddMosque(it)
                 showAddDialog = false
             }
         )
@@ -203,97 +239,98 @@ fun MosquesScreen(
 }
 
 @Composable
-private fun MethodCard(
-    method: String,
-    description: String,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(15.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Text(method, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            Text(description, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            StatusPill("Soon")
-        }
-    }
-}
-
-@Composable
 private fun AddMosqueDialog(
     isBangla: Boolean,
     onDismiss: () -> Unit,
-    onSave: (String, String, String) -> Unit
+    onSave: (MosqueUi) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("") }
     var method by remember { mutableStateOf("GPS") }
+    var latitude by remember { mutableStateOf("") }
+    var longitude by remember { mutableStateOf("") }
+    var radius by remember { mutableStateOf("100") }
+    var error by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(uiText(isBangla, "Add a mosque", "মসজিদ যোগ করুন")) },
         text = {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 500.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(11.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(uiText(isBangla, "Mosque name", "মসজিদের নাম")) },
-                    singleLine = true
-                )
-                OutlinedTextField(
-                    value = address,
-                    onValueChange = { address = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(uiText(isBangla, "Area or address", "এলাকা বা ঠিকানা")) },
-                    singleLine = true
-                )
-                Text(
-                    uiText(isBangla, "Preferred detection", "শনাক্তকরণ পদ্ধতি"),
-                    fontWeight = FontWeight.SemiBold
-                )
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
+                OutlinedTextField(name, { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text(uiText(isBangla, "Mosque name", "মসজিদের নাম")) }, singleLine = true)
+                OutlinedTextField(address, { address = it }, modifier = Modifier.fillMaxWidth(), label = { Text(uiText(isBangla, "Area or address", "এলাকা বা ঠিকানা")) }, singleLine = true)
+                Text(uiText(isBangla, "Detection method", "শনাক্তকরণ পদ্ধতি"), fontWeight = FontWeight.SemiBold)
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     listOf("GPS", "QR", "NFC").forEach { option ->
-                        FilterChip(
-                            selected = method == option,
-                            onClick = { method = option },
-                            label = { Text(option) }
-                        )
+                        FilterChip(selected = method == option, onClick = { method = option }, label = { Text(option) })
                     }
                 }
-                Text(
-                    uiText(isBangla, "You can change this method later. This form saves a temporary preview entry only.", "পরে পদ্ধতি পরিবর্তন করা যাবে। এই ফর্মে আপাতত শুধু প্রিভিউ তথ্য সংরক্ষিত হবে।"),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (method == "GPS") {
+                    OutlinedTextField(latitude, { latitude = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Latitude") }, singleLine = true)
+                    OutlinedTextField(longitude, { longitude = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Longitude") }, singleLine = true)
+                    OutlinedTextField(radius, { radius = it }, modifier = Modifier.fillMaxWidth(), label = { Text(uiText(isBangla, "Radius in metres (50–1000)", "ব্যাসার্ধ মিটার (৫০–১০০০)")) }, singleLine = true)
+                    Text(
+                        uiText(isBangla, "Enter the mosque's map coordinates. GPS geofence requires precise location and Allow all the time access.", "মসজিদের map coordinates দিন। GPS geofence-এর জন্য precise location এবং Allow all the time অনুমতি প্রয়োজন।"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else if (method == "NFC") {
+                    Text(
+                        uiText(isBangla, "Save this mosque, then tap Register NFC tag and hold the phone near its NFC sticker.", "মসজিদটি সংরক্ষণ করে Register NFC tag চাপুন, তারপর ফোনটি NFC স্টিকারের কাছে ধরুন।"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Text(
+                        uiText(isBangla, "A unique QR code will be generated for this mosque. Print or share it at the mosque entrance.", "এই মসজিদের জন্য আলাদা QR কোড তৈরি হবে। মসজিদের প্রবেশপথে এটি প্রিন্ট বা শেয়ার করতে পারবেন।"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
             Button(
                 enabled = name.isNotBlank(),
-                onClick = { onSave(name.trim(), address.trim(), method) }
-            ) {
-                Text(uiText(isBangla, "Add", "যোগ করুন"))
-            }
+                onClick = {
+                    val lat = latitude.toDoubleOrNull()
+                    val lon = longitude.toDoubleOrNull()
+                    val r = radius.toFloatOrNull() ?: 100f
+                    if (method == "GPS" && (lat == null || lon == null || lat !in -90.0..90.0 || lon !in -180.0..180.0 || r !in 50f..1000f)) {
+                        error = uiText(isBangla, "Enter valid coordinates and a radius from 50 to 1000 metres.", "সঠিক স্থানাঙ্ক ও ৫০ থেকে ১০০০ মিটারের ব্যাসার্ধ দিন।")
+                    } else {
+                        onSave(
+                            MosqueUi(
+                                id = 0L,
+                                name = name.trim(),
+                                address = address.trim(),
+                                detectionMethod = method,
+                                latitude = if (method == "GPS") lat else null,
+                                longitude = if (method == "GPS") lon else null,
+                                geofenceRadiusMeters = r,
+                                qrCodeId = UUID.randomUUID().toString()
+                            )
+                        )
+                    }
+                }
+            ) { Text(uiText(isBangla, "Save mosque", "সংরক্ষণ করুন")) }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(uiText(isBangla, "Cancel", "বাতিল"))
-            }
-        }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(uiText(isBangla, "Cancel", "বাতিল")) } }
     )
 }
+
+private fun createQrBitmap(payload: String): Bitmap? = runCatching {
+    val size = 320
+    val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, size, size)
+    Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).apply {
+        for (x in 0 until size) {
+            for (y in 0 until size) {
+                setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+            }
+        }
+    }
+}.getOrNull()
