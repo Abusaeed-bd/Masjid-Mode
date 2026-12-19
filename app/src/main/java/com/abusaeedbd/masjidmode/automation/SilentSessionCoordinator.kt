@@ -43,7 +43,9 @@ class SilentSessionCoordinator(
     }
 
     suspend fun end(sessionId: Long) {
-        alarmScheduler.cancelRestore(sessionId)
+        // Keep the deadline alarm until the sound-state transition succeeds.
+        // If Android blocks restoration, the active session and its retry deadline remain intact.
         soundStateManager.endSession(sessionId, reason = "CANCELLED")
+        alarmScheduler.cancelRestore(sessionId)
     }
 }

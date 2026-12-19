@@ -2,6 +2,7 @@ package com.abusaeedbd.masjidmode.ui
 
 import android.Manifest
 import android.app.NotificationManager
+import android.media.AudioManager
 import android.nfc.NfcAdapter
 import android.content.pm.PackageManager
 import android.content.Intent
@@ -173,6 +174,7 @@ fun MasjidModeApp(container: AppContainer) {
     LaunchedEffect(
         settings.prayerAutomationEnabled,
         settings.autoRestoreEnabled,
+        settings.defaultSoundProfile,
         settings.latitude,
         settings.longitude,
         settings.timezoneId,
@@ -549,7 +551,9 @@ fun MasjidModeApp(container: AppContainer) {
                                 enabled && (settings.latitude == null || settings.longitude == null) -> {
                                     locationStatus = uiText(isBangla, "Set your prayer location first.", "আগে নামাজের লোকেশন সেট করুন।")
                                 }
-                                enabled && !notificationPolicyAccessGranted && prayerRows.any { it.soundProfile == "SILENT" } -> {
+                                enabled && !notificationPolicyAccessGranted &&
+                                    (prayerRows.any { it.soundProfile == "SILENT" } ||
+                                        context.getSystemService(AudioManager::class.java).ringerMode == AudioManager.RINGER_MODE_SILENT) -> {
                                     locationStatus = uiText(
                                         isBangla,
                                         "Allow Notification Policy Access before enabling Silent prayer sessions.",

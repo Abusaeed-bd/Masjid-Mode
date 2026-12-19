@@ -7,6 +7,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import com.abusaeedbd.masjidmode.MasjidModeApplication
+import com.abusaeedbd.masjidmode.data.local.entity.AutomationEventEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,14 +25,30 @@ class BootCompletedReceiver : BroadcastReceiver() {
                 val active = app.container.sessions.activeSessionSnapshot()
                 val now = System.currentTimeMillis()
                 active.forEach { session ->
-                    when {
-                        session.expiresAtEpochMillis <= now ->
-                            app.container.soundStateManager.endSession(session.id, "EXPIRED_DURING_REBOOT")
+                    val endReason = when {
+                        session.expiresAtEpochMillis <= now -> "EXPIRED_DURING_REBOOT"
                         !app.container.alarmScheduler.scheduleRestore(session.id, session.expiresAtEpochMillis) ->
-                            app.container.soundStateManager.endSession(session.id, "RESTORE_ALARM_REARM_FAILED")
+                            "RESTORE_ALARM_REARM_FAILED"
+                        else -> null
+                    }
+                    if (endReason != null) {
+                        runCatching {
+                            app.container.soundStateManager.endSession(session.id, endReason)
+                        }.onFailure { error ->
+                            app.container.sessions.recordEvent(
+                                AutomationEventEntity(
+                                    sessionId = session.id,
+                                    eventType = "BOOT_RECOVERY_FAILED",
+                                    sourceType = session.sourceType,
+                                    result = "FAILED",
+                                    details = error.message ?: "Session recovery failed after reboot."
+                                )
+                            )
+                        }
                     }
                 }
-                app.container.prayerAutomationPlanner.rebuildNextDays()
+                // A failed session restore must not prevent prayer alarms or geofences from rebuilding.
+                runCatching { app.container.prayerAutomationPlanner.rebuildNextDays() }
 
                 val hasFineLocation = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 val hasBackgroundLocation = Build.VERSION.SDK_INT < 29 ||

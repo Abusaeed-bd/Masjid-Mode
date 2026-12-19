@@ -37,6 +37,26 @@ class PrayerTriggerTimeResolverTest {
         assertNull(actual)
     }
 
+    @Test
+    fun positiveOffsetCanMoveTriggerIntoPreviousCalendarDay() {
+        val actual = PrayerTriggerTimeResolver.resolve(
+            date, "00:10", null, "WAQT_START", 20, zone
+        )
+        val expected = date.minusDays(1).atTime(LocalTime.of(23, 50))
+            .atZone(zone).toInstant().toEpochMilli()
+        assertEquals(expected, actual)
+    }
+
+    @Test
+    fun negativeOffsetCanMoveTriggerIntoNextCalendarDay() {
+        val actual = PrayerTriggerTimeResolver.resolve(
+            date, "23:50", "23:50", "JAMAAT_TIME", -20, zone
+        )
+        val expected = date.plusDays(1).atTime(LocalTime.of(0, 10))
+            .atZone(zone).toInstant().toEpochMilli()
+        assertEquals(expected, actual)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsOffsetsOutsideSupportedRange() {
         PrayerTriggerTimeResolver.resolve(
