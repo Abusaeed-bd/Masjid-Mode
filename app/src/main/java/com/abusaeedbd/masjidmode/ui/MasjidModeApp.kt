@@ -465,6 +465,7 @@ fun MasjidModeApp(container: AppContainer) {
                                             jamaatTime = jamaat,
                                             sourceType = if (waqt != current.waqtTime) "MANUAL" else current.sourceType,
                                             triggerBasis = if (updated.triggerBasis == "JAMAAT") "JAMAAT_TIME" else "WAQT_START",
+                                            offsetMinutes = updated.offsetMinutes,
                                             silentDurationMinutes = updated.durationMinutes,
                                             soundProfile = updated.soundProfile
                                         )
@@ -760,6 +761,7 @@ private fun PrayerScheduleEntity.toUiModel(): PrayerScheduleUi {
         waqtStart = waqtTime?.let(::displayTime).orEmpty(),
         jamaatTime = jamaatTime?.let(::displayTime).orEmpty(),
         triggerBasis = if (triggerBasis == "JAMAAT_TIME") "JAMAAT" else "WAQT",
+        offsetMinutes = offsetMinutes,
         durationMinutes = silentDurationMinutes,
         soundProfile = soundProfile
     )

@@ -8,10 +8,7 @@ import com.abusaeedbd.masjidmode.domain.prayer.PrayerTimeCalculator
 import com.abusaeedbd.masjidmode.domain.prayer.HighLatitudeRuleOption
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.LocalTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 class PrayerAutomationPlanner(
     private val settings: SettingsDataStore,
@@ -48,15 +45,14 @@ class PrayerAutomationPlanner(
             val dayRows = schedules.effectiveSchedules(date)
             dayRows.forEach { row ->
                 if (!row.isEnabled) return@forEach
-                val timeText = when (row.triggerBasis) {
-                    "WAQT_START" -> row.waqtTime
-                    "JAMAAT_TIME" -> row.jamaatTime
-                    else -> null
-                } ?: return@forEach
-
-                val baseTime = LocalTime.parse(timeText, DateTimeFormatter.ofPattern("HH:mm"))
-                val triggerTime = LocalDateTime.of(date, baseTime).minusMinutes(row.offsetMinutes.toLong())
-                val triggerAt = triggerTime.atZone(zone).toInstant().toEpochMilli()
+                val triggerAt = PrayerTriggerTimeResolver.resolve(
+                    date = date,
+                    waqtTime = row.waqtTime,
+                    jamaatTime = row.jamaatTime,
+                    triggerBasis = row.triggerBasis,
+                    offsetMinutes = row.offsetMinutes,
+                    zoneId = zone
+                ) ?: return@forEach
                 if (triggerAt <= System.currentTimeMillis() + 1_000L) return@forEach
 
                 val success = alarms.schedule(

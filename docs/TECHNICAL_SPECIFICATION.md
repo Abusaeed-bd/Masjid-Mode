@@ -61,7 +61,7 @@ app/
 2. Calculate daily Waqt times using a maintained prayer-time library; validate against known test vectors.
 3. Load local Jamaat overrides separately.
 4. Resolve each enabled prayer's trigger time from configured basis.
-5. Apply signed offset consistently and document whether positive means earlier or later; UI must make this unambiguous.
+5. Apply signed offset consistently: positive values move activation earlier; negative values move it later. The prayer editor exposes this as a five-minute-step control from 120 minutes early to 120 minutes late.
 6. Schedule unique alarms for prayer/date.
 7. Recalculate after date, timezone, location, calculation setting, or schedule changes.
 

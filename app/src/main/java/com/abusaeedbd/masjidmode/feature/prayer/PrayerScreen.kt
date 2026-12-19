@@ -24,6 +24,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,6 +41,7 @@ import com.abusaeedbd.masjidmode.ui.components.PageHeader
 import com.abusaeedbd.masjidmode.ui.components.PreviewNotice
 import com.abusaeedbd.masjidmode.ui.components.StatusPill
 import com.abusaeedbd.masjidmode.ui.uiText
+import kotlin.math.roundToInt
 
 @Composable
 fun PrayerScreen(
@@ -269,6 +271,7 @@ private fun PrayerEditorDialog(
     var waqt by remember(prayer) { mutableStateOf(prayer.waqtStart) }
     var jamaat by remember(prayer) { mutableStateOf(prayer.jamaatTime) }
     var basis by remember(prayer) { mutableStateOf(prayer.triggerBasis) }
+    var offsetMinutes by remember(prayer) { mutableStateOf(prayer.offsetMinutes) }
     var duration by remember(prayer) { mutableStateOf(prayer.durationMinutes) }
     var timeError by remember(prayer) { mutableStateOf(false) }
 
@@ -322,6 +325,38 @@ private fun PrayerEditorDialog(
                     )
                 }
                 Text(
+                    uiText(isBangla, "Start offset", "চালু হওয়ার সময়ের ব্যবধান"),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    when {
+                        offsetMinutes > 0 -> uiText(isBangla, "${offsetMinutes} min earlier", "${offsetMinutes} মিনিট আগে")
+                        offsetMinutes < 0 -> uiText(isBangla, "${-offsetMinutes} min later", "${-offsetMinutes} মিনিট পরে")
+                        else -> uiText(isBangla, "At the selected time", "নির্ধারিত সময়েই")
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Slider(
+                    value = offsetMinutes.toFloat(),
+                    onValueChange = { value ->
+                        offsetMinutes = (value / 5f).roundToInt().times(5).coerceIn(-120, 120)
+                    },
+                    valueRange = -120f..120f,
+                    steps = 47
+                )
+                Text(
+                    uiText(
+                        isBangla,
+                        "Positive = earlier; negative = later. Range: 2 hours before to 2 hours after.",
+                        "ধনাত্মক মানে আগে, ঋণাত্মক মানে পরে। সীমা: ২ ঘণ্টা আগে থেকে ২ ঘণ্টা পরে।"
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
                     uiText(isBangla, "Silent duration", "নীরব থাকার সময়"),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
@@ -373,6 +408,7 @@ private fun PrayerEditorDialog(
                                 waqtStart = waqt.trim(),
                                 jamaatTime = jamaat.trim(),
                                 triggerBasis = basis,
+                                offsetMinutes = offsetMinutes,
                                 durationMinutes = duration
                             )
                         )
