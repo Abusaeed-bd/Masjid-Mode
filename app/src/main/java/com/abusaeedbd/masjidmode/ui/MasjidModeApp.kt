@@ -151,7 +151,7 @@ fun MasjidModeApp(container: AppContainer) {
         val latitude = settings.latitude
         val longitude = settings.longitude
         if (latitude != null && longitude != null) {
-            container.prayerSchedules.ensureDefaultSchedules()
+            container.prayerSchedules.ensureDefaultSchedules(settings.defaultSoundProfile)
             runCatching {
                 withContext(Dispatchers.Default) {
                     container.prayerTimeCalculator.calculate(
@@ -548,6 +548,18 @@ fun MasjidModeApp(container: AppContainer) {
                                 }
                                 enabled && (settings.latitude == null || settings.longitude == null) -> {
                                     locationStatus = uiText(isBangla, "Set your prayer location first.", "আগে নামাজের লোকেশন সেট করুন।")
+                                }
+                                enabled && !notificationPolicyAccessGranted && prayerRows.any { it.soundProfile == "SILENT" } -> {
+                                    locationStatus = uiText(
+                                        isBangla,
+                                        "Allow Notification Policy Access before enabling Silent prayer sessions.",
+                                        "Silent prayer session চালুর আগে Notification Policy Access দিন।"
+                                    )
+                                    runCatching {
+                                        notificationPolicySettingsLauncher.launch(
+                                            Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+                                        )
+                                    }
                                 }
                                 enabled && !container.prayerTriggerAlarms.canScheduleExactAlarms() -> {
                                     locationStatus = uiText(isBangla, "Allow exact alarms in Android settings, then enable automation again.", "Android settings-এ Exact Alarm অনুমতি দিয়ে আবার চালু করুন।")

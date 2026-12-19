@@ -199,7 +199,11 @@ fun SettingsScreen(
             SettingHeader(
                 icon = Icons.Filled.Security,
                 title = uiText(isBangla, "Default sound profile", "ডিফল্ট সাউন্ড প্রোফাইল"),
-                subtitle = uiText(isBangla, "Used when a prayer or mosque session starts.", "নামাজ বা মসজিদ সেশন শুরু হলে এটি ব্যবহার হবে।")
+                subtitle = uiText(
+                    isBangla,
+                    "Applied across prayer schedules and mosque sessions. You can customize individual prayers in the Prayer screen.",
+                    "নামাজের সময়সূচি ও মসজিদ সেশনে এই প্রোফাইল ব্যবহার হবে। Prayer screen থেকে প্রতিটি নামাজ আলাদাভাবে সাজাতে পারবেন।"
+                )
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
