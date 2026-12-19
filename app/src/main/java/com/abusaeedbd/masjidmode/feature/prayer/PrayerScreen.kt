@@ -273,6 +273,7 @@ private fun PrayerEditorDialog(
     var basis by remember(prayer) { mutableStateOf(prayer.triggerBasis) }
     var offsetMinutes by remember(prayer) { mutableStateOf(prayer.offsetMinutes) }
     var duration by remember(prayer) { mutableStateOf(prayer.durationMinutes) }
+    var soundProfile by remember(prayer) { mutableStateOf(prayer.soundProfile) }
     var timeError by remember(prayer) { mutableStateOf(false) }
 
     AlertDialog(
@@ -357,6 +358,23 @@ private fun PrayerEditorDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
+                    uiText(isBangla, "Sound profile", "সাউন্ড প্রোফাইল"),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = soundProfile == "SILENT",
+                        onClick = { soundProfile = "SILENT" },
+                        label = { Text(uiText(isBangla, "Silent", "সাইলেন্ট")) }
+                    )
+                    FilterChip(
+                        selected = soundProfile == "VIBRATE",
+                        onClick = { soundProfile = "VIBRATE" },
+                        label = { Text(uiText(isBangla, "Vibrate", "ভাইব্রেট")) }
+                    )
+                }
+                Text(
                     uiText(isBangla, "Silent duration", "নীরব থাকার সময়"),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
@@ -409,7 +427,8 @@ private fun PrayerEditorDialog(
                                 jamaatTime = jamaat.trim(),
                                 triggerBasis = basis,
                                 offsetMinutes = offsetMinutes,
-                                durationMinutes = duration
+                                durationMinutes = duration,
+                                soundProfile = soundProfile
                             )
                         )
                     }

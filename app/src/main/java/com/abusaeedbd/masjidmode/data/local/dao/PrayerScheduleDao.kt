@@ -34,6 +34,9 @@ interface PrayerScheduleDao {
     @Update
     suspend fun update(schedule: PrayerScheduleEntity)
 
+    @Query("UPDATE prayer_schedules SET soundProfile = :profile, updatedAtEpochMillis = :updatedAt")
+    suspend fun updateAllSoundProfiles(profile: String, updatedAt: Long)
+
     @Query("DELETE FROM prayer_schedules WHERE id = :id")
     suspend fun deleteById(id: Long)
 

@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 class MosqueGeofenceReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -21,6 +22,7 @@ class MosqueGeofenceReceiver : BroadcastReceiver() {
 
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
+                val defaultSoundProfile = app.container.settings.settings.first().defaultSoundProfile
                 if (event.hasError()) {
                     app.container.sessions.recordEvent(
                         AutomationEventEntity(
@@ -47,7 +49,7 @@ class MosqueGeofenceReceiver : BroadcastReceiver() {
                                         sourceType = "MOSQUE",
                                         sourceId = sourceId,
                                         sourceLabel = mosque.name,
-                                        soundProfile = "SILENT",
+                                        soundProfile = defaultSoundProfile,
                                         durationMinutes = 120
                                     )
                                 }.onFailure { error ->

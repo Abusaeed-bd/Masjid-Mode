@@ -28,7 +28,7 @@ class PrayerAutomationPlanner(
         val longitude = prefs.longitude ?: return 0
         if (!alarms.canScheduleExactAlarms()) return 0
 
-        schedules.ensureDefaultSchedules()
+        schedules.ensureDefaultSchedules(prefs.defaultSoundProfile)
         var scheduledCount = 0
         for (offset in 0..daysAhead) {
             val date = today.plusDays(offset.toLong())

@@ -135,8 +135,8 @@ fun MasjidModeApp(container: AppContainer) {
         }
     }
 
-    LaunchedEffect(Unit) {
-        container.prayerSchedules.ensureDefaultSchedules()
+    LaunchedEffect(settings.defaultSoundProfile) {
+        container.prayerSchedules.ensureDefaultSchedules(settings.defaultSoundProfile)
     }
 
     LaunchedEffect(
@@ -609,6 +609,9 @@ fun MasjidModeApp(container: AppContainer) {
                             if (!restore && activeSessions.isNotEmpty()) {
                                 locationStatus = uiText(isBangla, "End active silent sessions before disabling restore.", "Restore বন্ধ করার আগে চলমান Silent session শেষ করুন।")
                             } else {
+                                if (profile != settings.defaultSoundProfile) {
+                                    container.prayerSchedules.updateSoundProfileForAll(profile)
+                                }
                                 container.settings.updateSoundSettings(profile, restore)
                                 if (!restore) container.settings.updatePrayerAutomationEnabled(false)
                             }

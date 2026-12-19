@@ -26,12 +26,14 @@ class PrayerScheduleRepository(private val dao: PrayerScheduleDao) {
         return templates.map { template -> overrides[template.prayerName] ?: template }
     }
 
-    suspend fun ensureDefaultSchedules() {
+    suspend fun ensureDefaultSchedules(defaultSoundProfile: String = "SILENT") {
+        require(defaultSoundProfile in setOf("SILENT", "VIBRATE"))
         if (dao.countDailyTemplates() == 0) {
             dao.insertDefaults(
                 listOf("FAJR", "DHUHR", "ASR", "MAGHRIB", "ISHA").map { prayer ->
                     PrayerScheduleEntity(
                         prayerName = prayer,
+                        soundProfile = defaultSoundProfile,
                         silentDurationMinutes = when (prayer) {
                             "FAJR" -> 30
                             "DHUHR" -> 45
@@ -43,6 +45,11 @@ class PrayerScheduleRepository(private val dao: PrayerScheduleDao) {
                 }
             )
         }
+    }
+
+    suspend fun updateSoundProfileForAll(profile: String) {
+        require(profile in setOf("SILENT", "VIBRATE"))
+        dao.updateAllSoundProfiles(profile, System.currentTimeMillis())
     }
 
     suspend fun save(schedule: PrayerScheduleEntity) {

@@ -14,7 +14,8 @@ Masjid Mode is an offline-first Android app intended to reduce phone-related dis
 - Kotlin, Jetpack Compose and Material 3 app with English/Bengali UI, light/dark theme, Home, Prayer, Mosques, Activity, Settings, Active Session and Automation Health screens.
 - Local Room storage for prayer schedules, mosque records, sound sessions and automation events; DataStore for preferences.
 - Adhan-based prayer-time calculation using saved coordinates, timezone, calculation method, Hanafi/Standard Asr choice, and configurable high-latitude rules.
-- Separate Waqt Start and manually entered Jamaat Time, per-prayer trigger basis, signed start offset (up to 120 minutes early or late), duration and Silent/Vibrate profile.
+- Separate Waqt Start and manually entered Jamaat Time, per-prayer trigger basis, signed start offset (up to 120 minutes early or late), duration and an editable per-prayer Silent/Vibrate profile.
+- The Settings default sound profile is applied to all saved prayer schedules and future mosque-entry sessions; individual prayer profiles can then be customized in the Prayer editor.
 - Exact-alarm-based prayer triggers and timed restoration alarms, with schedule re-planning after date/time, timezone, boot and app update events.
 - Sound State Manager with overlapping session leases, original ringer-state capture, manual-change override protection, and a verified Notification Policy Access gate for Silent-mode transitions.
 - Mosque registration using GPS coordinates and radius, generated mosque QR codes and scanner lookup, and NFC tag registration/reading while the app is in the foreground.
