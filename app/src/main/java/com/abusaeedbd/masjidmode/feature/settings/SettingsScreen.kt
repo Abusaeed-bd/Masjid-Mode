@@ -45,6 +45,7 @@ fun SettingsScreen(
     locationStatus: String,
     calculationMethod: String,
     asrMethod: String,
+    highLatitudeRule: String,
     hijriAdjustmentDays: Int,
     soundProfile: String,
     autoRestoreEnabled: Boolean,
@@ -55,6 +56,7 @@ fun SettingsScreen(
     onSetLocation: () -> Unit,
     onCalculationMethodChange: (String) -> Unit,
     onAsrMethodChange: (String) -> Unit,
+    onHighLatitudeRuleChange: (String) -> Unit,
     onHijriAdjustmentChange: (Int) -> Unit,
     onSoundSettingsChange: (String, Boolean) -> Unit,
     onOpenHealth: () -> Unit
@@ -155,6 +157,20 @@ fun SettingsScreen(
                     onClick = { onAsrMethodChange("STANDARD") },
                     label = { Text("Standard") }
                 )
+            }
+            Text(uiText(isBangla, "High-latitude rule", "উচ্চ অক্ষাংশের নিয়ম"), fontWeight = FontWeight.SemiBold)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf(
+                    "MIDDLE_OF_THE_NIGHT" to uiText(isBangla, "Middle of the night", "মধ্যরাতের নিয়ম"),
+                    "SEVENTH_OF_THE_NIGHT" to uiText(isBangla, "One-seventh of the night", "রাতের এক-সপ্তমাংশ"),
+                    "TWILIGHT_ANGLE" to uiText(isBangla, "Twilight angle", "গোধূলি কোণের নিয়ম")
+                ).forEach { (value, label) ->
+                    FilterChip(
+                        selected = highLatitudeRule == value,
+                        onClick = { onHighLatitudeRuleChange(value) },
+                        label = { Text(label) }
+                    )
+                }
             }
         }
 

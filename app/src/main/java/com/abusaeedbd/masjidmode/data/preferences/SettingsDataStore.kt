@@ -21,6 +21,7 @@ data class UserSettings(
     val timezoneId: String = ZoneId.systemDefault().id,
     val calculationMethod: String = "KARACHI",
     val asrMethod: String = "HANAFI",
+    val highLatitudeRule: String = "MIDDLE_OF_THE_NIGHT",
     val hijriAdjustmentDays: Int = 0,
     val defaultSoundProfile: String = "SILENT",
     val autoRestoreEnabled: Boolean = true,
@@ -36,6 +37,7 @@ class SettingsDataStore(private val context: Context) {
         val timezone = stringPreferencesKey("timezone")
         val calculationMethod = stringPreferencesKey("calculation_method")
         val asrMethod = stringPreferencesKey("asr_method")
+        val highLatitudeRule = stringPreferencesKey("high_latitude_rule")
         val hijriAdjustment = intPreferencesKey("hijri_adjustment_days")
         val defaultSoundProfile = stringPreferencesKey("default_sound_profile")
         val autoRestoreEnabled = booleanPreferencesKey("auto_restore_enabled")
@@ -51,6 +53,7 @@ class SettingsDataStore(private val context: Context) {
             timezoneId = values[Keys.timezone] ?: ZoneId.systemDefault().id,
             calculationMethod = values[Keys.calculationMethod] ?: "KARACHI",
             asrMethod = values[Keys.asrMethod] ?: "HANAFI",
+            highLatitudeRule = values[Keys.highLatitudeRule] ?: "MIDDLE_OF_THE_NIGHT",
             hijriAdjustmentDays = values[Keys.hijriAdjustment] ?: 0,
             defaultSoundProfile = values[Keys.defaultSoundProfile] ?: "SILENT",
             autoRestoreEnabled = values[Keys.autoRestoreEnabled] ?: true,
@@ -84,6 +87,11 @@ class SettingsDataStore(private val context: Context) {
             it[Keys.calculationMethod] = method
             it[Keys.asrMethod] = asrMethod
         }
+    }
+
+    suspend fun updateHighLatitudeRule(value: String) {
+        require(value in setOf("MIDDLE_OF_THE_NIGHT", "SEVENTH_OF_THE_NIGHT", "TWILIGHT_ANGLE"))
+        context.masjidSettings.edit { it[Keys.highLatitudeRule] = value }
     }
 
     suspend fun updateHijriAdjustment(days: Int) {

@@ -63,6 +63,7 @@ import com.abusaeedbd.masjidmode.data.local.entity.PrayerScheduleEntity
 import com.abusaeedbd.masjidmode.data.preferences.UserSettings
 import com.abusaeedbd.masjidmode.domain.prayer.AsrMethod
 import com.abusaeedbd.masjidmode.domain.prayer.PrayerCalculationMethod
+import com.abusaeedbd.masjidmode.domain.prayer.HighLatitudeRuleOption
 import com.abusaeedbd.masjidmode.feature.activity.ActivityScreen
 import com.abusaeedbd.masjidmode.feature.active.ActiveSessionScreen
 import com.abusaeedbd.masjidmode.feature.health.AutomationHealthScreen
@@ -134,6 +135,7 @@ fun MasjidModeApp(container: AppContainer) {
         settings.timezoneId,
         settings.calculationMethod,
         settings.asrMethod,
+        settings.highLatitudeRule,
         today
     ) {
         val latitude = settings.latitude
@@ -148,7 +150,8 @@ fun MasjidModeApp(container: AppContainer) {
                         date = today,
                         timezoneId = settings.timezoneId,
                         method = PrayerCalculationMethod.valueOf(settings.calculationMethod),
-                        asrMethod = AsrMethod.valueOf(settings.asrMethod)
+                        asrMethod = AsrMethod.valueOf(settings.asrMethod),
+                        highLatitudeRule = HighLatitudeRuleOption.valueOf(settings.highLatitudeRule)
                     )
                 }
             }.onSuccess { calculated ->
@@ -165,6 +168,7 @@ fun MasjidModeApp(container: AppContainer) {
         settings.timezoneId,
         settings.calculationMethod,
         settings.asrMethod,
+        settings.highLatitudeRule,
         today
     ) {
         runCatching { container.prayerAutomationPlanner.rebuildNextDays() }
@@ -555,6 +559,7 @@ fun MasjidModeApp(container: AppContainer) {
                     locationStatus = locationStatus,
                     calculationMethod = settings.calculationMethod,
                     asrMethod = settings.asrMethod,
+                    highLatitudeRule = settings.highLatitudeRule,
                     hijriAdjustmentDays = settings.hijriAdjustmentDays,
                     soundProfile = settings.defaultSoundProfile,
                     autoRestoreEnabled = settings.autoRestoreEnabled,
@@ -570,6 +575,9 @@ fun MasjidModeApp(container: AppContainer) {
                     },
                     onAsrMethodChange = { method ->
                         scope.launch { container.settings.updateCalculation(settings.calculationMethod, method) }
+                    },
+                    onHighLatitudeRuleChange = { rule ->
+                        scope.launch { container.settings.updateHighLatitudeRule(rule) }
                     },
                     onHijriAdjustmentChange = { days ->
                         scope.launch { container.settings.updateHijriAdjustment(days) }

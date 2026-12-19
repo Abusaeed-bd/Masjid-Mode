@@ -28,6 +28,24 @@ class PrayerTimeCalculatorTest {
         assertTrue(result.maghrib.isBefore(result.isha))
     }
 
+    @Test
+    fun calculatesUsingEveryHighLatitudeRule() {
+        val date = LocalDate.of(2026, 6, 21)
+        HighLatitudeRuleOption.values().forEach { rule ->
+            val result = calculator.calculate(
+                latitude = 60.1699,
+                longitude = 24.9384,
+                date = date,
+                timezoneId = "Europe/Helsinki",
+                method = PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE,
+                asrMethod = AsrMethod.STANDARD,
+                highLatitudeRule = rule
+            )
+            assertEquals(date, result.date)
+            assertTrue(result.fajr.isBefore(result.sunrise))
+        }
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsInvalidCoordinates() {
         calculator.calculate(

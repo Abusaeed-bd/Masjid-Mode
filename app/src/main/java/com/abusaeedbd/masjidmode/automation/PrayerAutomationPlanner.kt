@@ -5,6 +5,7 @@ import com.abusaeedbd.masjidmode.data.repository.PrayerScheduleRepository
 import com.abusaeedbd.masjidmode.domain.prayer.AsrMethod
 import com.abusaeedbd.masjidmode.domain.prayer.PrayerCalculationMethod
 import com.abusaeedbd.masjidmode.domain.prayer.PrayerTimeCalculator
+import com.abusaeedbd.masjidmode.domain.prayer.HighLatitudeRuleOption
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -40,7 +41,8 @@ class PrayerAutomationPlanner(
                 date = date,
                 timezoneId = prefs.timezoneId,
                 method = PrayerCalculationMethod.valueOf(prefs.calculationMethod),
-                asrMethod = AsrMethod.valueOf(prefs.asrMethod)
+                asrMethod = AsrMethod.valueOf(prefs.asrMethod),
+                highLatitudeRule = HighLatitudeRuleOption.valueOf(prefs.highLatitudeRule)
             )
             schedules.saveCalculatedTimes(date, calculated)
             val dayRows = schedules.effectiveSchedules(date)
