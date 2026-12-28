@@ -181,7 +181,7 @@ private fun TarawihCard(isBangla: Boolean, plan: RamadanPlan, prayers: List<Pray
                     uiText(
                         isBangla,
                         "On Ramadan nights, quiet from ${clock(from, false)} to ${clock(until, false)}.",
-                        "রমজানের রাতে ${clock(from, true)} থেকে ${clock(until, true)} পর্যন্ত ফোন নীরব থাকবে।"
+                        "রমজানে ${clock(from, true)} থেকে ${clock(until, true)} পর্যন্ত ফোন নীরব থাকবে।"
                     )
                 )
             }

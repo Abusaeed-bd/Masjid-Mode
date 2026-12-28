@@ -5,6 +5,7 @@ import com.abusaeedbd.masjidmode.domain.calendar.RamadanMonth
 import com.abusaeedbd.masjidmode.domain.prayer.DailyPrayerTimes
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 
 /** What changes in Ramadan. The user's normal times are never touched, so they return by themselves after it. */
 data class RamadanPlan(
@@ -38,6 +39,11 @@ data class FastDay(val number: Int, val date: LocalDate, val sehriEnds: LocalTim
          * puts Iftar two minutes after the calculated sunset. The same caution is kept everywhere.
          */
         fun from(number: Int, times: DailyPrayerTimes) =
-            FastDay(number, times.date, times.fajr.minusMinutes(1), times.maghrib.plusMinutes(2))
+            FastDay(
+                number,
+                times.date,
+                times.fajr.truncatedTo(ChronoUnit.MINUTES).minusMinutes(1),
+                times.maghrib.truncatedTo(ChronoUnit.MINUTES).plusMinutes(2)
+            )
     }
 }

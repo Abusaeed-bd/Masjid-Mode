@@ -154,7 +154,7 @@ private fun DayCell(
     ) {
         TitleText(date.dayOfMonth.toString(), size = 19.sp, color = if (isToday) strong else if (date.dayOfWeek.value == 5) c.goldText else strong)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            Text(moon.dayOf(date).day.arabicDigits(), fontSize = 13.sp, lineHeight = 17.sp, softWrap = false, color = if (isToday) strong else c.goldText)
+            Text(moon.dayOf(date).day.arabicDigits(), fontSize = 16.sp, lineHeight = 17.sp, softWrap = false, color = if (isToday) strong else c.goldText)
             Text(banglaDayOf(date).day.localDigits(true), fontSize = 13.sp, lineHeight = 17.sp, softWrap = false, color = if (isToday) strong else c.muted)
         }
     }
