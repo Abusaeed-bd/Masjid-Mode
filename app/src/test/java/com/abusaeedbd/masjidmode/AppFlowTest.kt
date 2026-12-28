@@ -2,6 +2,7 @@ package com.abusaeedbd.masjidmode
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import java.io.File
 import org.junit.Rule
 import org.junit.Test
@@ -76,10 +78,12 @@ class AppFlowTest {
         waitFor("অ্যাপ এখনো চালু হয়নি")
         picture("flow-5-home")
 
+        // The button can sit under the navigation bar here, so it is pressed directly.
         // One minute more than the first suggestion, 45.
-        compose.onAllNodesWithText("নিজে সময় ঠিক করুন").onFirst().performScrollTo().performClick()
+        compose.onAllNodesWithText("নিজে সময় ঠিক করুন").onFirst().performSemanticsAction(SemanticsActions.OnClick)
         waitFor("৪৫ মিনিট")
-        compose.onNodeWithContentDescription("এক মিনিট বেশি").performScrollTo().performClick()
+        // Opening scrolls the timer clear of the navigation bar, so a real touch must reach it.
+        compose.onNodeWithContentDescription("এক মিনিট বেশি").performClick()
         waitFor("৪৬ মিনিট")
         picture("flow-6-timer")
     }

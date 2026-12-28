@@ -121,7 +121,7 @@ fun HomeScreen(
             Spacer(Modifier.height(10.dp))
             if (timerOpen) {
                 Spacer(Modifier.height(8.dp))
-                QuietTimer(isBangla, now, onQuietFor)
+                QuietTimer(bottom, isBangla, now, onQuietFor)
             } else {
                 SecondaryButton(uiText(isBangla, "Set your own time", "নিজে সময় ঠিক করুন"), { timerOpen = true }, icon = R.drawable.ic_clock)
             }

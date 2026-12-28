@@ -12,10 +12,15 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.abusaeedbd.masjidmode.R
@@ -30,15 +35,20 @@ private const val LONGEST = 180
 
 /** Choose any length: drag for steps of five minutes, tap plus or minus for one. */
 @Composable
-internal fun QuietTimer(isBangla: Boolean, now: LocalDateTime, onStart: (Int) -> Unit) {
+internal fun QuietTimer(bottom: Dp, isBangla: Boolean, now: LocalDateTime, onStart: (Int) -> Unit) {
     val c = LocalAppColors.current
     var minutes by rememberSaveable { mutableIntStateOf(45) }
     val length = durationText(minutes, isBangla)
     val end = clock(now.plusMinutes(minutes.toLong()).toLocalTime(), isBangla)
     val view = remember { BringIntoViewRequester() }
-    LaunchedEffect(Unit) { view.bringIntoView() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    // The navigation bar covers the end of the page, so scroll past it as well.
+    val covered = with(LocalDensity.current) { (bottom + 36.dp).toPx() }
+    LaunchedEffect(size != IntSize.Zero) {
+        if (size != IntSize.Zero) view.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + covered))
+    }
 
-    Column(Modifier.fillMaxWidth().bringIntoViewRequester(view)) {
+    Column(Modifier.fillMaxWidth().bringIntoViewRequester(view).onSizeChanged { size = it }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             StepButton(R.drawable.ic_minus, uiText(isBangla, "One minute less", "এক মিনিট কম"), minutes > SHORTEST) { minutes-- }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
