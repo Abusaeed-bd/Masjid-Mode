@@ -46,6 +46,13 @@ jobs:
         with:
           gradle-version: '9.6.0'
 
+      # Same debug key for every preview, so a new APK installs over the old one and keeps its data.
+      - name: Reuse the preview signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: preview-debug-keystore-v1
+
       - name: Run unit tests and build debug APK
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
 

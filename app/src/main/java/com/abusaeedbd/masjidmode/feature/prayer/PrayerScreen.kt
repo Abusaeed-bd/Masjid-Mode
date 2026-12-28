@@ -35,7 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.abusaeedbd.masjidmode.ui.PrayerScheduleUi
-import com.abusaeedbd.masjidmode.ui.components.PageHeader
+import com.abusaeedbd.masjidmode.ui.components.PageIntro
 import com.abusaeedbd.masjidmode.ui.components.PreviewNotice
 import com.abusaeedbd.masjidmode.ui.components.StatusPill
 import com.abusaeedbd.masjidmode.ui.uiText
@@ -49,7 +49,10 @@ import com.abusaeedbd.masjidmode.ui.prayerLabel
 import android.app.TimePickerDialog
 import androidx.compose.ui.platform.LocalContext
 import java.time.LocalTime
-import java.util.Locale
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.rememberCoroutineScope
+import com.abusaeedbd.masjidmode.ui.correctHalfOfDay
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @Composable
@@ -72,8 +75,7 @@ fun PrayerScreen(
             .padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        PageHeader(
-            uiText(isBangla, "Prayer schedule", "নামাজের সময়সূচি"),
+        PageIntro(
             uiText(isBangla, "Keep Waqt Start and Jamaat Time separate.", "ওয়াক্ত শুরু ও জামাতের সময় আলাদাভাবে রাখুন।")
         )
 
@@ -287,6 +289,8 @@ private fun PrayerEditorDialog(
     var offsetMinutes by remember(prayer) { mutableStateOf(prayer.offsetMinutes) }
     var duration by remember(prayer) { mutableStateOf(prayer.durationMinutes) }
     var soundProfile by remember(prayer) { mutableStateOf(prayer.soundProfile) }
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
     var timeError by remember(prayer) { mutableStateOf(false) }
 
     AlertDialog(
@@ -302,41 +306,59 @@ private fun PrayerEditorDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 540.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(scroll),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                TimeField(
-                    label = uiText(isBangla, "Jamaat time", "জামাতের সময়"),
-                    value = jamaat,
-                    emptyText = uiText(isBangla, "Tap to set", "সময় দিতে চাপুন"),
-                    isBangla = isBangla,
-                    onChange = {
-                        jamaat = it
-                        if (it.isNotBlank()) basis = "JAMAAT"
-                    }
-                )
-                TimeField(
-                    label = uiText(isBangla, "Waqt start", "ওয়াক্ত শুরু"),
-                    value = waqt,
-                    emptyText = uiText(isBangla, "Automatic", "স্বয়ংক্রিয়"),
-                    isBangla = isBangla,
-                    onChange = { waqt = it }
-                )
                 Text(
-                    uiText(isBangla, "Trigger based on", "কোন সময় অনুযায়ী চালু হবে"),
+                    uiText(isBangla, "Go quiet based on", "কোন সময় অনুযায়ী নীরব হবে"),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
-                        selected = basis == "WAQT",
-                        onClick = { basis = "WAQT" },
-                        label = { Text(uiText(isBangla, "Waqt Start", "ওয়াক্ত শুরু")) }
-                    )
-                    FilterChip(
                         selected = basis == "JAMAAT",
                         onClick = { basis = "JAMAAT" },
                         label = { Text(uiText(isBangla, "Jamaat", "জামাত")) }
+                    )
+                    FilterChip(
+                        selected = basis == "WAQT",
+                        onClick = {
+                            basis = "WAQT"
+                            timeError = false
+                        },
+                        label = { Text(uiText(isBangla, "Waqt start", "ওয়াক্ত শুরু")) }
+                    )
+                }
+                // Only the time in use is shown, so it cannot be entered in the wrong field.
+                if (basis == "JAMAAT") {
+                    TimeField(
+                        label = uiText(isBangla, "Jamaat time", "জামাতের সময়"),
+                        value = jamaat,
+                        emptyText = uiText(isBangla, "Tap to set the time", "সময় দিতে এখানে চাপুন"),
+                        openAt = waqt,
+                        prayerKey = prayer.key,
+                        isBangla = isBangla,
+                        onChange = {
+                            jamaat = it
+                            timeError = false
+                        }
+                    )
+                    if (timeError) {
+                        Text(
+                            uiText(isBangla, "Set the Jamaat time first.", "আগে জামাতের সময় দিন।"),
+                            color = MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                } else {
+                    TimeField(
+                        label = uiText(isBangla, "Waqt start", "ওয়াক্ত শুরু"),
+                        value = waqt,
+                        emptyText = uiText(isBangla, "Automatic", "স্বয়ংক্রিয়"),
+                        openAt = waqt,
+                        prayerKey = prayer.key,
+                        isBangla = isBangla,
+                        onChange = { waqt = it }
                     )
                 }
                 Text(
@@ -405,24 +427,15 @@ private fun PrayerEditorDialog(
                         )
                     }
                 }
-                if (timeError) {
-                    Text(
-                        uiText(
-                            isBangla,
-                            "Set the Jamaat time first.",
-                            "আগে জামাতের সময় দিন।"
-                        ),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
             }
         },
         confirmButton = {
             Button(
                 onClick = {
                     timeError = basis == "JAMAAT" && jamaat.isBlank()
-                    if (!timeError) {
+                    if (timeError) {
+                        scope.launch { scroll.animateScrollTo(0) }
+                    } else {
                         onSave(
                             prayer.copy(
                                 waqtStart = waqt,
@@ -453,27 +466,34 @@ private fun TimeField(
     label: String,
     value: String,
     emptyText: String,
+    openAt: String,
+    prayerKey: String,
     isBangla: Boolean,
     onChange: (String) -> Unit
 ) {
     val context = LocalContext.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-        TextButton(
-            onClick = {
-                val start = parseDisplayTime(value) ?: LocalTime.now()
-                TimePickerDialog(
-                    context,
-                    { _, hour, minute -> onChange(displayTime("%02d:%02d".format(Locale.ENGLISH, hour, minute))) },
-                    start.hour,
-                    start.minute,
-                    false
-                ).show()
-            }
-        ) { Text(value.ifBlank { emptyText }) }
-        if (value.isNotBlank()) {
-            IconButton(onClick = { onChange("") }) {
-                Icon(Icons.Filled.Close, contentDescription = uiText(isBangla, "Clear", "মুছুন"))
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    val start = parseDisplayTime(value) ?: parseDisplayTime(openAt) ?: LocalTime.NOON
+                    TimePickerDialog(
+                        context,
+                        { _, hour, minute ->
+                            onChange(displayTime(correctHalfOfDay(prayerKey, LocalTime.of(hour, minute)).toString()))
+                        },
+                        start.hour,
+                        start.minute,
+                        false
+                    ).show()
+                }
+            ) { Text(value.ifBlank { emptyText }, style = MaterialTheme.typography.titleMedium) }
+            if (value.isNotBlank()) {
+                IconButton(onClick = { onChange("") }) {
+                    Icon(Icons.Filled.Close, contentDescription = uiText(isBangla, "Clear", "মুছুন"))
+                }
             }
         }
     }

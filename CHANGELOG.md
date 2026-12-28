@@ -23,6 +23,9 @@ All notable changes to Masjid Mode will be documented here.
 - Reopening the app inside a mosque restarted a session the user had ended.
 - Adding an NFC tag turned off GPS detection for that mosque.
 - The Back button closed the app, and History opened the wrong screen.
+- Saving a prayer without a Jamaat time failed with no visible reason; the editor now shows one time field and a clear message.
+- A wrong AM/PM choice is corrected for each prayer.
+- Dark mode on Home, status bar icons and purple Material colours.
 - After Isha, Home asked for setup instead of showing Fajr.
 
 ## [Unreleased] — Development branch

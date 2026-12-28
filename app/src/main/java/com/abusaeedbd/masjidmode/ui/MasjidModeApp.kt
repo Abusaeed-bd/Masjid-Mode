@@ -73,6 +73,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.abusaeedbd.masjidmode.feature.home.HomeScreen
@@ -476,6 +479,14 @@ fun MasjidModeApp(container: AppContainer) {
         AppPage.SETUP -> uiText(isBangla, "Setup", "সেটআপ")
     }
 
+    // Keep the clock and battery icons readable in both themes.
+    SideEffect {
+        val window = (context as ComponentActivity).window
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !settings.isDarkTheme
+            isAppearanceLightNavigationBars = !settings.isDarkTheme
+        }
+    }
     BackHandler(enabled = page != AppPage.HOME) { page = AppPage.HOME }
 
     MasjidModeTheme(darkTheme = settings.isDarkTheme) {
@@ -579,6 +590,13 @@ fun MasjidModeApp(container: AppContainer) {
                                         )
                                     )
                                     container.prayerAutomationPlanner.rebuildNextDays()
+                                }.onSuccess {
+                                    val name = prayerLabel(updated.key, isBangla)
+                                    locationStatus = when {
+                                        !updated.isEnabled -> uiText(isBangla, "$name is off.", "$name বন্ধ করা হয়েছে।")
+                                        updated.needsJamaatTime -> uiText(isBangla, "$name still needs a Jamaat time.", "$name চালু করতে জামাতের সময় দিন।")
+                                        else -> uiText(isBangla, "$name saved for every day.", "$name প্রতিদিনের জন্য সংরক্ষিত হয়েছে।")
+                                    }
                                 }.onFailure { locationStatus = it.message ?: "Could not save the schedule." }
                             }
                         }
@@ -801,7 +819,7 @@ private fun FloatingGlassNavigation(
                 )
                 Text(
                     settingsLabel,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.sp),
                     fontWeight = FontWeight.Medium,
                     color = mint,
                     maxLines = 1

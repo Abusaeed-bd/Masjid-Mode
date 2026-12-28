@@ -25,7 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.abusaeedbd.masjidmode.ui.components.PageHeader
+import com.abusaeedbd.masjidmode.ui.components.PageIntro
 import com.abusaeedbd.masjidmode.ui.uiText
 
 data class SetupStep(
@@ -51,8 +51,7 @@ fun SetupScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         val remaining = steps.count { !it.done }
-        PageHeader(
-            uiText(isBangla, "Setup", "সেটআপ"),
+        PageIntro(
             if (remaining == 0) uiText(isBangla, "Everything is ready.", "সবকিছু প্রস্তুত।")
             else uiText(isBangla, "$remaining steps left. Do them in order.", "আর $remaining টি ধাপ বাকি। একটির পর একটি করুন।")
         )

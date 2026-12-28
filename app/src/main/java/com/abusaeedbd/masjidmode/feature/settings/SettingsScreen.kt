@@ -29,7 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.abusaeedbd.masjidmode.ui.components.PageHeader
+import com.abusaeedbd.masjidmode.ui.components.PageIntro
 import com.abusaeedbd.masjidmode.ui.components.PreviewNotice
 import com.abusaeedbd.masjidmode.ui.components.SettingGroupTitle
 import com.abusaeedbd.masjidmode.ui.uiText
@@ -70,8 +70,7 @@ fun SettingsScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        PageHeader(
-            uiText(isBangla, "Make it yours", "নিজের মতো সাজিয়ে নিন"),
+        PageIntro(
             uiText(isBangla, "A calm experience, in your language and style.", "আপনার ভাষা ও পছন্দের সাজে একটি শান্ত অভিজ্ঞতা।")
         )
 

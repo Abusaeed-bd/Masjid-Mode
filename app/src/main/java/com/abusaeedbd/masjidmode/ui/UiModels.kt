@@ -54,3 +54,12 @@ fun displayTime(stored: String): String = LocalTime.parse(stored).format(clockFo
 
 fun parseDisplayTime(shown: String): LocalTime? =
     if (shown.isBlank()) null else runCatching { LocalTime.parse(shown, clockFormat) }.getOrNull()
+
+/** Fixes a mistaken AM/PM choice: Fajr is always in the morning, daytime prayers never are. */
+fun correctHalfOfDay(prayerKey: String, picked: LocalTime): LocalTime = when (prayerKey) {
+    "FAJR" -> if (picked.hour >= 12) picked.minusHours(12) else picked
+    "DHUHR", "JUMUAH", "ASR", "MAGHRIB" -> if (picked.hour < 11) picked.plusHours(12) else picked
+    // Isha can fall just after midnight far from the equator.
+    "ISHA" -> if (picked.hour in 4..11) picked.plusHours(12) else picked
+    else -> picked
+}

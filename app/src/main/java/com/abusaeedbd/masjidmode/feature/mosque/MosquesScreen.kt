@@ -42,7 +42,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.abusaeedbd.masjidmode.ui.MosqueUi
-import com.abusaeedbd.masjidmode.ui.components.PageHeader
+import com.abusaeedbd.masjidmode.ui.components.PageIntro
 import com.abusaeedbd.masjidmode.ui.components.StatusPill
 import com.abusaeedbd.masjidmode.ui.uiText
 import com.google.zxing.BarcodeFormat
@@ -71,8 +71,7 @@ fun MosquesScreen(
             .padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        PageHeader(
-            uiText(isBangla, "Your mosques", "আপনার মসজিদ"),
+        PageIntro(
             uiText(isBangla, "Quiet sessions can start when a saved mosque is detected.", "সংরক্ষিত মসজিদ শনাক্ত হলে নীরব সেশন শুরু হতে পারে।")
         )
 

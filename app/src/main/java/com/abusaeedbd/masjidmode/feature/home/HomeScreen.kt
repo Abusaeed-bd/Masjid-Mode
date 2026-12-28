@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -101,7 +102,7 @@ fun HomeScreen(
             .padding(contentPadding)
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFFEAF7EF), Color(0xFFF7FCF8), Color(0xFFE9F6ED))
+                    listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.background)
                 )
             )
             .verticalScroll(rememberScrollState())
@@ -111,10 +112,10 @@ fun HomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(178.dp)
+                .heightIn(min = 190.dp)
                 .clip(RoundedCornerShape(26.dp))
         ) {
-            MosqueHeaderBackdrop(Modifier.fillMaxSize())
+            MosqueHeaderBackdrop(Modifier.matchParentSize())
             Column(
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -136,8 +137,12 @@ fun HomeScreen(
                             color = Color(0xFF124B35),
                             fontWeight = FontWeight.Bold
                         )
-                        Text("Your Phone, Silent.", style = MaterialTheme.typography.labelMedium, color = Color(0xFF244F3C))
-                        Text("Your Prayer, Undisturbed.", style = MaterialTheme.typography.labelMedium, color = Color(0xFF244F3C))
+                        Text(
+                            uiText(isBangla, "Phone silent, prayer undisturbed.", "ফোন নীরব, নামাজ নির্বিঘ্ন"),
+                            modifier = Modifier.fillMaxWidth(0.7f),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color(0xFF244F3C)
+                        )
                     }
                     Surface(
                         shape = CircleShape,
@@ -152,16 +157,17 @@ fun HomeScreen(
                         )
                     }
                 }
-                Spacer(Modifier.height(34.dp))
+                Spacer(Modifier.height(22.dp))
                 Text(
                     uiText(isBangla, "Assalamu Alaikum", "আসসালামু আলাইকুম"),
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF124B35)
                 )
                 Text(
-                    uiText(isBangla, "Make room for a quieter, more focused prayer.", "নামাজের সময় আপনার ফোন রাখুন নীরব ও নির্বিঘ্ন।"),
-                    style = MaterialTheme.typography.bodyMedium,
+                    uiText(isBangla, "Make room for a quieter, more focused prayer.", "নামাজের সময় আপনার ফোন রাখুন নীরব ও নির্বিঘ্ন।"),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.fillMaxWidth(0.6f),
                     color = Color(0xFF385F4B)
                 )
             }
@@ -180,7 +186,7 @@ fun HomeScreen(
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(uiText(isBangla, "The app is not ready yet", "অ্যাপ এখনো চালু হয়নি"), fontWeight = FontWeight.Bold)
                         Text(
-                            uiText(isBangla, "$setupStepsLeft setup steps left. Tap to finish.", "সেটআপের $setupStepsLeft টি ধাপ বাকি। শেষ করতে চাপুন।"),
+                            uiText(isBangla, "Setup steps left: $setupStepsLeft. Tap to finish.", "সেটআপের $setupStepsLeft টি ধাপ বাকি। শেষ করতে চাপুন।"),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -224,19 +230,19 @@ fun HomeScreen(
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color(0xDDFFFFFF),
+            color = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(22.dp),
-            border = BorderStroke(1.dp, Color(0xFFC7E5D3)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             shadowElevation = 3.dp
         ) {
             Column(
                 modifier = Modifier.padding(15.dp),
                 verticalArrangement = Arrangement.spacedBy(11.dp)
             ) {
-                Text(uiText(isBangla, "Automation overview", "অটোমেশন অবস্থা"), color = Color(0xFF174B36), fontWeight = FontWeight.Bold)
+                Text(uiText(isBangla, "Automation overview", "অটোমেশন অবস্থা"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                 StatusLine(
-                    uiText(isBangla, "Prayer schedules", "নামাজের সময়সূচি"),
-                    if (prayerSchedules.any { it.waqtStart.isNotBlank() }) uiText(isBangla, "Times ready", "সময় পাওয়া গেছে") else uiText(isBangla, "Setup needed", "সেটআপ প্রয়োজন")
+                    uiText(isBangla, "Prayer schedules", "নামাজের সময়সূচি"),
+                    if (prayerSchedules.any { it.waqtStart.isNotBlank() }) uiText(isBangla, "Times ready", "সময় পাওয়া গেছে") else uiText(isBangla, "Setup needed", "সেটআপ প্রয়োজন")
                 )
                 StatusLine(uiText(isBangla, "Registered mosques", "সংরক্ষিত মসজিদ"), mosqueCount.toString())
                 TextButton(onClick = onOpenSetup) { Text(uiText(isBangla, "Setup and checks", "সেটআপ ও যাচাই")) }
@@ -247,10 +253,10 @@ fun HomeScreen(
             uiText(
                 isBangla,
                 "Prayer times are calculated using your saved location and selected method. Mosque detection and background automation still depend on Android permissions and device behaviour.",
-                "নামাজের সময় আপনার সংরক্ষিত লোকেশন ও নির্বাচিত পদ্ধতি অনুযায়ী গণনা করা হয়। মসজিদ শনাক্তকরণ ও ব্যাকগ্রাউন্ড অটোমেশন Android অনুমতি ও ডিভাইসের আচরণের ওপর নির্ভরশীল।"
+                "নামাজের সময় আপনার সংরক্ষিত লোকেশন ও নির্বাচিত পদ্ধতি অনুযায়ী গণনা করা হয়। মসজিদ শনাক্তকরণ ও ব্যাকগ্রাউন্ড অটোমেশন Android অনুমতি ও ডিভাইসের আচরণের ওপর নির্ভরশীল।"
             ),
             style = MaterialTheme.typography.labelSmall,
-            color = Color(0xFF617C6C),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)
         )
@@ -312,10 +318,10 @@ private fun DateGlassCard(
 ) {
     Surface(
         modifier = modifier,
-        color = Color(0xDFFFFFFF),
-        contentColor = Color(0xFF164B36),
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(1.dp, Color(0xC6CFE7D7)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         shadowElevation = 4.dp
     ) {
         Column(
@@ -324,22 +330,22 @@ private fun DateGlassCard(
             verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Icon(icon, contentDescription = null, tint = Color(0xFF16835C), modifier = Modifier.size(17.dp))
-                Text(label, style = MaterialTheme.typography.labelMedium, color = Color(0xFF16835C), fontWeight = FontWeight.Bold)
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
+                Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             }
             Text(
                 date,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
-                color = Color(0xFF164B36),
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2
             )
-            Surface(shape = CircleShape, color = Color(0xFFDDF3E6)) {
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
                 Text(
                     weekday,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                    color = Color(0xFF16835C),
+                    color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -359,10 +365,10 @@ private fun NextPrayerCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = Color(0xD9DDF3E6),
-        contentColor = Color(0xFF164B36),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(26.dp),
-        border = BorderStroke(1.dp, Color(0xB6BBDCC7)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         shadowElevation = 5.dp
     ) {
         Row(
@@ -376,36 +382,36 @@ private fun NextPrayerCard(
             ) {
                 Text(
                     uiText(isBangla, "NEXT PRAYER", "পরবর্তী নামাজ"),
-                    color = Color(0xFF3B6A50),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold
                 )
                 if (prayer != null && time != null) {
-                    Text(prayerLabel(prayer.key, isBangla), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Color(0xFF124B35))
-                    Text(time.format(DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)), style = MaterialTheme.typography.headlineSmall, color = Color(0xFF0A875B), fontWeight = FontWeight.Bold)
+                    Text(prayerLabel(prayer.key, isBangla), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Text(time.format(DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     val target = now.with(time)
                     val remaining = Duration.between(now, if (target.isAfter(now)) target else target.plusDays(1))
                     val hours = remaining.toHours()
                     val minutes = remaining.toMinutes() % 60
-                    Surface(shape = CircleShape, color = Color(0xFFF8FFFB)) {
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
                         Text(
                             uiText(isBangla, "${hours}h ${minutes}m remaining", "${hours} ঘণ্টা ${minutes} মিনিট বাকি"),
                             modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
                             style = MaterialTheme.typography.labelMedium,
-                            color = Color(0xFF245B42),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
                     if (!jamaat.isNullOrBlank()) {
-                        Text(uiText(isBangla, "Jamaat: $jamaat", "জামাত: $jamaat"), style = MaterialTheme.typography.labelSmall, color = Color(0xFF587565))
+                        Text(uiText(isBangla, "Jamaat: $jamaat", "জামাত: $jamaat"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } else {
-                    Text(uiText(isBangla, "Set up prayer times", "নামাজের সময় সেট করুন"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color(0xFF124B35))
-                    Text(uiText(isBangla, "Add your location to calculate today's prayer schedule.", "আজকের নামাজের সময় গণনা করতে লোকেশন যুক্ত করুন।"), style = MaterialTheme.typography.bodySmall, color = Color(0xFF547463))
+                    Text(uiText(isBangla, "Set up prayer times", "নামাজের সময় সেট করুন"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Text(uiText(isBangla, "Add your location to calculate today's prayer schedule.", "আজকের নামাজের সময় গণনা করতে লোকেশন যুক্ত করুন।"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 TextButton(onClick = onOpenPrayer) {
-                    Text(uiText(isBangla, "Prayer schedule", "নামাজের সময়সূচি"), color = Color(0xFF087A52))
-                    Icon(Icons.Filled.ArrowForward, contentDescription = null, tint = Color(0xFF087A52))
+                    Text(uiText(isBangla, "Prayer schedule", "নামাজের সময়সূচি"), color = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Filled.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }
             }
             MosqueHeroArt(Modifier.weight(0.8f).aspectRatio(0.78f))
@@ -423,9 +429,9 @@ private fun QuickActionCard(
     Surface(
         modifier = modifier,
         onClick = onClick,
-        color = Color(0xEFFFFFFF),
+        color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(19.dp),
-        border = BorderStroke(1.dp, Color(0xC6CBE5D3)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         shadowElevation = 4.dp
     ) {
         Column(
@@ -433,8 +439,8 @@ private fun QuickActionCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            Icon(icon, contentDescription = title, tint = Color(0xFF0D714C), modifier = Modifier.size(25.dp))
-            Text(title, color = Color(0xFF174B36), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Icon(icon, contentDescription = title, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
+            Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }
@@ -442,8 +448,8 @@ private fun QuickActionCard(
 @Composable
 private fun StatusLine(title: String, value: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, modifier = Modifier.weight(1f), color = Color(0xFF355C47), style = MaterialTheme.typography.bodyMedium)
-        Text(value, color = Color(0xFF137A53), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        Text(title, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        Text(value, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
     }
 }
 

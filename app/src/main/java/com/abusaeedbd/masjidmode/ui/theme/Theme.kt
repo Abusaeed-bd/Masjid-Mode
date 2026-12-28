@@ -20,7 +20,15 @@ private val LightColors = lightColorScheme(
     onSurface = LightInk,
     surfaceVariant = LightSurfaceVariant,
     onSurfaceVariant = LightMuted,
-    outline = LightOutline
+    outline = LightOutline,
+    outlineVariant = LightOutline,
+    // Unset roles fall back to Material's purple.
+    secondaryContainer = GreenContainer,
+    onSecondaryContainer = LightInk,
+    surfaceContainerLow = LightSurface,
+    surfaceContainer = LightSurface,
+    surfaceContainerHigh = LightSurface,
+    surfaceContainerHighest = LightSurfaceVariant
 )
 
 private val DarkColors = darkColorScheme(
@@ -36,7 +44,15 @@ private val DarkColors = darkColorScheme(
     onSurface = DarkInk,
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkMuted,
-    outline = DarkOutline
+    outline = DarkOutline,
+    outlineVariant = DarkOutline,
+    // Unset roles fall back to Material's purple.
+    secondaryContainer = GreenContainerDark,
+    onSecondaryContainer = DarkInk,
+    surfaceContainerLow = DarkSurface,
+    surfaceContainer = DarkSurface,
+    surfaceContainerHigh = DarkSurface,
+    surfaceContainerHighest = DarkSurfaceVariant
 )
 
 @Composable

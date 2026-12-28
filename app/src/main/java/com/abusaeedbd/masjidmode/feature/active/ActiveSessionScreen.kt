@@ -28,7 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.abusaeedbd.masjidmode.data.local.entity.AutomationSessionEntity
-import com.abusaeedbd.masjidmode.ui.components.PageHeader
+import com.abusaeedbd.masjidmode.ui.components.PageIntro
 import com.abusaeedbd.masjidmode.ui.prayerLabel
 import com.abusaeedbd.masjidmode.ui.uiText
 import java.time.Instant
@@ -53,8 +53,7 @@ fun ActiveSessionScreen(
             .verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        PageHeader(
-            uiText(isBangla, "Sound sessions", "সাউন্ড সেশন"),
+        PageIntro(
             uiText(isBangla, "See which automation is keeping your phone quiet.", "কোন অটোমেশনের কারণে ফোন নীরব আছে তা দেখুন।")
         )
         OutlinedButton(onClick = onStartManual, modifier = Modifier.fillMaxWidth()) {
