@@ -44,7 +44,7 @@ class AppFlowTest {
     @Test
     fun firstLaunchToEveryPage() {
         waitFor("শুরু করুন")
-        compose.onAllNodesWithText("শুরু করুন").onFirst().performScrollTo().performClick()
+        compose.onAllNodesWithText("শুরু করুন").onFirst().performClick()
         waitFor("আপনার লোকেশন")
         picture("flow-1-setup")
 

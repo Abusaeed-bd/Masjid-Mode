@@ -89,6 +89,13 @@ class ScreensTest {
     @Config(qualifiers = "w360dp-h740dp-xhdpi")
     fun welcomeOnAShorterPhone() = draw("1-welcome-short") { WelcomeScreen(true, {}, {}) }
 
+    @Test
+    @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun welcomeWithLargeText() {
+        org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
+        draw("1-welcome-large") { WelcomeScreen(false, {}, {}) }
+    }
+
     @Test fun setup() = draw("2-setup") {
         SetupScreen(88.dp, true, List(6) { SetupStep("জামাতের সময়", "আপনার মসজিদের সময় একবার দিন।", it < 4, "জামাতের সময় দিন") {} }, true, {}, {})
     }
