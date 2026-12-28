@@ -25,7 +25,8 @@ data class UserSettings(
     val hijriAdjustmentDays: Int = 0,
     val defaultSoundProfile: String = "SILENT",
     val autoRestoreEnabled: Boolean = true,
-    val prayerAutomationEnabled: Boolean = false
+    val prayerAutomationEnabled: Boolean = false,
+    val welcomeSeen: Boolean = false
 )
 
 class SettingsDataStore(private val context: Context) {
@@ -42,6 +43,7 @@ class SettingsDataStore(private val context: Context) {
         val defaultSoundProfile = stringPreferencesKey("default_sound_profile")
         val autoRestoreEnabled = booleanPreferencesKey("auto_restore_enabled")
         val prayerAutomationEnabled = booleanPreferencesKey("prayer_automation_enabled")
+        val welcomeSeen = booleanPreferencesKey("welcome_seen")
     }
 
     val settings: Flow<UserSettings> = context.masjidSettings.data.map { values ->
@@ -57,13 +59,18 @@ class SettingsDataStore(private val context: Context) {
             hijriAdjustmentDays = values[Keys.hijriAdjustment] ?: 0,
             defaultSoundProfile = values[Keys.defaultSoundProfile] ?: "SILENT",
             autoRestoreEnabled = values[Keys.autoRestoreEnabled] ?: true,
-            prayerAutomationEnabled = values[Keys.prayerAutomationEnabled] ?: false
+            prayerAutomationEnabled = values[Keys.prayerAutomationEnabled] ?: false,
+            welcomeSeen = values[Keys.welcomeSeen] ?: false
         )
     }
 
     suspend fun updateLanguage(value: String) {
         require(value in setOf("en", "bn"))
         context.masjidSettings.edit { it[Keys.language] = value }
+    }
+
+    suspend fun markWelcomeSeen() {
+        context.masjidSettings.edit { it[Keys.welcomeSeen] = true }
     }
 
     suspend fun updateDarkTheme(value: Boolean) {

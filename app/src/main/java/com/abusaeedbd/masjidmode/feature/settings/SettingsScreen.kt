@@ -1,341 +1,161 @@
 package com.abusaeedbd.masjidmode.feature.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import com.abusaeedbd.masjidmode.ui.components.PageIntro
-import com.abusaeedbd.masjidmode.ui.components.PreviewNotice
-import com.abusaeedbd.masjidmode.ui.components.SettingGroupTitle
-import com.abusaeedbd.masjidmode.ui.uiText
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.*
+import com.abusaeedbd.masjidmode.R
+import com.abusaeedbd.masjidmode.ui.*
+import com.abusaeedbd.masjidmode.ui.components.*
+import com.abusaeedbd.masjidmode.ui.theme.*
+import com.abusaeedbd.masjidmode.data.preferences.UserSettings
+
+private enum class Picker { SOUND, METHOD, ASR, LATITUDE, HIJRI, LANGUAGE }
+
+class SettingsActions(
+    val setAutomation: (Boolean) -> Unit,
+    val setSound: (profile: String, restore: Boolean) -> Unit,
+    val refreshLocation: () -> Unit,
+    val setCalculation: (method: String, asr: String) -> Unit,
+    val setHighLatitudeRule: (String) -> Unit,
+    val setHijriAdjustment: (Int) -> Unit,
+    val setLanguage: (String) -> Unit,
+    val setDarkTheme: (Boolean) -> Unit,
+    val openSetup: () -> Unit
+)
 
 @Composable
-fun SettingsScreen(
-    contentPadding: PaddingValues,
-    isBangla: Boolean,
-    darkTheme: Boolean,
-    latitude: Double?,
-    longitude: Double?,
-    locationStatus: String,
-    calculationMethod: String,
-    asrMethod: String,
-    highLatitudeRule: String,
-    hijriAdjustmentDays: Int,
-    soundProfile: String,
-    autoRestoreEnabled: Boolean,
-    notificationPolicyAccessGranted: Boolean,
-    prayerAutomationEnabled: Boolean,
-    onPrayerAutomationChange: (Boolean) -> Unit,
-    onDarkThemeChange: (Boolean) -> Unit,
-    onLanguageChange: (Boolean) -> Unit,
-    onSetLocation: () -> Unit,
-    onCalculationMethodChange: (String) -> Unit,
-    onAsrMethodChange: (String) -> Unit,
-    onHighLatitudeRuleChange: (String) -> Unit,
-    onHijriAdjustmentChange: (Int) -> Unit,
-    onSoundSettingsChange: (String, Boolean) -> Unit,
-    onRequestNotificationPolicyAccess: () -> Unit,
-    onOpenSetup: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(contentPadding)
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        PageIntro(
-            uiText(isBangla, "A calm experience, in your language and style.", "আপনার ভাষা ও পছন্দের সাজে একটি শান্ত অভিজ্ঞতা।")
-        )
+fun SettingsScreen(bottom: Dp, isBangla: Boolean, settings: UserSettings, permissionsOk: Boolean, actions: SettingsActions) {
+    val c = LocalAppColors.current
+    var picker by remember { mutableStateOf<Picker?>(null) }
 
-        SettingGroupTitle(uiText(isBangla, "PREFERENCES", "পছন্দসমূহ"))
-        SettingsCard {
-            SettingHeader(
-                icon = Icons.Filled.Language,
-                title = uiText(isBangla, "Language", "ভাষা"),
-                subtitle = uiText(isBangla, "Choose your preferred language", "আপনার পছন্দের ভাষা বেছে নিন")
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                FilterChip(selected = !isBangla, onClick = { onLanguageChange(false) }, label = { Text("English") })
-                FilterChip(selected = isBangla, onClick = { onLanguageChange(true) }, label = { Text("বাংলা") })
-            }
-        }
+    val sounds = listOf("SILENT" to uiText(isBangla, "Silent", "সাইলেন্ট"), "VIBRATE" to uiText(isBangla, "Vibrate", "ভাইব্রেট"))
+    val methods = listOf(
+        "KARACHI" to uiText(isBangla, "Karachi", "করাচি"),
+        "MUSLIM_WORLD_LEAGUE" to "Muslim World League",
+        "EGYPTIAN" to uiText(isBangla, "Egyptian", "মিশরীয়"),
+        "UMM_AL_QURA" to uiText(isBangla, "Umm al-Qura", "উম্মুল কুরা"),
+        "MOON_SIGHTING_COMMITTEE" to "Moonsighting Committee",
+        "NORTH_AMERICA" to uiText(isBangla, "North America", "উত্তর আমেরিকা")
+    )
+    val asr = listOf("HANAFI" to uiText(isBangla, "Hanafi", "হানাফি"), "STANDARD" to uiText(isBangla, "Standard", "অন্যান্য মাজহাব"))
+    val latitudes = listOf(
+        "MIDDLE_OF_THE_NIGHT" to uiText(isBangla, "Middle of the night", "মধ্যরাত"),
+        "SEVENTH_OF_THE_NIGHT" to uiText(isBangla, "One-seventh of the night", "রাতের এক-সপ্তমাংশ"),
+        "TWILIGHT_ANGLE" to uiText(isBangla, "Twilight angle", "গোধূলি কোণ")
+    )
+    val hijri = listOf(
+        -1 to uiText(isBangla, "One day earlier", "১ দিন আগে"),
+        0 to uiText(isBangla, "No change", "যেমন আছে"),
+        1 to uiText(isBangla, "One day later", "১ দিন পরে")
+    )
+    val languages = listOf("bn" to "বাংলা", "en" to "English")
 
-        SettingsCard {
-            SettingHeader(
-                icon = Icons.Filled.DarkMode,
-                title = uiText(isBangla, "Dark appearance", "ডার্ক মোড"),
-                subtitle = uiText(isBangla, "Use a darker colour palette", "গাঢ় রঙের থিম ব্যবহার করুন")
-            )
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    uiText(isBangla, if (darkTheme) "Dark theme is on" else "Light theme is on", if (darkTheme) "ডার্ক থিম চালু" else "লাইট থিম চালু"),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(checked = darkTheme, onCheckedChange = onDarkThemeChange)
-            }
-        }
-
-        SettingGroupTitle(uiText(isBangla, "PRAYER CALCULATION", "নামাজের সময় গণনা"))
-        SettingsCard {
-            SettingHeader(
-                icon = Icons.Filled.LocationOn,
-                title = uiText(isBangla, "Prayer location", "নামাজের স্থান"),
-                subtitle = if (latitude != null && longitude != null) {
-                    String.format(java.util.Locale.ENGLISH, "%.5f, %.5f", latitude, longitude)
-                } else {
-                    uiText(isBangla, "Location not set", "লোকেশন নির্ধারণ করা হয়নি")
-                }
-            )
-            Button(onClick = onSetLocation, modifier = Modifier.fillMaxWidth()) {
-                androidx.compose.material3.Icon(Icons.Filled.LocationOn, contentDescription = null)
-                Text(
-                    uiText(isBangla, if (latitude == null) "Use current location" else "Refresh current location", if (latitude == null) "বর্তমান লোকেশন নিন" else "লোকেশন আপডেট করুন"),
-                    modifier = Modifier.padding(start = 7.dp)
-                )
-            }
-            if (locationStatus.isNotBlank()) {
-                Text(locationStatus, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
-            }
-            Text(
-                uiText(isBangla, "Calculation method", "ক্যালকুলেশন পদ্ধতি"),
-                fontWeight = FontWeight.SemiBold
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                listOf(
-                    "KARACHI" to "Karachi",
-                    "MUSLIM_WORLD_LEAGUE" to "Muslim World League",
-                    "EGYPTIAN" to "Egyptian",
-                    "UMM_AL_QURA" to "Umm al-Qura",
-                    "MOON_SIGHTING_COMMITTEE" to "Moonsighting Committee",
-                    "NORTH_AMERICA" to "North America"
-                ).forEach { (value, label) ->
-                    FilterChip(
-                        selected = calculationMethod == value,
-                        onClick = { onCalculationMethodChange(value) },
-                        label = { Text(label) }
+    PageColumn(bottom, 14.dp) {
+        PageTitle(uiText(isBangla, "Settings", "সেটিংস"))
+        AppCard {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                AppLogo(52.dp)
+                Column(Modifier.weight(1f)) {
+                    TitleText(uiText(isBangla, "Prayer automation", "নামাজের অটোমেশন"), size = 19.sp)
+                    Hint(
+                        if (permissionsOk) uiText(isBangla, "All permissions are fine", "সব অনুমতি ঠিক আছে")
+                        else uiText(isBangla, "Setup is not finished", "সেটআপ শেষ হয়নি")
                     )
                 }
-            }
-            Text(uiText(isBangla, "Asr calculation", "আসরের হিসাব"), fontWeight = FontWeight.SemiBold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = asrMethod == "HANAFI",
-                    onClick = { onAsrMethodChange("HANAFI") },
-                    label = { Text("Hanafi") }
-                )
-                FilterChip(
-                    selected = asrMethod == "STANDARD",
-                    onClick = { onAsrMethodChange("STANDARD") },
-                    label = { Text("Standard") }
-                )
-            }
-            Text(uiText(isBangla, "High-latitude rule", "উচ্চ অক্ষাংশের নিয়ম"), fontWeight = FontWeight.SemiBold)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf(
-                    "MIDDLE_OF_THE_NIGHT" to uiText(isBangla, "Middle of the night", "মধ্যরাতের নিয়ম"),
-                    "SEVENTH_OF_THE_NIGHT" to uiText(isBangla, "One-seventh of the night", "রাতের এক-সপ্তমাংশ"),
-                    "TWILIGHT_ANGLE" to uiText(isBangla, "Twilight angle", "গোধূলি কোণের নিয়ম")
-                ).forEach { (value, label) ->
-                    FilterChip(
-                        selected = highLatitudeRule == value,
-                        onClick = { onHighLatitudeRuleChange(value) },
-                        label = { Text(label) }
-                    )
-                }
+                AppSwitch(settings.prayerAutomationEnabled, actions.setAutomation)
             }
         }
 
-        SettingGroupTitle(uiText(isBangla, "HIJRI CALENDAR", "হিজরি ক্যালেন্ডার"))
-        SettingsCard {
-            SettingHeader(
-                icon = Icons.Filled.Tune,
-                title = uiText(isBangla, "Hijri date adjustment", "হিজরি তারিখ সমন্বয়"),
-                subtitle = uiText(isBangla, "Adjust the displayed Hijri date to match local moon sighting.", "স্থানীয় চাঁদ দেখার সঙ্গে মিলিয়ে হিজরি তারিখ সমন্বয় করুন।")
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(-1, 0, 1).forEach { day ->
-                    FilterChip(
-                        selected = hijriAdjustmentDays == day,
-                        onClick = { onHijriAdjustmentChange(day) },
-                        label = { Text(if (day > 0) "+$day day" else if (day < 0) "$day day" else "0 day") }
-                    )
-                }
+        Group(uiText(isBangla, "Sound", "সাউন্ড")) {
+            ValueRow(R.drawable.ic_mute, uiText(isBangla, "How to go quiet", "নীরবের ধরন"), sounds.label(settings.defaultSoundProfile)) { picker = Picker.SOUND }
+            HorizontalDivider(color = c.line)
+            SwitchRow(R.drawable.ic_bell, uiText(isBangla, "Restore sound afterwards", "শেষে সাউন্ড ফেরানো"), settings.autoRestoreEnabled) {
+                actions.setSound(settings.defaultSoundProfile, it)
             }
         }
-
-        SettingGroupTitle(uiText(isBangla, "SOUND & RESTORE", "সাউন্ড ও পুনরুদ্ধার"))
-        SettingsCard {
-            SettingHeader(
-                icon = Icons.Filled.Security,
-                title = uiText(isBangla, "Default sound profile", "ডিফল্ট সাউন্ড প্রোফাইল"),
-                subtitle = uiText(
-                    isBangla,
-                    "Applied across prayer schedules and mosque sessions. You can customize individual prayers in the Prayer screen.",
-                    "নামাজের সময়সূচি ও মসজিদ সেশনে এই প্রোফাইল ব্যবহার হবে। Prayer screen থেকে প্রতিটি নামাজ আলাদাভাবে সাজাতে পারবেন।"
-                )
+        Group(uiText(isBangla, "Prayer times", "নামাজের সময়")) {
+            ValueRow(
+                R.drawable.ic_pin,
+                uiText(isBangla, "Update location", "লোকেশন আপডেট"),
+                if (settings.latitude != null) uiText(isBangla, "Set", "সেট করা আছে") else uiText(isBangla, "Not set", "দেওয়া হয়নি"),
+                actions.refreshLocation
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = soundProfile == "SILENT",
-                    onClick = { onSoundSettingsChange("SILENT", autoRestoreEnabled) },
-                    label = { Text(uiText(isBangla, "Silent", "সাইলেন্ট")) }
-                )
-                FilterChip(
-                    selected = soundProfile == "VIBRATE",
-                    onClick = { onSoundSettingsChange("VIBRATE", autoRestoreEnabled) },
-                    label = { Text(uiText(isBangla, "Vibrate", "ভাইব্রেট")) }
-                )
+            HorizontalDivider(color = c.line)
+            ValueRow(R.drawable.ic_clock, uiText(isBangla, "Method", "হিসাবের পদ্ধতি"), methods.label(settings.calculationMethod)) { picker = Picker.METHOD }
+            HorizontalDivider(color = c.line)
+            ValueRow(R.drawable.ic_clock, uiText(isBangla, "Asr", "আসরের হিসাব"), asr.label(settings.asrMethod)) { picker = Picker.ASR }
+            // Only matters where the night is very short; in Bangladesh it would be noise.
+            if (settings.latitude != null && kotlin.math.abs(settings.latitude) > 45) {
+                HorizontalDivider(color = c.line)
+                ValueRow(R.drawable.ic_clock, uiText(isBangla, "High latitude", "উচ্চ অক্ষাংশ"), latitudes.label(settings.highLatitudeRule)) { picker = Picker.LATITUDE }
             }
-            Text(
-                uiText(isBangla, "Silent-mode access", "সাইলেন্ট মোড নিয়ন্ত্রণের অনুমতি"),
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                uiText(
-                    isBangla,
-                    "Android requires Notification Policy Access when an app changes the ringer to or from Silent. This does not create a Do Not Disturb schedule.",
-                    "Android-এ রিংগার Silent করা বা Silent থেকে ফেরানোর জন্য Notification Policy Access লাগে। এটি Do Not Disturb schedule চালু করে না।"
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (notificationPolicyAccessGranted) {
-                Text(
-                    uiText(isBangla, "Access granted", "অনুমতি দেওয়া আছে"),
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold
-                )
-            } else {
-                Button(onClick = onRequestNotificationPolicyAccess, modifier = Modifier.fillMaxWidth()) {
-                    Text(uiText(isBangla, "Open Silent-mode access settings", "সাইলেন্ট মোডের অনুমতি দিন"))
-                }
-            }
-            androidx.compose.material3.HorizontalDivider()
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(uiText(isBangla, "Automatic restore", "স্বয়ংক্রিয়ভাবে আগের সাউন্ড ফেরান"), fontWeight = FontWeight.SemiBold)
-                    Text(
-                        uiText(isBangla, "Required for safe automatic sessions.", "নিরাপদ অটোমেশন সেশনের জন্য প্রয়োজন।"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Switch(
-                    checked = autoRestoreEnabled,
-                    onCheckedChange = { onSoundSettingsChange(soundProfile, it) }
-                )
-            }
-            androidx.compose.material3.HorizontalDivider()
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(uiText(isBangla, "Prayer-time automation", "নামাজের সময় অটোমেশন"), fontWeight = FontWeight.SemiBold)
-                    Text(
-                        uiText(
-                            isBangla,
-                            "Start a Silent/Vibrate session at the selected prayer trigger.",
-                            "নির্বাচিত নামাজের সময়ে Silent/Vibrate session চালু হবে।"
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Switch(
-                    checked = prayerAutomationEnabled,
-                    onCheckedChange = onPrayerAutomationChange,
-                    enabled = autoRestoreEnabled && latitude != null && longitude != null
-                )
-            }
-            Text(
-                uiText(
-                    isBangla,
-                    "Requires a saved location, automatic restore, and Android exact-alarm access. If access is missing, allow it in Android settings and enable this switch again.",
-                    "লোকেশন, স্বয়ংক্রিয় restore এবং Android exact-alarm অনুমতি প্রয়োজন। অনুমতি না থাকলে Android settings থেকে চালু করে আবার এই switch অন করুন।"
-                ),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            HorizontalDivider(color = c.line)
+            ValueRow(R.drawable.ic_calendar, uiText(isBangla, "Hijri date", "হিজরি তারিখ"), hijri.label(settings.hijriAdjustmentDays)) { picker = Picker.HIJRI }
         }
-
-        SettingsCard {
-            SettingHeader(
-                icon = Icons.Filled.Security,
-                title = uiText(isBangla, "Setup", "সেটআপ"),
-                subtitle = uiText(isBangla, "Check device access, exact alarms and sound control.", "ডিভাইসের অনুমতি, নির্দিষ্ট অ্যালার্ম ও সাউন্ড নিয়ন্ত্রণ যাচাই করুন।")
-            )
-            TextButton(onClick = onOpenSetup) {
-                Text(uiText(isBangla, "Open setup", "সেটআপ দেখুন"))
-            }
+        Group(uiText(isBangla, "App", "অ্যাপ")) {
+            ValueRow(R.drawable.ic_language, uiText(isBangla, "Language", "ভাষা"), languages.label(settings.language)) { picker = Picker.LANGUAGE }
+            HorizontalDivider(color = c.line)
+            SwitchRow(R.drawable.ic_dark_mode, uiText(isBangla, "Dark mode", "ডার্ক মোড"), settings.isDarkTheme, actions.setDarkTheme)
+            HorizontalDivider(color = c.line)
+            ValueRow(R.drawable.ic_play, uiText(isBangla, "Setup and test", "সেটআপ ও পরীক্ষা"), "", actions.openSetup)
         }
+    }
 
-        PreviewNotice(
-            uiText(
-                isBangla,
-                "Settings are saved locally. Prayer calculation uses your selected method and location; device automation remains subject to Android permissions and testing.",
-                "সেটিংস ডিভাইসেই সংরক্ষিত হয়। নামাজের সময় নির্ধারণে নির্বাচিত পদ্ধতি ও লোকেশন ব্যবহার হবে; অটোমেশন Android অনুমতি ও পরীক্ষার ওপর নির্ভরশীল।"
-            )
-        )
+    val close = uiText(isBangla, "Cancel", "বাতিল")
+    val dismiss = { picker = null }
+    when (picker) {
+        Picker.SOUND -> ChoiceDialog(uiText(isBangla, "How to go quiet", "নীরবের ধরন"), sounds, settings.defaultSoundProfile, close, { actions.setSound(it, settings.autoRestoreEnabled) }, dismiss)
+        Picker.METHOD -> ChoiceDialog(uiText(isBangla, "Method", "হিসাবের পদ্ধতি"), methods, settings.calculationMethod, close, { actions.setCalculation(it, settings.asrMethod) }, dismiss)
+        Picker.ASR -> ChoiceDialog(uiText(isBangla, "Asr", "আসরের হিসাব"), asr, settings.asrMethod, close, { actions.setCalculation(settings.calculationMethod, it) }, dismiss)
+        Picker.LATITUDE -> ChoiceDialog(uiText(isBangla, "High latitude", "উচ্চ অক্ষাংশ"), latitudes, settings.highLatitudeRule, close, actions.setHighLatitudeRule, dismiss)
+        Picker.HIJRI -> ChoiceDialog(uiText(isBangla, "Hijri date", "হিজরি তারিখ"), hijri, settings.hijriAdjustmentDays, close, actions.setHijriAdjustment, dismiss)
+        Picker.LANGUAGE -> ChoiceDialog(uiText(isBangla, "Language", "ভাষা"), languages, settings.language, close, actions.setLanguage, dismiss)
+        null -> Unit
+    }
+}
+
+private fun <T> List<Pair<T, String>>.label(value: T): String = firstOrNull { it.first == value }?.second.orEmpty()
+
+@Composable
+private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Text(title, Modifier.padding(start = 6.dp), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = LocalAppColors.current.goldText)
+        AppCard(padding = PaddingValues(horizontal = 16.dp, vertical = 2.dp), content = content)
     }
 }
 
 @Composable
-private fun SettingsCard(content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            content()
-        }
-    }
-}
-
-@Composable
-private fun SettingHeader(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: String,
-    subtitle: String
-) {
+private fun ValueRow(icon: Int, title: String, value: String, onClick: () -> Unit) {
+    val c = LocalAppColors.current
     Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 52.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(13.dp)
     ) {
-        androidx.compose.material3.Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        AppIcon(icon, c.goldText, 23.dp)
+        Text(title, Modifier.weight(1f), fontSize = 17.sp)
+        Hint(value, Modifier.widthIn(max = 130.dp), align = TextAlign.End)
+        AppIcon(R.drawable.ic_chevron_right, c.muted, 17.dp)
+    }
+}
+
+@Composable
+private fun SwitchRow(icon: Int, title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(13.dp)
+    ) {
+        AppIcon(icon, LocalAppColors.current.goldText, 23.dp)
+        Text(title, Modifier.weight(1f), fontSize = 17.sp)
+        AppSwitch(checked, onChange)
     }
 }

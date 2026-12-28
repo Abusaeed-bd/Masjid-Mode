@@ -1,41 +1,39 @@
 package com.abusaeedbd.masjidmode.ui
 
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 enum class AppPage {
-    HOME, PRAYER, MOSQUES, ACTIVITY, SETTINGS, ACTIVE_SESSION, SETUP
+    HOME, PRAYER, MOSQUES, HISTORY, SETTINGS, EDITOR, QUIET, SETUP
 }
 
 data class PrayerScheduleUi(
     /** Stored prayer key, such as FAJR or JUMUAH. */
     val key: String,
-    val waqtStart: String = "",
-    val jamaatTime: String = "",
-    val triggerBasis: String = "WAQT",
+    val waqt: LocalTime? = null,
+    /** True when the user typed the Waqt time instead of letting the app calculate it. */
+    val waqtIsManual: Boolean = false,
+    val jamaat: LocalTime? = null,
+    val usesJamaat: Boolean = false,
     val offsetMinutes: Int = 0,
     val durationMinutes: Int = 30,
     val soundProfile: String = "SILENT",
     val isEnabled: Boolean = true
 ) {
-    val needsJamaatTime: Boolean get() = isEnabled && triggerBasis == "JAMAAT" && jamaatTime.isBlank()
+    val needsJamaatTime: Boolean get() = isEnabled && usesJamaat && jamaat == null
+
+    /** The time to show people: Jamaat when known, otherwise Waqt. */
+    val shownTime: LocalTime? get() = if (usesJamaat) jamaat ?: waqt else waqt
+
+    /** When the phone goes quiet, or null when it will not. */
+    val quietFrom: LocalTime?
+        get() = (if (usesJamaat) jamaat else waqt)?.takeIf { isEnabled }?.minusMinutes(offsetMinutes.toLong())
 }
 
-data class MosqueUi(
-    val id: Long,
-    val name: String,
-    val address: String,
-    val detectionMethod: String,
-    val latitude: Double? = null,
-    val longitude: Double? = null,
-    val geofenceRadiusMeters: Float = 100f,
-    val qrCodeId: String? = null,
-    val nfcTagId: String? = null
-)
-
-fun uiText(isBangla: Boolean, english: String, bangla: String): String =
-    if (isBangla) bangla else english
+/** The next prayer still to come today, or tomorrow's first one after Isha. */
+fun nextPrayer(prayers: List<PrayerScheduleUi>, now: LocalTime): PrayerScheduleUi? {
+    val timed = prayers.filter { it.shownTime != null }.sortedBy { it.shownTime }
+    return timed.firstOrNull { it.shownTime!!.isAfter(now) } ?: timed.firstOrNull()
+}
 
 fun prayerLabel(key: String, isBangla: Boolean): String = when (key) {
     "FAJR" -> uiText(isBangla, "Fajr", "ফজর")
@@ -46,14 +44,6 @@ fun prayerLabel(key: String, isBangla: Boolean): String = when (key) {
     "ISHA" -> uiText(isBangla, "Isha", "এশা")
     else -> key
 }
-
-private val clockFormat = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
-
-/** Stored HH:mm to the 12-hour text shown on screen. */
-fun displayTime(stored: String): String = LocalTime.parse(stored).format(clockFormat)
-
-fun parseDisplayTime(shown: String): LocalTime? =
-    if (shown.isBlank()) null else runCatching { LocalTime.parse(shown, clockFormat) }.getOrNull()
 
 /** Fixes a mistaken AM/PM choice: Fajr is always in the morning, daytime prayers never are. */
 fun correctHalfOfDay(prayerKey: String, picked: LocalTime): LocalTime = when (prayerKey) {

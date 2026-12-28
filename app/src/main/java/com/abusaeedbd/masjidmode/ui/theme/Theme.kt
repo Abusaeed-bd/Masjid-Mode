@@ -1,67 +1,74 @@
 package com.abusaeedbd.masjidmode.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import com.abusaeedbd.masjidmode.R
 
-private val LightColors = lightColorScheme(
-    primary = GreenPrimary,
-    onPrimary = Color.White,
-    primaryContainer = GreenContainer,
-    onPrimaryContainer = LightInk,
-    secondary = GoldAccent,
-    onSecondary = Color.White,
-    background = LightBackground,
-    onBackground = LightInk,
-    surface = LightSurface,
-    onSurface = LightInk,
-    surfaceVariant = LightSurfaceVariant,
-    onSurfaceVariant = LightMuted,
-    outline = LightOutline,
-    outlineVariant = LightOutline,
-    // Unset roles fall back to Material's purple.
-    secondaryContainer = GreenContainer,
-    onSecondaryContainer = LightInk,
-    surfaceContainerLow = LightSurface,
-    surfaceContainer = LightSurface,
-    surfaceContainerHigh = LightSurface,
-    surfaceContainerHighest = LightSurfaceVariant
+/** Headings and times. */
+val TitleFont = FontFamily(Font(R.font.tiro_bangla))
+
+val BodyFont = FontFamily(
+    Font(R.font.hind_siliguri, FontWeight.Normal),
+    Font(R.font.hind_siliguri_medium, FontWeight.Medium),
+    Font(R.font.hind_siliguri_semibold, FontWeight.SemiBold)
 )
 
-private val DarkColors = darkColorScheme(
-    primary = GreenPrimaryDark,
-    onPrimary = DarkBackground,
-    primaryContainer = GreenContainerDark,
-    onPrimaryContainer = DarkInk,
-    secondary = GoldAccent,
-    onSecondary = Color.White,
-    background = DarkBackground,
-    onBackground = DarkInk,
-    surface = DarkSurface,
-    onSurface = DarkInk,
-    surfaceVariant = DarkSurfaceVariant,
-    onSurfaceVariant = DarkMuted,
-    outline = DarkOutline,
-    outlineVariant = DarkOutline,
-    // Unset roles fall back to Material's purple.
-    secondaryContainer = GreenContainerDark,
-    onSecondaryContainer = DarkInk,
-    surfaceContainerLow = DarkSurface,
-    surfaceContainer = DarkSurface,
-    surfaceContainerHigh = DarkSurface,
-    surfaceContainerHighest = DarkSurfaceVariant
-)
+private val AppTypography = Typography().run {
+    fun TextStyle.body() = copy(fontFamily = BodyFont)
+    fun TextStyle.title() = copy(fontFamily = TitleFont, fontWeight = FontWeight.Normal)
+    copy(
+        headlineSmall = headlineSmall.title(),
+        titleLarge = titleLarge.title(),
+        titleMedium = titleMedium.title(),
+        titleSmall = titleSmall.body(),
+        bodyLarge = bodyLarge.body(),
+        bodyMedium = bodyMedium.body(),
+        bodySmall = bodySmall.body(),
+        labelLarge = labelLarge.body(),
+        labelMedium = labelMedium.body(),
+        labelSmall = labelSmall.body()
+    )
+}
 
 @Composable
-fun MasjidModeTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit
-) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        content = content
+fun MasjidModeTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
+    val c = if (darkTheme) DarkAppColors else LightAppColors
+    // Material components (dialogs, text fields, snackbars) follow the same palette.
+    val scheme = (if (darkTheme) darkColorScheme() else lightColorScheme()).copy(
+        primary = c.accent,
+        onPrimary = c.onAccent,
+        primaryContainer = c.greenSoft,
+        onPrimaryContainer = c.ink,
+        secondary = c.gold,
+        onSecondary = Color.White,
+        secondaryContainer = c.greenSoft,
+        onSecondaryContainer = c.ink,
+        background = c.background,
+        onBackground = c.ink,
+        surface = c.card,
+        onSurface = c.ink,
+        surfaceVariant = c.goldSoft,
+        onSurfaceVariant = c.muted,
+        surfaceContainerLow = c.card,
+        surfaceContainer = c.card,
+        surfaceContainerHigh = c.card,
+        surfaceContainerHighest = c.goldSoft,
+        inverseSurface = c.hero,
+        inverseOnSurface = c.onHero,
+        outline = c.border,
+        outlineVariant = c.line
     )
+    MaterialTheme(colorScheme = scheme, typography = AppTypography) {
+        CompositionLocalProvider(LocalAppColors provides c, LocalContentColor provides c.ink, content = content)
+    }
 }

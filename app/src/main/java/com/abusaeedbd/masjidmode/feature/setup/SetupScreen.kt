@@ -1,32 +1,20 @@
 package com.abusaeedbd.masjidmode.feature.setup
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import com.abusaeedbd.masjidmode.ui.components.PageIntro
-import com.abusaeedbd.masjidmode.ui.uiText
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.*
+import com.abusaeedbd.masjidmode.R
+import com.abusaeedbd.masjidmode.ui.*
+import com.abusaeedbd.masjidmode.ui.components.*
+import com.abusaeedbd.masjidmode.ui.theme.*
 
 data class SetupStep(
     val title: String,
@@ -39,62 +27,85 @@ data class SetupStep(
 /** One checklist that takes a new user from install to a working app, and later shows what broke. */
 @Composable
 fun SetupScreen(
-    contentPadding: PaddingValues,
+    bottom: Dp,
     isBangla: Boolean,
     steps: List<SetupStep>,
     canTest: Boolean,
-    onTest: () -> Unit
+    onTest: () -> Unit,
+    onBack: () -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(contentPadding)
-            .verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        val remaining = steps.count { !it.done }
-        PageIntro(
-            if (remaining == 0) uiText(isBangla, "Everything is ready.", "সবকিছু প্রস্তুত।")
-            else uiText(isBangla, "$remaining steps left. Do them in order.", "আর $remaining টি ধাপ বাকি। একটির পর একটি করুন।")
+    val c = LocalAppColors.current
+    val remaining = steps.count { !it.done }
+    val current = steps.indexOfFirst { !it.done }
+    PageColumn(bottom) {
+        BackHeader(
+            when (remaining) {
+                0 -> uiText(isBangla, "Everything is ready", "সবকিছু প্রস্তুত")
+                1 -> uiText(isBangla, "One step left", "আর একটি ধাপ বাকি")
+                else -> uiText(isBangla, "$remaining steps left", "আর ${remaining.localDigits(true)}টি ধাপ বাকি")
+            },
+            isBangla,
+            onBack
         )
+        Text(
+            if (remaining == 0) uiText(isBangla, "Your phone will go quiet by itself.", "নামাজের সময় ফোন নিজে থেকেই নীরব হবে।")
+            else uiText(isBangla, "Then your phone goes quiet by itself.", "শেষ হলেই ফোন নিজে থেকে নীরব হবে।"),
+            color = c.muted
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            steps.indices.forEach { i ->
+                Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(if (i < steps.size - remaining) c.accent else c.line))
+            }
+        }
         steps.forEachIndexed { index, step ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            val isCurrent = index == current
+            AppCard(
+                padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                border = if (isCurrent) BorderStroke(2.dp, c.gold) else BorderStroke(1.dp, c.line),
+                onClick = if (step.done) null else step.onClick
             ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            if (step.done) Icons.Filled.CheckCircle else Icons.Filled.Warning,
-                            contentDescription = if (step.done) uiText(isBangla, "Done", "সম্পন্ন") else uiText(isBangla, "Not done", "বাকি"),
-                            tint = if (step.done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
-                        )
-                        Text("${index + 1}. ${step.title}", fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (step.done) {
+                        RoundIcon(R.drawable.ic_check, c.accent, c.onAccent)
+                    } else {
+                        Box(Modifier.size(38.dp).clip(CircleShape).background(c.goldSoft), contentAlignment = Alignment.Center) {
+                            Text((index + 1).localDigits(isBangla), color = c.goldText, fontWeight = FontWeight.SemiBold)
+                        }
                     }
-                    Text(
-                        step.detail,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (!step.done) {
-                        Button(onClick = step.onClick, modifier = Modifier.fillMaxWidth()) { Text(step.action) }
+                    Column(Modifier.weight(1f)) {
+                        Text(step.title, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                        Hint(step.detail)
                     }
+                    if (!step.done) AppIcon(R.drawable.ic_chevron_right, c.goldText, 20.dp)
                 }
             }
         }
-        OutlinedButton(onClick = onTest, enabled = canTest, modifier = Modifier.fillMaxWidth()) {
-            Text(uiText(isBangla, "Run a 1-minute test", "১ মিনিটের পরীক্ষা চালান"))
-        }
-        Text(
+        steps.getOrNull(current)?.let { PrimaryButton(it.action, it.onClick) }
+        SecondaryButton(
+            uiText(isBangla, "Run a 1-minute test", "১ মিনিটের পরীক্ষা চালান"),
+            onTest,
+            icon = R.drawable.ic_play,
+            enabled = canTest
+        )
+        Hint(
             uiText(
                 isBangla,
-                "Your phone goes quiet now and its sound returns after one minute. Lock the screen while you wait.",
-                "এখনই ফোন নীরব হবে, ১ মিনিট পর আগের সাউন্ড ফিরবে। অপেক্ষার সময় স্ক্রিন বন্ধ রাখুন।"
+                "Your phone goes quiet now and its sound returns after one minute.",
+                "এখনই ফোন নীরব হবে, ১ মিনিট পর আগের সাউন্ড ফিরবে।"
             ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            Modifier.fillMaxWidth(),
+            align = TextAlign.Center
         )
+    }
+}
+
+@Composable
+fun BackHeader(title: String, isBangla: Boolean, onBack: () -> Unit) {
+    val c = LocalAppColors.current
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.offset(x = (-12).dp)) {
+        IconButton(onClick = onBack) {
+            AppIcon(R.drawable.ic_arrow_back, c.title, description = uiText(isBangla, "Back", "ফিরে যান"))
+        }
+        PageTitle(title)
     }
 }

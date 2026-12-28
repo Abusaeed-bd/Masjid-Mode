@@ -1,24 +1,67 @@
 package com.abusaeedbd.masjidmode.ui.theme
 
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// Soft mint and cream surfaces, forest-green text, and restrained emerald accents.
-val GreenPrimary = Color(0xFF187A57)
-val GreenPrimaryDark = Color(0xFF86D6AE)
-val GreenContainer = Color(0xFFDDF3E6)
-val GreenContainerDark = Color(0xFF244B3A)
-val GoldAccent = Color(0xFFB68A43)
+/** Cream paper, forest green and quiet gold. Hero colours are the same in both themes. */
+@Immutable
+data class AppColors(
+    val background: Color,
+    val card: Color,
+    val line: Color,
+    val border: Color,
+    val title: Color,
+    val ink: Color,
+    val muted: Color,
+    val accent: Color,
+    val onAccent: Color,
+    val gold: Color,
+    val goldText: Color,
+    val goldSoft: Color,
+    val greenSoft: Color,
+    val switchOff: Color
+) {
+    val hero = Color(0xFF234B3C)
+    val heroDeep = Color(0xFF1A3A2E)
+    val heroShade = Color(0xFF36614F)
+    val onHero = Color(0xFFFBF4E6)
+    val heroMuted = Color(0xFFEBD5A6)
+    val heroGold = Color(0xFFE3BC73)
+}
 
-val LightBackground = Color(0xFFF1F8F3)
-val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFE5F2E9)
-val LightInk = Color(0xFF153D2D)
-val LightMuted = Color(0xFF63776B)
-val LightOutline = Color(0xFFBFDDCB)
+val LightAppColors = AppColors(
+    background = Color(0xFFF8F1E5),
+    card = Color(0xFFFFFCF6),
+    line = Color(0xFFEADFCB),
+    border = Color(0xFFD8BC86),
+    title = Color(0xFF234B3C),
+    ink = Color(0xFF2A2E28),
+    muted = Color(0xFF625E50),
+    accent = Color(0xFF234B3C),
+    onAccent = Color(0xFFFBF4E6),
+    gold = Color(0xFFC4964A),
+    goldText = Color(0xFF83601F),
+    goldSoft = Color(0xFFF4E3C1),
+    greenSoft = Color(0xFFE3EBDD),
+    switchOff = Color(0xFFCFC5B0)
+)
 
-val DarkBackground = Color(0xFF142019)
-val DarkSurface = Color(0xFF1D2B23)
-val DarkSurfaceVariant = Color(0xFF293B31)
-val DarkInk = Color(0xFFE9F3EC)
-val DarkMuted = Color(0xFFB0C1B6)
-val DarkOutline = Color(0xFF496153)
+val DarkAppColors = AppColors(
+    background = Color(0xFF10211A),
+    card = Color(0xFF183026),
+    line = Color(0xFF2B4A3D),
+    border = Color(0xFF5E5535),
+    title = Color(0xFFF3E6C8),
+    ink = Color(0xFFF1EADB),
+    muted = Color(0xFFB5B9A9),
+    accent = Color(0xFFE3BC73),
+    onAccent = Color(0xFF10211A),
+    gold = Color(0xFFC4964A),
+    goldText = Color(0xFFE3BC73),
+    goldSoft = Color(0xFF3B3521),
+    greenSoft = Color(0xFF24473A),
+    switchOff = Color(0xFF4A5A50)
+)
+
+val LocalAppColors = staticCompositionLocalOf { LightAppColors }

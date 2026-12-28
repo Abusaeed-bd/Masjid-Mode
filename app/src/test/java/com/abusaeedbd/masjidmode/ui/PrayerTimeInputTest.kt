@@ -24,8 +24,29 @@ class PrayerTimeInputTest {
     }
 
     @Test
-    fun displayedTimeCanBeReadBack() {
-        assertEquals(LocalTime.of(13, 30), parseDisplayTime(displayTime("13:30")))
-        assertEquals(null, parseDisplayTime(""))
+    fun clockUsesBanglaDigitsAndPartOfDay() {
+        assertEquals("ভোর ৬:১০", clock(LocalTime.of(6, 10), true))
+        assertEquals("দুপুর ১:৩০", clock(LocalTime.of(13, 30), true))
+        assertEquals("রাত ৮:০০", clock(LocalTime.of(20, 0), true))
+        assertEquals("1:30 PM", clock(LocalTime.of(13, 30), false))
+    }
+
+    @Test
+    fun quietStartFollowsTheChosenBasis() {
+        val dhuhr = PrayerScheduleUi("DHUHR", waqt = LocalTime.of(12, 9), usesJamaat = true, offsetMinutes = 5)
+        assertEquals(null, dhuhr.quietFrom)
+        assertEquals(LocalTime.of(13, 25), dhuhr.copy(jamaat = LocalTime.of(13, 30)).quietFrom)
+        assertEquals(LocalTime.of(12, 4), dhuhr.copy(usesJamaat = false).quietFrom)
+        assertEquals(null, dhuhr.copy(usesJamaat = false, isEnabled = false).quietFrom)
+    }
+
+    @Test
+    fun afterIshaTheNextPrayerIsFajr() {
+        val day = listOf(
+            PrayerScheduleUi("FAJR", waqt = LocalTime.of(5, 28)),
+            PrayerScheduleUi("ISHA", waqt = LocalTime.of(18, 48), jamaat = LocalTime.of(20, 0), usesJamaat = true)
+        )
+        assertEquals("ISHA", nextPrayer(day, LocalTime.of(19, 0))?.key)
+        assertEquals("FAJR", nextPrayer(day, LocalTime.of(20, 1))?.key)
     }
 }

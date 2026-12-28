@@ -2,6 +2,18 @@
 
 All notable changes to Masjid Mode will be documented here.
 
+## 0.4.0-dev
+
+### Changed
+- Whole app redesigned: cream, forest green and gold, with Bangla typefaces, numerals and parts of the day.
+- New logo and launcher icon: one line that runs from the phone's edge into a minaret, a dome and a mihrab.
+- Prayer times are edited on their own page, which states exactly when the phone will be quiet.
+- History lists quiet sessions day by day with a weekly summary.
+
+### Added
+- Welcome page, a live "Your phone is quiet" page with time left, and quick 15, 30 and 60 minute sessions.
+- Each saved mosque can be switched off without deleting it.
+
 ## 0.3.0-dev
 
 ### Added

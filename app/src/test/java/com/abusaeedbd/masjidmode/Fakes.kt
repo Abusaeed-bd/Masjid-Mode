@@ -39,6 +39,7 @@ class FakeNotices : SessionNotices {
 class FakeSessionDao : AutomationSessionDao {
     val rows = linkedMapOf<Long, AutomationSessionEntity>()
     override fun observeActive() = flow { emit(getActive()) }
+    override fun observeRecent() = flow { emit(rows.values.toList()) }
     override suspend fun getActive() = rows.values.filter { it.status == "ACTIVE" }
     override suspend fun getById(id: Long) = rows[id]
     override suspend fun getLatestForSource(sourceId: String) = rows.values.lastOrNull { it.sourceId == sourceId }

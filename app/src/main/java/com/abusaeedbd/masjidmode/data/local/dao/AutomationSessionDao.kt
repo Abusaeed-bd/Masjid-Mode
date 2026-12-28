@@ -13,6 +13,9 @@ interface AutomationSessionDao {
     @Query("SELECT * FROM automation_sessions WHERE status = 'ACTIVE' ORDER BY startedAtEpochMillis")
     fun observeActive(): Flow<List<AutomationSessionEntity>>
 
+    @Query("SELECT * FROM automation_sessions ORDER BY startedAtEpochMillis DESC LIMIT 200")
+    fun observeRecent(): Flow<List<AutomationSessionEntity>>
+
     @Query("SELECT * FROM automation_sessions WHERE status = 'ACTIVE' ORDER BY startedAtEpochMillis")
     suspend fun getActive(): List<AutomationSessionEntity>
 

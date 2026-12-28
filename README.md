@@ -73,6 +73,10 @@ The `docs/` folder contains the product blueprint, SRS, UI/UX guidelines, user f
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). The project is open source under Apache License 2.0.
 
+## Fonts
+
+Tiro Bangla and Hind Siliguri are used under the SIL Open Font License; see `docs/licenses/`.
+
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).

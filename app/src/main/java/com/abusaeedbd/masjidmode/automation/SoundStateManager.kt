@@ -132,6 +132,7 @@ class SoundStateManager(
             throw error
         }
 
+        if (userChangedMode && !closing.userOverride) sessions.updateSession(closing.copy(userOverride = true))
         sessions.setSessionStatus(sessionId, if (reason == "CANCELLED") "CANCELLED" else "COMPLETED")
         if (remaining.isNotEmpty()) {
             if (userChangedMode) {
