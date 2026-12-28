@@ -78,11 +78,16 @@ class ScreensTest {
 
     @Composable
     private fun Home(isBangla: Boolean, stepsLeft: Int) = HomeScreen(
-        88.dp, isBangla, now, today, 0, automationOn = true, setupStepsLeft = stepsLeft, session = null,
+        88.dp, isBangla, now, today, setOf("FAJR", "MAGHRIB"), 0, automationOn = true, setupStepsLeft = stepsLeft, session = null,
         onOpenSetup = {}, onOpenPrayer = {}, onOpenQuiet = {}, onQuietFor = {}
     )
 
     @Test fun welcome() = draw("1-welcome") { WelcomeScreen(true, {}, {}) }
+
+    /** The height of a real phone where the second button was once cut off. */
+    @Test
+    @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun welcomeOnAShorterPhone() = draw("1-welcome-short") { WelcomeScreen(true, {}, {}) }
 
     @Test fun setup() = draw("2-setup") {
         SetupScreen(88.dp, true, List(6) { SetupStep("জামাতের সময়", "আপনার মসজিদের সময় একবার দিন।", it < 4, "জামাতের সময় দিন") {} }, true, {}, {})
@@ -120,6 +125,11 @@ class ScreensTest {
             listOf(session("MAGHRIB", 63, 30), session("DHUHR", 305, 30, override = true), session("FAJR", 745, 30), session("ISHA", 1355, 30), session("ASR", 1580, 30, "CANCELLED")),
             emptyList()
         )
+    }
+
+    @Test fun historyEnglish() = draw("8-history-en") {
+        val manual = session("MANUAL", 10, 1).copy(sourceType = "MANUAL")
+        HistoryScreen(88.dp, false, now.toLocalDate(), listOf(manual, session("FAJR", 745, 30)), emptyList())
     }
 
     private val settingsActions = SettingsActions({}, { _, _ -> }, {}, { _, _ -> }, {}, {}, {}, {}, {})

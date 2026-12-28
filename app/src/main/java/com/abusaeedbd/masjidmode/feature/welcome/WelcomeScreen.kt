@@ -28,11 +28,10 @@ fun WelcomeScreen(isBangla: Boolean, onStart: () -> Unit, onSwitchLanguage: () -
             .background(Brush.verticalGradient(listOf(Color(0xFFFBF6EC), Color(0xFFF6E6CA), c.background)))
             .statusBarsPadding()
             .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
             .padding(bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(36.dp))
+        Spacer(Modifier.height(28.dp))
         AppLogo(88.dp)
         TitleText("Masjid Mode", Modifier.padding(top = 14.dp), 40.sp, c.title)
         TitleText(
@@ -44,8 +43,10 @@ fun WelcomeScreen(isBangla: Boolean, onStart: () -> Unit, onSwitchLanguage: () -
         Image(
             painterResource(R.drawable.art_mosque_scene),
             contentDescription = null,
-            contentScale = ContentScale.FillWidth,
-            modifier = Modifier.fillMaxWidth()
+            // Takes whatever height is left and loses only sky, so both buttons always fit.
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.BottomCenter,
+            modifier = Modifier.fillMaxWidth().weight(1f)
         )
         Column(Modifier.padding(horizontal = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(

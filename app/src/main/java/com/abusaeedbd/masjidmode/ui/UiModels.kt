@@ -1,5 +1,6 @@
 package com.abusaeedbd.masjidmode.ui
 
+import com.abusaeedbd.masjidmode.data.local.entity.AutomationSessionEntity
 import java.time.LocalTime
 
 enum class AppPage {
@@ -44,6 +45,11 @@ fun prayerLabel(key: String, isBangla: Boolean): String = when (key) {
     "ISHA" -> uiText(isBangla, "Isha", "এশা")
     else -> key
 }
+
+/** Named when shown, not when saved, so it follows the current language. */
+fun sessionLabel(session: AutomationSessionEntity, isBangla: Boolean): String =
+    if (session.sourceType == "MANUAL") uiText(isBangla, "Started by you", "আপনি চালু করেছেন")
+    else prayerLabel(session.sourceLabel, isBangla)
 
 /** Fixes a mistaken AM/PM choice: Fajr is always in the morning, daytime prayers never are. */
 fun correctHalfOfDay(prayerKey: String, picked: LocalTime): LocalTime = when (prayerKey) {

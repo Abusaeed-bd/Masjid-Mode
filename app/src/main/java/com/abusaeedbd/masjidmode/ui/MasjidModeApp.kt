@@ -251,7 +251,7 @@ private fun MainContent(
         }
     }
     fun quietFor(minutes: Int) =
-        beginQuiet("MANUAL", "manual:" + System.currentTimeMillis(), text("Started by you", "আপনি চালু করেছেন"), minutes)
+        beginQuiet("MANUAL", "manual:" + System.currentTimeMillis(), "MANUAL", minutes)
 
     fun quietAt(mosque: MosqueEntity) = beginQuiet("MOSQUE", mosque.sessionSourceId, mosque.name, 60)
 
@@ -339,6 +339,11 @@ private fun MainContent(
     val prayers = prayerRows.map { it.toUiModel() }
     val todaysPrayers = prayers.filter { PrayerScheduleRepository.appliesOn(it.key, today) }
     val nextKey = nextPrayer(todaysPrayers, now.toLocalTime())?.key
+
+    val quietToday = recentSessions
+        .filter { it.sourceType == "PRAYER" && it.sourceId.startsWith("$today:") && it.status != "FAILED" }
+        .map { it.sourceId.substringAfter(':') }
+        .toSet()
 
     fun savePrayer(updated: PrayerScheduleUi) {
         val current = prayerRows.firstOrNull { it.prayerName == updated.key } ?: return
@@ -434,7 +439,7 @@ private fun MainContent(
         val bottom = padding.calculateBottomPadding()
         when (page) {
             AppPage.HOME -> HomeScreen(
-                bottom, isBangla, now, todaysPrayers, settings.hijriAdjustmentDays,
+                bottom, isBangla, now, todaysPrayers, quietToday, settings.hijriAdjustmentDays,
                 automationOn = settings.prayerAutomationEnabled,
                 setupStepsLeft = stepsLeft,
                 session = session,

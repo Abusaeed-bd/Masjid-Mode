@@ -12,6 +12,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.abusaeedbd.masjidmode.R
 
 /** Headings and times. */
@@ -24,8 +25,8 @@ val BodyFont = FontFamily(
 )
 
 private val AppTypography = Typography().run {
-    fun TextStyle.body() = copy(fontFamily = BodyFont)
-    fun TextStyle.title() = copy(fontFamily = TitleFont, fontWeight = FontWeight.Normal)
+    fun TextStyle.body() = copy(fontFamily = BodyFont, letterSpacing = 0.sp)
+    fun TextStyle.title() = copy(fontFamily = TitleFont, fontWeight = FontWeight.Normal, letterSpacing = 0.sp)
     copy(
         headlineSmall = headlineSmall.title(),
         titleLarge = titleLarge.title(),

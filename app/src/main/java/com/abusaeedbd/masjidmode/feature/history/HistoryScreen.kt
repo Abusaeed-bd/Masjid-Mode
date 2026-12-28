@@ -58,12 +58,12 @@ fun HistoryScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     counts.forEach { (day, count) ->
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(count.localDigits(isBangla), color = c.onHero, fontSize = 13.sp)
-                            Box(Modifier.fillMaxWidth().height(70.dp), contentAlignment = Alignment.BottomCenter) {
+                            Column(Modifier.fillMaxWidth().height(94.dp), Arrangement.Bottom, Alignment.CenterHorizontally) {
+                                if (count > 0) Text(count.localDigits(isBangla), color = c.onHero, fontSize = 14.sp)
                                 Box(
                                     Modifier
                                         .fillMaxWidth()
-                                        .fillMaxHeight((count.toFloat() / max).coerceAtLeast(0.05f))
+                                        .height((70f * count / max).coerceAtLeast(4f).dp)
                                         .clip(RoundedCornerShape(7.dp))
                                         .background(if (day == today) c.heroGold else Color(0xFF6E937F))
                                 )
@@ -71,8 +71,9 @@ fun HistoryScreen(
                             Text(
                                 if (day == today) uiText(isBangla, "Today", "আজ") else weekdayShort(day, isBangla),
                                 color = c.heroMuted,
-                                fontSize = 13.sp,
-                                maxLines = 1
+                                fontSize = 12.sp,
+                                letterSpacing = 0.sp,
+                                softWrap = false
                             )
                         }
                     }
@@ -127,7 +128,7 @@ private fun AutomationSessionEntity.toRow(isBangla: Boolean): HistoryRow {
         status == "CANCELLED" -> uiText(isBangla, "From $start · you ended it early", "$start থেকে · আপনি আগেই শেষ করেছেন")
         else -> uiText(isBangla, "$start to $end · sound restored", "$start থেকে $end · সাউন্ড ফিরেছে")
     }
-    return HistoryRow(startedAtEpochMillis, prayerLabel(sourceLabel, isBangla), detail, status != "FAILED" && status != "CANCELLED" && !userOverride)
+    return HistoryRow(startedAtEpochMillis, sessionLabel(this, isBangla), detail, status != "FAILED" && status != "CANCELLED" && !userOverride)
 }
 
 private fun dateOf(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()

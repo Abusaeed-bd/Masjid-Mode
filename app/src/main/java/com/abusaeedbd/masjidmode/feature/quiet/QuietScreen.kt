@@ -47,7 +47,7 @@ fun QuietScreen(isBangla: Boolean, session: AutomationSessionEntity, onRestore: 
                 .padding(horizontal = 26.dp, vertical = 36.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(prayerLabel(session.sourceLabel, isBangla), color = c.heroMuted)
+            Text(sessionLabel(session, isBangla), color = c.heroMuted)
             TitleText(
                 when {
                     session.userOverride -> uiText(isBangla, "You turned sound on", "আপনি সাউন্ড চালু করেছেন")

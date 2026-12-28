@@ -2,6 +2,14 @@
 
 All notable changes to Masjid Mode will be documented here.
 
+## 0.4.1-dev
+
+### Fixed
+- The language button on the welcome page was cut off on some phones.
+- Home ticks a prayer only when the phone really went quiet for it.
+- Sessions you start are named in the current language.
+- "Today" was cut off in the weekly history.
+
 ## 0.4.0-dev
 
 ### Changed

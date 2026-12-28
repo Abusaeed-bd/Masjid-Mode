@@ -26,6 +26,8 @@ fun HomeScreen(
     isBangla: Boolean,
     now: LocalDateTime,
     prayers: List<PrayerScheduleUi>,
+    /** Keys of today's prayers during which the phone really went quiet. */
+    quietToday: Set<String>,
     hijriAdjustmentDays: Int,
     automationOn: Boolean,
     setupStepsLeft: Int,
@@ -59,7 +61,6 @@ fun HomeScreen(
             Row {
                 prayers.forEach { prayer ->
                     val isNext = prayer.key == next?.key
-                    val passed = prayer.shownTime?.isBefore(now.toLocalTime()) == true
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -79,9 +80,10 @@ fun HomeScreen(
                         TitleText(prayer.shownTime?.let { shortClock(it, isBangla) } ?: "–", size = 18.sp)
                         AppIcon(
                             when {
-                                !prayer.isEnabled || prayer.quietFrom == null -> R.drawable.ic_minus
-                                passed && !isNext -> R.drawable.ic_check
-                                else -> R.drawable.ic_mute
+                                prayer.key in quietToday -> R.drawable.ic_check
+                                isNext && prayer.quietFrom != null -> R.drawable.ic_mute
+                                prayer.quietFrom?.isAfter(now.toLocalTime()) == true -> R.drawable.ic_mute
+                                else -> R.drawable.ic_minus
                             },
                             if (isNext) c.goldText else c.title,
                             18.dp
@@ -188,7 +190,7 @@ private fun QuietHero(isBangla: Boolean, session: AutomationSessionEntity, onOpe
     val end = Instant.ofEpochMilli(session.expiresAtEpochMillis).atZone(ZoneId.systemDefault()).toLocalTime()
     HeroPanel(Modifier.clickable(onClick = onOpen), skyline = true) {
         Column(Modifier.padding(22.dp).heightIn(min = 200.dp)) {
-            Text(prayerLabel(session.sourceLabel, isBangla), color = c.heroMuted, fontSize = 15.sp)
+            Text(sessionLabel(session, isBangla), color = c.heroMuted, fontSize = 15.sp)
             TitleText(uiText(isBangla, "Your phone is quiet", "ফোন এখন নীরব"), size = 32.sp, color = c.onHero)
             Text(
                 uiText(isBangla, "Sound returns at ${clock(end, false)}", "${clock(end, true)}-এ সাউন্ড ফিরবে"),
