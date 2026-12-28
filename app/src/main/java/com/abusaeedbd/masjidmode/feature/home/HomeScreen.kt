@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
@@ -35,8 +36,10 @@ fun HomeScreen(
     onOpenSetup: () -> Unit,
     onOpenPrayer: () -> Unit,
     onOpenQuiet: () -> Unit,
-    onQuietFor: (Int) -> Unit
+    onQuietFor: (Int) -> Unit,
+    timerOpenAtFirst: Boolean = false
 ) {
+    var timerOpen by rememberSaveable { mutableStateOf(timerOpenAtFirst) }
     val c = LocalAppColors.current
     val next = nextPrayer(prayers, now.toLocalTime())
     PageColumn(bottom) {
@@ -114,6 +117,13 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+            Spacer(Modifier.height(10.dp))
+            if (timerOpen) {
+                Spacer(Modifier.height(8.dp))
+                QuietTimer(isBangla, now, onQuietFor)
+            } else {
+                SecondaryButton(uiText(isBangla, "Set your own time", "নিজে সময় ঠিক করুন"), { timerOpen = true }, icon = R.drawable.ic_clock)
             }
         }
 

@@ -4,6 +4,9 @@ All notable changes to Masjid Mode will be documented here.
 
 ## 0.4.1-dev
 
+### Added
+- Go quiet now: set your own length, from 5 minutes to 3 hours.
+
 ### Fixed
 - The language button on the welcome page was cut off on some phones.
 - Home ticks a prayer only when the phone really went quiet for it.

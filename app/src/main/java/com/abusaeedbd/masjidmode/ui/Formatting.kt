@@ -41,6 +41,15 @@ fun clock(time: LocalTime, isBangla: Boolean): String =
 fun minutesText(minutes: Int, isBangla: Boolean): String =
     uiText(isBangla, "$minutes min", "${minutes.localDigits(true)} মিনিট")
 
+/** 45 min, 1 h or 1 h 30 min. */
+fun durationText(minutes: Int, isBangla: Boolean): String {
+    val hours = minutes / 60
+    val rest = minutes % 60
+    if (hours == 0) return minutesText(minutes, isBangla)
+    val hoursText = uiText(isBangla, "$hours h", "${hours.localDigits(true)} ঘণ্টা")
+    return if (rest == 0) hoursText else hoursText + " " + minutesText(rest, isBangla)
+}
+
 private val banglaWeekdays = listOf("সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার", "রবিবার")
 private val banglaWeekdaysShort = listOf("সোম", "মঙ্গল", "বুধ", "বৃহ", "শুক্র", "শনি", "রবি")
 private val banglaMonths = listOf(

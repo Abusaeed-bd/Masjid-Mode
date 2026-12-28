@@ -77,9 +77,9 @@ class ScreensTest {
     }
 
     @Composable
-    private fun Home(isBangla: Boolean, stepsLeft: Int) = HomeScreen(
+    private fun Home(isBangla: Boolean, stepsLeft: Int, timer: Boolean = false) = HomeScreen(
         88.dp, isBangla, now, today, setOf("FAJR", "MAGHRIB"), 0, automationOn = true, setupStepsLeft = stepsLeft, session = null,
-        onOpenSetup = {}, onOpenPrayer = {}, onOpenQuiet = {}, onQuietFor = {}
+        onOpenSetup = {}, onOpenPrayer = {}, onOpenQuiet = {}, onQuietFor = {}, timerOpenAtFirst = timer
     )
 
     @Test fun welcome() = draw("1-welcome") { WelcomeScreen(true, {}, {}) }
@@ -101,6 +101,10 @@ class ScreensTest {
     }
 
     @Test fun home() = draw("3-home") { Home(true, 0) }
+
+    @Test fun homeTimer() = draw("3-home-timer") { Home(true, 0, timer = true) }
+
+    @Test fun homeTimerDark() = draw("3-home-timer-dark", dark = true) { Home(false, 0, timer = true) }
 
     @Test fun homeDarkEnglish() = draw("3-home-dark-en", dark = true) { Home(false, 2) }
 

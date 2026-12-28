@@ -6,6 +6,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
@@ -74,5 +75,12 @@ class AppFlowTest {
         openTab("হোম")
         waitFor("অ্যাপ এখনো চালু হয়নি")
         picture("flow-5-home")
+
+        // One minute more than the first suggestion, 45.
+        compose.onAllNodesWithText("নিজে সময় ঠিক করুন").onFirst().performScrollTo().performClick()
+        waitFor("৪৫ মিনিট")
+        compose.onNodeWithContentDescription("এক মিনিট বেশি").performScrollTo().performClick()
+        waitFor("৪৬ মিনিট")
+        picture("flow-6-timer")
     }
 }
