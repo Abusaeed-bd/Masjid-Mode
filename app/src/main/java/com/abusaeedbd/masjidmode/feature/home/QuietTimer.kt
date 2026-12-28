@@ -1,13 +1,10 @@
 package com.abusaeedbd.masjidmode.feature.home
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -69,21 +66,5 @@ internal fun QuietTimer(bottom: Dp, isBangla: Boolean, now: LocalDateTime, onSta
         )
         Spacer(Modifier.height(4.dp))
         PrimaryButton(uiText(isBangla, "Start", "নীরব করুন"), { onStart(minutes) }, icon = R.drawable.ic_mute)
-    }
-}
-
-@Composable
-private fun StepButton(icon: Int, label: String, enabled: Boolean, onClick: () -> Unit) {
-    val c = LocalAppColors.current
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        shape = CircleShape,
-        color = c.background,
-        border = BorderStroke(1.dp, c.border)
-    ) {
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            AppIcon(icon, if (enabled) c.title else c.muted, 22.dp, label)
-        }
     }
 }

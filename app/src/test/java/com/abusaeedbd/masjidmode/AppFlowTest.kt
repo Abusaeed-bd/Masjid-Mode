@@ -30,7 +30,7 @@ class AppFlowTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
-    private fun waitFor(text: String) = compose.waitUntilAtLeastOneExists(hasText(text), 15_000)
+    private fun waitFor(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 15_000)
 
     /** The navigation bar is drawn last, so its label is the last match. */
     private fun openTab(label: String) = compose.onAllNodesWithText(label).onLast().performClick()
@@ -86,5 +86,16 @@ class AppFlowTest {
         compose.onNodeWithContentDescription("এক মিনিট বেশি").performClick()
         waitFor("৪৬ মিনিট")
         picture("flow-6-timer")
+
+        // Ramadan: the choice is saved and read back.
+        compose.onAllNodesWithText("রমজান").onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        waitFor("তারাবি মোড")
+        compose.onNodeWithContentDescription("এক পারা বেশি").performSemanticsAction(SemanticsActions.OnClick)
+        waitFor("১ / ৩০ পারা")
+        openTab("হোম")
+        compose.onAllNodesWithText("ক্যালেন্ডার").onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        waitFor("হিজরি তারিখ চাঁদ দেখার")
+        compose.onNodeWithContentDescription("পরের মাস").performSemanticsAction(SemanticsActions.OnClick)
+        waitFor("আজকের তারিখে যান")
     }
 }

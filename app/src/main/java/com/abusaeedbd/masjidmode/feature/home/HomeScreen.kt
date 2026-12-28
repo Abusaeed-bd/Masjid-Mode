@@ -17,6 +17,7 @@ import com.abusaeedbd.masjidmode.ui.*
 import com.abusaeedbd.masjidmode.ui.components.*
 import com.abusaeedbd.masjidmode.ui.theme.*
 import com.abusaeedbd.masjidmode.data.local.entity.AutomationSessionEntity
+import com.abusaeedbd.masjidmode.domain.calendar.MoonCalendar
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -29,13 +30,16 @@ fun HomeScreen(
     prayers: List<PrayerScheduleUi>,
     /** Keys of today's prayers during which the phone really went quiet. */
     quietToday: Set<String>,
-    hijriAdjustmentDays: Int,
+    moon: MoonCalendar,
+    ramadanText: String,
     automationOn: Boolean,
     setupStepsLeft: Int,
     session: AutomationSessionEntity?,
     onOpenSetup: () -> Unit,
     onOpenPrayer: () -> Unit,
     onOpenQuiet: () -> Unit,
+    onOpenRamadan: () -> Unit,
+    onOpenCalendar: () -> Unit,
     onQuietFor: (Int) -> Unit,
     timerOpenAtFirst: Boolean = false
 ) {
@@ -47,7 +51,7 @@ fun HomeScreen(
             Column(Modifier.weight(1f)) {
                 PageTitle(uiText(isBangla, "Assalamu Alaikum", "আসসালামু আলাইকুম"))
                 Text(
-                    gregorianDate(now.toLocalDate(), isBangla) + " · " + hijriDate(now.toLocalDate(), hijriAdjustmentDays, isBangla),
+                    gregorianDate(now.toLocalDate(), isBangla) + " · " + hijriDate(now.toLocalDate(), moon, isBangla),
                     fontSize = 15.sp,
                     color = c.muted
                 )
@@ -96,6 +100,17 @@ fun HomeScreen(
             }
         }
 
+        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            LinkCard(R.drawable.ic_dark_mode, uiText(isBangla, "Ramadan", "রমজান"), ramadanText, Modifier.weight(1f).fillMaxHeight(), onOpenRamadan)
+            LinkCard(
+                R.drawable.ic_calendar,
+                uiText(isBangla, "Calendar", "ক্যালেন্ডার"),
+                banglaDate(now.toLocalDate(), isBangla),
+                Modifier.weight(1f).fillMaxHeight(),
+                onOpenCalendar
+            )
+        }
+
         AppCard {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 AppIcon(R.drawable.ic_mute, c.goldText)
@@ -138,6 +153,19 @@ fun HomeScreen(
                 Text(uiText(isBangla, "Automation is on, all good", "অটোমেশন চালু, সব ঠিক আছে"), fontSize = 15.sp, color = c.title)
             }
         }
+    }
+}
+
+@Composable
+private fun LinkCard(icon: Int, title: String, detail: String, modifier: Modifier, onClick: () -> Unit) {
+    val c = LocalAppColors.current
+    AppCard(modifier, PaddingValues(14.dp), onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppIcon(icon, c.goldText, 22.dp)
+            TitleText(title, size = 18.sp)
+        }
+        Spacer(Modifier.height(4.dp))
+        Hint(detail)
     }
 }
 

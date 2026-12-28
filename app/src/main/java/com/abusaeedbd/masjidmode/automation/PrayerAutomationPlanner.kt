@@ -47,7 +47,7 @@ class PrayerAutomationPlanner(
             )
             schedules.saveCalculatedTimes(calculated)
             if (!automationOn) continue
-            val dayRows = schedules.effectiveSchedules(date)
+            val dayRows = schedules.effectiveSchedules(date, prefs.ramadanPlan(date))
             dayRows.forEach { row ->
                 if (!row.isEnabled) return@forEach
                 val triggerAt = PrayerTriggerTimeResolver.resolve(

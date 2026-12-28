@@ -13,7 +13,14 @@ import androidx.compose.ui.unit.dp
 import com.abusaeedbd.masjidmode.data.local.entity.AutomationSessionEntity
 import com.abusaeedbd.masjidmode.data.local.entity.MosqueEntity
 import com.abusaeedbd.masjidmode.data.preferences.UserSettings
+import com.abusaeedbd.masjidmode.domain.calendar.MoonCalendar
+import com.abusaeedbd.masjidmode.domain.prayer.PrayerTimeCalculator
+import com.abusaeedbd.masjidmode.domain.ramadan.FastDay
+import com.abusaeedbd.masjidmode.domain.ramadan.RamadanPlan
+import com.abusaeedbd.masjidmode.feature.calendar.CalendarScreen
 import com.abusaeedbd.masjidmode.feature.history.HistoryScreen
+import com.abusaeedbd.masjidmode.feature.ramadan.RamadanActions
+import com.abusaeedbd.masjidmode.feature.ramadan.RamadanScreen
 import com.abusaeedbd.masjidmode.feature.home.HomeScreen
 import com.abusaeedbd.masjidmode.feature.mosque.MosqueActions
 import com.abusaeedbd.masjidmode.feature.mosque.MosquesScreen
@@ -78,8 +85,8 @@ class ScreensTest {
 
     @Composable
     private fun Home(isBangla: Boolean, stepsLeft: Int, timer: Boolean = false) = HomeScreen(
-        88.dp, isBangla, now, today, setOf("FAJR", "MAGHRIB"), 0, automationOn = true, setupStepsLeft = stepsLeft, session = null,
-        onOpenSetup = {}, onOpenPrayer = {}, onOpenQuiet = {}, onQuietFor = {}, timerOpenAtFirst = timer
+        88.dp, isBangla, now, today, setOf("FAJR", "MAGHRIB"), MoonCalendar(-1), if (isBangla) "আর ৪৩ দিন" else "In 43 days", automationOn = true, setupStepsLeft = stepsLeft, session = null,
+        onOpenSetup = {}, onOpenPrayer = {}, onOpenQuiet = {}, onOpenRamadan = {}, onOpenCalendar = {}, onQuietFor = {}, timerOpenAtFirst = timer
     )
 
     @Test fun welcome() = draw("1-welcome") { WelcomeScreen(true, {}, {}) }
@@ -108,7 +115,7 @@ class ScreensTest {
 
     @Test fun homeDarkEnglish() = draw("3-home-dark-en", dark = true) { Home(false, 2) }
 
-    @Test fun prayer() = draw("4-prayer") { PrayerScreen(88.dp, true, prayers, "ISHA", true, {}, { _, _ -> }) }
+    @Test fun prayer() = draw("4-prayer") { PrayerScreen(88.dp, true, prayers, "ISHA", true, true, {}, {}, { _, _ -> }) }
 
     @Test fun editor() = draw("5-editor") { PrayerEditorScreen(88.dp, true, prayers[0], {}, {}) }
 
@@ -121,6 +128,37 @@ class ScreensTest {
         compose.mainClock.autoAdvance = false
         draw("6-quiet") { QuietScreen(true, running) {} }
     }
+
+    private fun ramadan(time: LocalDateTime, isBangla: Boolean, dark: Boolean, name: String) {
+        val month = MoonCalendar(-1).ramadanNear(time.toLocalDate())
+        val fasts = (0 until month.length).map {
+            FastDay.from(it + 1, PrayerTimeCalculator().calculate(23.7806, 90.4074, month.first.plusDays(it.toLong()), "Asia/Dhaka"))
+        }
+        val plan = RamadanPlan(month, true, 120, mapOf("FAJR" to "05:40", "ISHA" to "20:00"))
+        draw(name, dark) {
+            RamadanScreen(88.dp, isBangla, time, plan, fasts, prayers, 6, true, true, RamadanActions({ _, _ -> }, { _, _ -> }, {}, {}, {}, {}, {}))
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h3000dp-xhdpi")
+    fun ramadanBefore() = ramadan(now, true, false, "10-ramadan-before")
+
+    @Test
+    @Config(qualifiers = "w390dp-h3000dp-xhdpi")
+    fun ramadanDuring() = ramadan(LocalDateTime.of(2027, 2, 15, 15, 20), false, true, "10-ramadan-during")
+
+    @Test
+    @Config(qualifiers = "w390dp-h3000dp-xhdpi")
+    fun ramadanMoonNight() = ramadan(LocalDateTime.of(2027, 3, 9, 18, 40), true, false, "10-ramadan-moon")
+
+    @Test
+    @Config(qualifiers = "w390dp-h1000dp-xhdpi")
+    fun calendar() = draw("11-calendar") { CalendarScreen(88.dp, true, now.toLocalDate(), MoonCalendar(-1)) {} }
+
+    @Test
+    @Config(qualifiers = "w360dp-h1000dp-xhdpi")
+    fun calendarDarkEnglish() = draw("11-calendar-dark", dark = true) { CalendarScreen(88.dp, false, now.toLocalDate().plusDays(43), MoonCalendar(-1)) {} }
 
     @Test fun mosques() = draw("7-mosques") {
         MosquesScreen(

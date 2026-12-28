@@ -16,6 +16,7 @@ import com.abusaeedbd.masjidmode.ui.*
 import com.abusaeedbd.masjidmode.ui.components.*
 import com.abusaeedbd.masjidmode.ui.theme.*
 import com.abusaeedbd.masjidmode.data.preferences.UserSettings
+import java.time.LocalDate
 
 private enum class Picker { SOUND, METHOD, ASR, LATITUDE, HIJRI, LANGUAGE }
 
@@ -51,11 +52,8 @@ fun SettingsScreen(bottom: Dp, isBangla: Boolean, settings: UserSettings, permis
         "SEVENTH_OF_THE_NIGHT" to uiText(isBangla, "One-seventh of the night", "রাতের এক-সপ্তমাংশ"),
         "TWILIGHT_ANGLE" to uiText(isBangla, "Twilight angle", "গোধূলি কোণ")
     )
-    val hijri = listOf(
-        -1 to uiText(isBangla, "One day earlier", "১ দিন আগে"),
-        0 to uiText(isBangla, "No change", "যেমন আছে"),
-        1 to uiText(isBangla, "One day later", "১ দিন পরে")
-    )
+    // Shown as today's date, so the user only has to pick the right one.
+    val hijri = (-2..2).map { it to hijriDate(LocalDate.now(), settings.moon.copy(adjustmentDays = it), isBangla) }
     val languages = listOf("bn" to "বাংলা", "en" to "English")
 
     PageColumn(bottom, 14.dp) {
@@ -116,7 +114,7 @@ fun SettingsScreen(bottom: Dp, isBangla: Boolean, settings: UserSettings, permis
         Picker.METHOD -> ChoiceDialog(uiText(isBangla, "Method", "হিসাবের পদ্ধতি"), methods, settings.calculationMethod, close, { actions.setCalculation(it, settings.asrMethod) }, dismiss)
         Picker.ASR -> ChoiceDialog(uiText(isBangla, "Asr", "আসরের হিসাব"), asr, settings.asrMethod, close, { actions.setCalculation(settings.calculationMethod, it) }, dismiss)
         Picker.LATITUDE -> ChoiceDialog(uiText(isBangla, "High latitude", "উচ্চ অক্ষাংশ"), latitudes, settings.highLatitudeRule, close, actions.setHighLatitudeRule, dismiss)
-        Picker.HIJRI -> ChoiceDialog(uiText(isBangla, "Hijri date", "হিজরি তারিখ"), hijri, settings.hijriAdjustmentDays, close, actions.setHijriAdjustment, dismiss)
+        Picker.HIJRI -> ChoiceDialog(uiText(isBangla, "Hijri date today", "আজকের হিজরি তারিখ"), hijri, settings.hijriAdjustmentDays, close, actions.setHijriAdjustment, dismiss)
         Picker.LANGUAGE -> ChoiceDialog(uiText(isBangla, "Language", "ভাষা"), languages, settings.language, close, actions.setLanguage, dismiss)
         null -> Unit
     }

@@ -2,6 +2,16 @@
 
 All notable changes to Masjid Mode will be documented here.
 
+## 0.5.0-dev
+
+### Added
+- Ramadan page: Sehri and Iftar countdown and timetable, separate Jamaat times that end with the month,
+  Tarawih mode, a Sehri alarm in the phone's clock app, a khatam counter, and moon sighting corrections.
+- Calendar with English, Hijri and Bangla dates and special days.
+
+### Fixed
+- Hijri dates in Bangladesh were one day ahead of the national moon sighting.
+
 ## 0.4.1-dev
 
 ### Added

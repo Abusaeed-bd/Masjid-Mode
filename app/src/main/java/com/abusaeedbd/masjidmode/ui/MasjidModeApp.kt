@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.provider.AlarmClock
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -66,6 +67,12 @@ import com.abusaeedbd.masjidmode.data.local.entity.PrayerScheduleEntity
 import com.abusaeedbd.masjidmode.data.local.entity.sessionSourceId
 import com.abusaeedbd.masjidmode.data.preferences.UserSettings
 import com.abusaeedbd.masjidmode.data.repository.PrayerScheduleRepository
+import com.abusaeedbd.masjidmode.domain.calendar.RamadanMonth
+import com.abusaeedbd.masjidmode.domain.prayer.AsrMethod
+import com.abusaeedbd.masjidmode.domain.prayer.HighLatitudeRuleOption
+import com.abusaeedbd.masjidmode.domain.prayer.PrayerCalculationMethod
+import com.abusaeedbd.masjidmode.domain.prayer.PrayerTimeCalculator
+import com.abusaeedbd.masjidmode.domain.ramadan.FastDay
 import com.abusaeedbd.masjidmode.feature.history.HistoryScreen
 import com.abusaeedbd.masjidmode.feature.home.HomeScreen
 import com.abusaeedbd.masjidmode.feature.mosque.MosqueActions
@@ -75,6 +82,9 @@ import com.abusaeedbd.masjidmode.feature.prayer.PrayerScreen
 import com.abusaeedbd.masjidmode.feature.quiet.QuietScreen
 import com.abusaeedbd.masjidmode.feature.settings.SettingsActions
 import com.abusaeedbd.masjidmode.feature.settings.SettingsScreen
+import com.abusaeedbd.masjidmode.feature.calendar.CalendarScreen
+import com.abusaeedbd.masjidmode.feature.ramadan.RamadanActions
+import com.abusaeedbd.masjidmode.feature.ramadan.RamadanScreen
 import com.abusaeedbd.masjidmode.feature.setup.SetupScreen
 import com.abusaeedbd.masjidmode.feature.setup.SetupStep
 import com.abusaeedbd.masjidmode.feature.welcome.WelcomeScreen
@@ -177,8 +187,8 @@ private fun MainContent(
     val session = activeSessions.maxByOrNull { it.expiresAtEpochMillis }
 
     LaunchedEffect(mosques, resumeCount) { runCatching { container.mosqueGeofences.registerSaved(mosques) } }
-    // Dark mode and language are left out: they do not change any alarm.
-    LaunchedEffect(settings.copy(language = "", isDarkTheme = false), today, resumeCount) {
+    // Dark mode, language and the khatam count are left out: they do not change any alarm.
+    LaunchedEffect(settings.copy(language = "", isDarkTheme = false, khatamYear = null, khatamJuz = 0), today, resumeCount) {
         runCatching { container.prayerAutomationPlanner.rebuildNextDays() }
     }
 
@@ -337,7 +347,14 @@ private fun MainContent(
     DisposableEffect(context) { onDispose { (context as? MainActivity)?.setNfcTagListener(null) } }
 
     val prayers = prayerRows.map { it.toUiModel() }
-    val todaysPrayers = prayers.filter { PrayerScheduleRepository.appliesOn(it.key, today) }
+    val plan = settings.ramadanPlan(today)
+    val todaysPrayers = prayerRows
+        .filter { PrayerScheduleRepository.appliesOn(it.prayerName, today) }
+        .map { plan.adjust(it, today).toUiModel() }
+    val fasts = remember(
+        plan.month, settings.latitude, settings.longitude, settings.timezoneId,
+        settings.calculationMethod, settings.asrMethod, settings.highLatitudeRule
+    ) { container.prayerTimeCalculator.fastsOf(plan.month, settings) }
     val nextKey = nextPrayer(todaysPrayers, now.toLocalTime())?.key
 
     val quietToday = recentSessions
@@ -374,6 +391,27 @@ private fun MainContent(
             }.onFailure { say(text("Could not save.", "সংরক্ষণ করা যায়নি।")) }
         }
     }
+
+    val khatamJuz = if (settings.khatamYear == plan.month.hijriYear) settings.khatamJuz else 0
+    val ramadanActions = RamadanActions(
+        setTarawih = { enabled, minutes -> scope.launch { container.settings.updateTarawih(enabled, minutes) } },
+        setJamaat = { prayer, time -> scope.launch { container.settings.updateRamadanJamaat(prayer, time) } },
+        setKhatam = { scope.launch { container.settings.updateKhatam(plan.month.hijriYear, it) } },
+        // Seeing the moon a day later moves the Hijri calendar back a day.
+        moveFirstFast = { days -> scope.launch { container.settings.updateHijriAdjustment(settings.hijriAdjustmentDays - days) } },
+        setLength = { scope.launch { container.settings.updateRamadanLength(plan.month.hijriYear, it) } },
+        setAlarm = { time ->
+            runCatching {
+                context.startActivity(
+                    Intent(AlarmClock.ACTION_SET_ALARM)
+                        .putExtra(AlarmClock.EXTRA_HOUR, time.hour)
+                        .putExtra(AlarmClock.EXTRA_MINUTES, time.minute)
+                        .putExtra(AlarmClock.EXTRA_MESSAGE, text("Sehri", "সেহরি"))
+                )
+            }.onFailure { say(text("No clock app could be opened.", "ফোনের ঘড়ি অ্যাপ খোলা যায়নি।")) }
+        },
+        onBack = { goTo(AppPage.HOME) }
+    )
 
     val setupSteps = listOf(
         SetupStep(
@@ -439,17 +477,21 @@ private fun MainContent(
         val bottom = padding.calculateBottomPadding()
         when (page) {
             AppPage.HOME -> HomeScreen(
-                bottom, isBangla, now, todaysPrayers, quietToday, settings.hijriAdjustmentDays,
+                bottom, isBangla, now, todaysPrayers, quietToday, settings.moon, ramadanSummary(now, plan.month, fasts, isBangla),
                 automationOn = settings.prayerAutomationEnabled,
                 setupStepsLeft = stepsLeft,
                 session = session,
                 onOpenSetup = { goTo(AppPage.SETUP) },
                 onOpenPrayer = { goTo(AppPage.PRAYER) },
                 onOpenQuiet = { goTo(AppPage.QUIET) },
+                onOpenRamadan = { goTo(AppPage.RAMADAN) },
+                onOpenCalendar = { goTo(AppPage.CALENDAR) },
                 onQuietFor = ::quietFor
             )
             AppPage.PRAYER -> PrayerScreen(
                 bottom, isBangla, prayers, nextKey, settings.latitude != null,
+                ramadanTimesInUse = today in plan.month && plan.jamaat.isNotEmpty(),
+                onOpenRamadan = { goTo(AppPage.RAMADAN) },
                 onEdit = {
                     editingKey = it
                     goTo(AppPage.EDITOR)
@@ -462,6 +504,13 @@ private fun MainContent(
                     goTo(AppPage.PRAYER)
                 }
             }
+            AppPage.RAMADAN -> RamadanScreen(
+                bottom, isBangla, now, plan, fasts, prayers, khatamJuz,
+                canMoveEarlier = settings.hijriAdjustmentDays < 2,
+                canMoveLater = settings.hijriAdjustmentDays > -2,
+                actions = ramadanActions
+            )
+            AppPage.CALENDAR -> CalendarScreen(bottom, isBangla, today, settings.moon) { goTo(AppPage.HOME) }
             AppPage.MOSQUES -> MosquesScreen(
                 bottom, isBangla, mosques, waitingForNfc,
                 nfcAvailable = context.packageManager.hasSystemFeature(PackageManager.FEATURE_NFC),
@@ -532,7 +581,7 @@ private fun BottomNavigation(page: AppPage, isBangla: Boolean, goTo: (AppPage) -
                 Triple(AppPage.SETTINGS, R.drawable.ic_settings, uiText(isBangla, "Settings", "সেটিংস"))
             ).forEach { (target, icon, label) ->
                 val on = page == target || (page == AppPage.EDITOR && target == AppPage.PRAYER) ||
-                    (page == AppPage.SETUP && target == AppPage.HOME)
+                    (target == AppPage.HOME && page in setOf(AppPage.SETUP, AppPage.RAMADAN, AppPage.CALENDAR))
                 Column(
                     Modifier
                         .weight(1f)
@@ -555,6 +604,43 @@ private fun BottomNavigation(page: AppPage, isBangla: Boolean, goTo: (AppPage) -
                 }
             }
         }
+    }
+}
+
+private fun PrayerTimeCalculator.fastsOf(month: RamadanMonth, settings: UserSettings): List<FastDay> {
+    val latitude = settings.latitude ?: return emptyList()
+    val longitude = settings.longitude ?: return emptyList()
+    return runCatching {
+        (0 until month.length).map { index ->
+            FastDay.from(
+                index + 1,
+                calculate(
+                    latitude, longitude, month.first.plusDays(index.toLong()), settings.timezoneId,
+                    PrayerCalculationMethod.valueOf(settings.calculationMethod),
+                    AsrMethod.valueOf(settings.asrMethod),
+                    HighLatitudeRuleOption.valueOf(settings.highLatitudeRule)
+                )
+            )
+        }
+    }.getOrDefault(emptyList())
+}
+
+/** The line on Home: days to go, or the next Sehri or Iftar. */
+internal fun ramadanSummary(now: LocalDateTime, month: RamadanMonth, fasts: List<FastDay>, isBangla: Boolean): String {
+    val today = now.toLocalDate()
+    if (today == month.eid) return uiText(isBangla, "Eid Mubarak", "ঈদ মোবারক")
+    val number = month.fastNumber(today)
+    if (number == null) {
+        val days = (month.first.toEpochDay() - today.toEpochDay()).toInt()
+        return uiText(isBangla, "In $days days", "আর ${days.localDigits(true)} দিন")
+    }
+    val day = fasts.getOrNull(number - 1) ?: return uiText(isBangla, "Fast $number", "রোজা ${number.localDigits(true)}")
+    val tomorrow = fasts.getOrNull(number)
+    return when {
+        now.toLocalTime() < day.sehriEnds -> uiText(isBangla, "Sehri ends ${shortClock(day.sehriEnds, false)}", "সেহরি শেষ ${shortClock(day.sehriEnds, true)}")
+        now.toLocalTime() < day.iftar -> uiText(isBangla, "Iftar ${shortClock(day.iftar, false)}", "ইফতার ${shortClock(day.iftar, true)}")
+        tomorrow != null -> uiText(isBangla, "Sehri ends ${shortClock(tomorrow.sehriEnds, false)}", "সেহরি শেষ ${shortClock(tomorrow.sehriEnds, true)}")
+        else -> uiText(isBangla, "Fast $number", "রোজা ${number.localDigits(true)}")
     }
 }
 

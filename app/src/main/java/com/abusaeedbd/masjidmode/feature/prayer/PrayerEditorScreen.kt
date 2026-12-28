@@ -161,11 +161,3 @@ private fun offsetText(minutes: Int, isBangla: Boolean): String = when {
     minutes < 0 -> uiText(isBangla, "${-minutes} min after", "${(-minutes).localDigits(true)} মিনিট পরে")
     else -> uiText(isBangla, "Exactly on time", "ঠিক সময়েই")
 }
-
-@Composable
-private fun StepButton(icon: Int, description: String, onClick: () -> Unit) {
-    val c = LocalAppColors.current
-    Surface(onClick = onClick, shape = CircleShape, color = c.card, border = BorderStroke(1.dp, c.border)) {
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { AppIcon(icon, c.title, 22.dp, description) }
-    }
-}

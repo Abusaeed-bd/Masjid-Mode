@@ -18,7 +18,7 @@ object MosquePrayerWindow {
             val jamaat = row.jamaatTime?.let(LocalTime::parse)
             val waqt = row.waqtTime?.let(LocalTime::parse)
             when {
-                jamaat != null -> date.atTime(jamaat).let { it.minusMinutes(45) to it.plusMinutes(45) }
+                jamaat != null -> date.atTime(jamaat).let { it.minusMinutes(45) to it.plusMinutes(maxOf(45, row.silentDurationMinutes).toLong()) }
                 waqt != null -> date.atTime(waqt).let { it.minusMinutes(15) to it.plusMinutes(90) }
                 else -> null
             }

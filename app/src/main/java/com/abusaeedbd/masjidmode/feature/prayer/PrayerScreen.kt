@@ -23,6 +23,9 @@ fun PrayerScreen(
     prayers: List<PrayerScheduleUi>,
     nextKey: String?,
     hasLocation: Boolean,
+    /** True while Ramadan replaces some of these times. */
+    ramadanTimesInUse: Boolean,
+    onOpenRamadan: () -> Unit,
     onEdit: (String) -> Unit,
     onEnabledChange: (PrayerScheduleUi, Boolean) -> Unit
 ) {
@@ -54,6 +57,12 @@ fun PrayerScreen(
                     .padding(start = 18.dp, end = 18.dp, top = 20.dp, bottom = bottom + 24.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
+                if (ramadanTimesInUse) {
+                    AppCard(color = c.goldSoft, border = BorderStroke(1.dp, c.gold), onClick = onOpenRamadan) {
+                        Text(uiText(isBangla, "Ramadan times are in use", "এখন রমজানের সময় চলছে"), fontWeight = FontWeight.SemiBold)
+                        Hint(uiText(isBangla, "These normal times return after Ramadan. Tap to see.", "নিচের সময়গুলো রমজান শেষে ফিরবে। দেখতে চাপুন।"), color = c.goldText)
+                    }
+                }
                 prayers.forEach { prayer ->
                     PrayerRow(prayer, isBangla, prayer.key == nextKey, { onEdit(prayer.key) }) { onEnabledChange(prayer, it) }
                 }

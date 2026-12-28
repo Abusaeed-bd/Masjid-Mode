@@ -44,7 +44,7 @@ class MosqueGeofenceReceiver : BroadcastReceiver() {
         val settings = container.settings.settings.first()
         val now = LocalDateTime.now(ZoneId.of(settings.timezoneId))
         val today = now.toLocalDate()
-        val minutes = MosquePrayerWindow.quietMinutes(today, now, container.prayerSchedules.effectiveSchedules(today))
+        val minutes = MosquePrayerWindow.quietMinutes(today, now, container.prayerSchedules.effectiveSchedules(today, settings.ramadanPlan(today)))
         if (minutes == null) {
             record(container, "MOSQUE_ENTRY", "SKIPPED_NOT_PRAYER_TIME", mosque.name)
             return

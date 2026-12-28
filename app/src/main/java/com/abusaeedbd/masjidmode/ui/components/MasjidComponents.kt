@@ -215,6 +215,17 @@ fun SecondaryButton(
     PrimaryButton(text, onClick, modifier, icon, c.card, c.title, BorderStroke(1.dp, c.border), enabled)
 }
 
+/** A round plus or minus button. */
+@Composable
+fun StepButton(@DrawableRes icon: Int, description: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val c = LocalAppColors.current
+    Surface(onClick = onClick, enabled = enabled, shape = RoundedCornerShape(50), color = c.background, border = BorderStroke(1.dp, c.border)) {
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            AppIcon(icon, if (enabled) c.title else c.muted.copy(alpha = 0.5f), 22.dp, description)
+        }
+    }
+}
+
 /** A row of pills where exactly one is chosen. */
 @Composable
 fun <T> PillChoice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {

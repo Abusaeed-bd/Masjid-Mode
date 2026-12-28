@@ -4,6 +4,7 @@ import com.abusaeedbd.masjidmode.data.local.dao.PrayerScheduleDao
 import com.abusaeedbd.masjidmode.data.local.entity.PrayerScheduleEntity
 import com.abusaeedbd.masjidmode.domain.prayer.DailyPrayerTimes
 import com.abusaeedbd.masjidmode.domain.prayer.PrayerName
+import com.abusaeedbd.masjidmode.domain.ramadan.RamadanPlan
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -22,10 +23,11 @@ class PrayerScheduleRepository(private val dao: PrayerScheduleDao) {
             merge(templates, dated)
         }
 
-    /** The five prayers that apply on [date]: on Friday, Jumu'ah replaces Dhuhr. */
-    suspend fun effectiveSchedules(date: LocalDate): List<PrayerScheduleEntity> =
+    /** The five prayers that apply on [date]: on Friday, Jumu'ah replaces Dhuhr. [plan] adds the Ramadan changes. */
+    suspend fun effectiveSchedules(date: LocalDate, plan: RamadanPlan? = null): List<PrayerScheduleEntity> =
         merge(dao.getDailyTemplates(), dao.getOverrides(date.toString()))
             .filter { appliesOn(it.prayerName, date) }
+            .map { plan?.adjust(it, date) ?: it }
 
     suspend fun ensureDefaultSchedules(defaultSoundProfile: String = "SILENT") {
         require(defaultSoundProfile in setOf("SILENT", "VIBRATE"))

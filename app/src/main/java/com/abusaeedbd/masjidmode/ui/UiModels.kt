@@ -4,7 +4,7 @@ import com.abusaeedbd.masjidmode.data.local.entity.AutomationSessionEntity
 import java.time.LocalTime
 
 enum class AppPage {
-    HOME, PRAYER, MOSQUES, HISTORY, SETTINGS, EDITOR, QUIET, SETUP
+    HOME, PRAYER, MOSQUES, HISTORY, SETTINGS, EDITOR, QUIET, SETUP, RAMADAN, CALENDAR
 }
 
 data class PrayerScheduleUi(
