@@ -14,7 +14,7 @@ import java.time.ZoneId
 private val Context.masjidSettings by preferencesDataStore(name = "masjid_mode_settings")
 
 data class UserSettings(
-    val language: String = "en",
+    val language: String = "bn",
     val isDarkTheme: Boolean = false,
     val latitude: Double? = null,
     val longitude: Double? = null,
@@ -46,7 +46,7 @@ class SettingsDataStore(private val context: Context) {
 
     val settings: Flow<UserSettings> = context.masjidSettings.data.map { values ->
         UserSettings(
-            language = values[Keys.language] ?: "en",
+            language = values[Keys.language] ?: "bn",
             isDarkTheme = values[Keys.darkTheme] ?: false,
             latitude = values[Keys.latitude],
             longitude = values[Keys.longitude],

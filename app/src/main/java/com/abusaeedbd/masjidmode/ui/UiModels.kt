@@ -1,19 +1,26 @@
 package com.abusaeedbd.masjidmode.ui
 
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
 enum class AppPage {
-    HOME, PRAYER, MOSQUES, ACTIVITY, SETTINGS, ACTIVE_SESSION, HEALTH
+    HOME, PRAYER, MOSQUES, ACTIVITY, SETTINGS, ACTIVE_SESSION, SETUP
 }
 
 data class PrayerScheduleUi(
-    val id: Long = 0,
-    val name: String,
+    /** Stored prayer key, such as FAJR or JUMUAH. */
+    val key: String,
     val waqtStart: String = "",
     val jamaatTime: String = "",
     val triggerBasis: String = "WAQT",
     val offsetMinutes: Int = 0,
     val durationMinutes: Int = 30,
-    val soundProfile: String = "SILENT"
-)
+    val soundProfile: String = "SILENT",
+    val isEnabled: Boolean = true
+) {
+    val needsJamaatTime: Boolean get() = isEnabled && triggerBasis == "JAMAAT" && jamaatTime.isBlank()
+}
 
 data class MosqueUi(
     val id: Long,
@@ -30,10 +37,20 @@ data class MosqueUi(
 fun uiText(isBangla: Boolean, english: String, bangla: String): String =
     if (isBangla) bangla else english
 
-val initialPrayerSchedules = listOf(
-    PrayerScheduleUi(name = "Fajr", durationMinutes = 30),
-    PrayerScheduleUi(name = "Dhuhr", durationMinutes = 45),
-    PrayerScheduleUi(name = "Asr", durationMinutes = 30),
-    PrayerScheduleUi(name = "Maghrib", durationMinutes = 25),
-    PrayerScheduleUi(name = "Isha", durationMinutes = 45)
-)
+fun prayerLabel(key: String, isBangla: Boolean): String = when (key) {
+    "FAJR" -> uiText(isBangla, "Fajr", "ফজর")
+    "DHUHR" -> uiText(isBangla, "Dhuhr", "যোহর")
+    "JUMUAH" -> uiText(isBangla, "Jumu'ah", "জুমা")
+    "ASR" -> uiText(isBangla, "Asr", "আসর")
+    "MAGHRIB" -> uiText(isBangla, "Maghrib", "মাগরিব")
+    "ISHA" -> uiText(isBangla, "Isha", "এশা")
+    else -> key
+}
+
+private val clockFormat = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
+
+/** Stored HH:mm to the 12-hour text shown on screen. */
+fun displayTime(stored: String): String = LocalTime.parse(stored).format(clockFormat)
+
+fun parseDisplayTime(shown: String): LocalTime? =
+    if (shown.isBlank()) null else runCatching { LocalTime.parse(shown, clockFormat) }.getOrNull()

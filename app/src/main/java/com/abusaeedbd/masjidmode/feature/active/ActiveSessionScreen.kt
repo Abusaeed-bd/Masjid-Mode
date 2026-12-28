@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.abusaeedbd.masjidmode.data.local.entity.AutomationSessionEntity
 import com.abusaeedbd.masjidmode.ui.components.PageHeader
+import com.abusaeedbd.masjidmode.ui.prayerLabel
 import com.abusaeedbd.masjidmode.ui.uiText
 import java.time.Instant
 import java.time.ZoneId
@@ -83,13 +84,13 @@ fun ActiveSessionScreen(
                         )
                     }
                     Text(
-                        uiText(isBangla, "No active session", "কোনো সক্রিয় সেশন নেই"),
+                        uiText(isBangla, "No active session", "কোনো সক্রিয় সেশন নেই"),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
-                        uiText(isBangla, "Your current sound mode is not being controlled by an active Masjid Mode session.", "Masjid Mode-এর কোনো সক্রিয় সেশন এখন আপনার সাউন্ড মোড নিয়ন্ত্রণ করছে না।"),
+                        uiText(isBangla, "Your current sound mode is not being controlled by an active Masjid Mode session.", "Masjid Mode-এর কোনো সক্রিয় সেশন এখন আপনার সাউন্ড মোড নিয়ন্ত্রণ করছে না।"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
@@ -113,7 +114,7 @@ fun ActiveSessionScreen(
                                 modifier = Modifier.weight(1f).padding(start = 10.dp),
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                Text(session.sourceLabel, fontWeight = FontWeight.SemiBold)
+                                Text(prayerLabel(session.sourceLabel, isBangla), fontWeight = FontWeight.SemiBold)
                                 Text(
                                     session.sourceType + " · " + session.soundProfile,
                                     style = MaterialTheme.typography.labelSmall,

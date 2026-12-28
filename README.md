@@ -4,7 +4,7 @@
 
 Masjid Mode is an offline-first Android app intended to reduce phone-related distractions during salah. It can calculate prayer times, keep Waqt Start separate from locally entered Jamaat times, apply a selected Silent/Vibrate profile during a timed session, and restore the previous ringer state when the session ends.
 
-> **Development status: Developer Preview.** The active implementation is on `development/core-foundation` and is under CI and device verification. The `main` branch and public preview release are not yet the completed automation release. Do not rely on this build as a safety-critical alarm or as a guarantee that every Android device will apply or restore sound mode at an exact time.
+> **Development status: Developer Preview.** `main` is the working branch. Test on your own phone first: Android versions and manufacturers differ, so do not rely on it as a safety-critical alarm.
 
 [![Android CI](https://github.com/Abusaeed-bd/Masjid-Mode/actions/workflows/android-ci.yml/badge.svg)](https://github.com/Abusaeed-bd/Masjid-Mode/actions/workflows/android-ci.yml)
 [![Latest Preview](https://img.shields.io/github/v/release/Abusaeed-bd/Masjid-Mode?include_prereleases&label=latest%20preview)](https://github.com/Abusaeed-bd/Masjid-Mode/releases)
@@ -53,7 +53,7 @@ The debug APK is created at `app/build/outputs/apk/debug/app-debug.apk`. GitHub 
 
 ## Project structure and docs
 
-The `docs/` folder contains the product blueprint, SRS, technical specification, database schema, UI screen specification, UI/UX guidelines, user flows and build instructions.
+The `docs/` folder contains the product blueprint, SRS, UI/UX guidelines, user flows and build instructions. The source code is the reference for the database and architecture.
 
 ## Roadmap
 

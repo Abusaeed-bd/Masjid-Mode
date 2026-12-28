@@ -19,6 +19,9 @@ interface AutomationSessionDao {
     @Query("SELECT * FROM automation_sessions WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): AutomationSessionEntity?
 
+    @Query("SELECT * FROM automation_sessions WHERE sourceId = :sourceId ORDER BY id DESC LIMIT 1")
+    suspend fun getLatestForSource(sourceId: String): AutomationSessionEntity?
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(session: AutomationSessionEntity): Long
 

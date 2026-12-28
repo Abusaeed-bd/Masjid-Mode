@@ -14,6 +14,7 @@ class SessionRepository(
     val recentEvents: Flow<List<AutomationEventEntity>> = eventDao.observeRecent()
 
     suspend fun activeSessionSnapshot(): List<AutomationSessionEntity> = sessionDao.getActive()
+    suspend fun latestForSource(sourceId: String): AutomationSessionEntity? = sessionDao.getLatestForSource(sourceId)
     suspend fun insertSession(session: AutomationSessionEntity): Long = sessionDao.insert(session)
     suspend fun updateSession(session: AutomationSessionEntity) = sessionDao.update(session)
 

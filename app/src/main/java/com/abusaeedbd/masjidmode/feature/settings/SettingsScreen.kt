@@ -1,6 +1,5 @@
 package com.abusaeedbd.masjidmode.feature.settings
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -61,7 +60,7 @@ fun SettingsScreen(
     onHijriAdjustmentChange: (Int) -> Unit,
     onSoundSettingsChange: (String, Boolean) -> Unit,
     onRequestNotificationPolicyAccess: () -> Unit,
-    onOpenHealth: () -> Unit
+    onOpenSetup: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -72,7 +71,7 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         PageHeader(
-            uiText(isBangla, "Make it yours", "নিজের মতো সাজিয়ে নিন"),
+            uiText(isBangla, "Make it yours", "নিজের মতো সাজিয়ে নিন"),
             uiText(isBangla, "A calm experience, in your language and style.", "আপনার ভাষা ও পছন্দের সাজে একটি শান্ত অভিজ্ঞতা।")
         )
 
@@ -93,7 +92,7 @@ fun SettingsScreen(
             SettingHeader(
                 icon = Icons.Filled.DarkMode,
                 title = uiText(isBangla, "Dark appearance", "ডার্ক মোড"),
-                subtitle = uiText(isBangla, "Use a darker colour palette", "গাঢ় রঙের থিম ব্যবহার করুন")
+                subtitle = uiText(isBangla, "Use a darker colour palette", "গাঢ় রঙের থিম ব্যবহার করুন")
             )
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -106,7 +105,7 @@ fun SettingsScreen(
             }
         }
 
-        SettingGroupTitle(uiText(isBangla, "PRAYER CALCULATION", "নামাজের সময় গণনা"))
+        SettingGroupTitle(uiText(isBangla, "PRAYER CALCULATION", "নামাজের সময় গণনা"))
         SettingsCard {
             SettingHeader(
                 icon = Icons.Filled.LocationOn,
@@ -114,7 +113,7 @@ fun SettingsScreen(
                 subtitle = if (latitude != null && longitude != null) {
                     String.format(java.util.Locale.ENGLISH, "%.5f, %.5f", latitude, longitude)
                 } else {
-                    uiText(isBangla, "Location not set", "লোকেশন নির্ধারণ করা হয়নি")
+                    uiText(isBangla, "Location not set", "লোকেশন নির্ধারণ করা হয়নি")
                 }
             )
             Button(onClick = onSetLocation, modifier = Modifier.fillMaxWidth()) {
@@ -160,12 +159,12 @@ fun SettingsScreen(
                     label = { Text("Standard") }
                 )
             }
-            Text(uiText(isBangla, "High-latitude rule", "উচ্চ অক্ষাংশের নিয়ম"), fontWeight = FontWeight.SemiBold)
+            Text(uiText(isBangla, "High-latitude rule", "উচ্চ অক্ষাংশের নিয়ম"), fontWeight = FontWeight.SemiBold)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf(
-                    "MIDDLE_OF_THE_NIGHT" to uiText(isBangla, "Middle of the night", "মধ্যরাতের নিয়ম"),
+                    "MIDDLE_OF_THE_NIGHT" to uiText(isBangla, "Middle of the night", "মধ্যরাতের নিয়ম"),
                     "SEVENTH_OF_THE_NIGHT" to uiText(isBangla, "One-seventh of the night", "রাতের এক-সপ্তমাংশ"),
-                    "TWILIGHT_ANGLE" to uiText(isBangla, "Twilight angle", "গোধূলি কোণের নিয়ম")
+                    "TWILIGHT_ANGLE" to uiText(isBangla, "Twilight angle", "গোধূলি কোণের নিয়ম")
                 ).forEach { (value, label) ->
                     FilterChip(
                         selected = highLatitudeRule == value,
@@ -180,8 +179,8 @@ fun SettingsScreen(
         SettingsCard {
             SettingHeader(
                 icon = Icons.Filled.Tune,
-                title = uiText(isBangla, "Hijri date adjustment", "হিজরি তারিখ সমন্বয়"),
-                subtitle = uiText(isBangla, "Adjust the displayed Hijri date to match local moon sighting.", "স্থানীয় চাঁদ দেখার সঙ্গে মিলিয়ে হিজরি তারিখ সমন্বয় করুন।")
+                title = uiText(isBangla, "Hijri date adjustment", "হিজরি তারিখ সমন্বয়"),
+                subtitle = uiText(isBangla, "Adjust the displayed Hijri date to match local moon sighting.", "স্থানীয় চাঁদ দেখার সঙ্গে মিলিয়ে হিজরি তারিখ সমন্বয় করুন।")
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(-1, 0, 1).forEach { day ->
@@ -202,7 +201,7 @@ fun SettingsScreen(
                 subtitle = uiText(
                     isBangla,
                     "Applied across prayer schedules and mosque sessions. You can customize individual prayers in the Prayer screen.",
-                    "নামাজের সময়সূচি ও মসজিদ সেশনে এই প্রোফাইল ব্যবহার হবে। Prayer screen থেকে প্রতিটি নামাজ আলাদাভাবে সাজাতে পারবেন।"
+                    "নামাজের সময়সূচি ও মসজিদ সেশনে এই প্রোফাইল ব্যবহার হবে। Prayer screen থেকে প্রতিটি নামাজ আলাদাভাবে সাজাতে পারবেন।"
                 )
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -218,7 +217,7 @@ fun SettingsScreen(
                 )
             }
             Text(
-                uiText(isBangla, "Silent-mode access", "সাইলেন্ট মোড নিয়ন্ত্রণের অনুমতি"),
+                uiText(isBangla, "Silent-mode access", "সাইলেন্ট মোড নিয়ন্ত্রণের অনুমতি"),
                 fontWeight = FontWeight.SemiBold
             )
             Text(
@@ -232,7 +231,7 @@ fun SettingsScreen(
             )
             if (notificationPolicyAccessGranted) {
                 Text(
-                    uiText(isBangla, "Access granted", "অনুমতি দেওয়া আছে"),
+                    uiText(isBangla, "Access granted", "অনুমতি দেওয়া আছে"),
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -244,9 +243,9 @@ fun SettingsScreen(
             androidx.compose.material3.HorizontalDivider()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(uiText(isBangla, "Automatic restore", "স্বয়ংক্রিয়ভাবে আগের সাউন্ড ফেরান"), fontWeight = FontWeight.SemiBold)
+                    Text(uiText(isBangla, "Automatic restore", "স্বয়ংক্রিয়ভাবে আগের সাউন্ড ফেরান"), fontWeight = FontWeight.SemiBold)
                     Text(
-                        uiText(isBangla, "Required for safe automatic sessions.", "নিরাপদ অটোমেশন সেশনের জন্য প্রয়োজন।"),
+                        uiText(isBangla, "Required for safe automatic sessions.", "নিরাপদ অটোমেশন সেশনের জন্য প্রয়োজন।"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -259,12 +258,12 @@ fun SettingsScreen(
             androidx.compose.material3.HorizontalDivider()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(uiText(isBangla, "Prayer-time automation", "নামাজের সময় অটোমেশন"), fontWeight = FontWeight.SemiBold)
+                    Text(uiText(isBangla, "Prayer-time automation", "নামাজের সময় অটোমেশন"), fontWeight = FontWeight.SemiBold)
                     Text(
                         uiText(
                             isBangla,
                             "Start a Silent/Vibrate session at the selected prayer trigger.",
-                            "নির্বাচিত নামাজের সময়ে Silent/Vibrate session চালু হবে।"
+                            "নির্বাচিত নামাজের সময়ে Silent/Vibrate session চালু হবে।"
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -280,7 +279,7 @@ fun SettingsScreen(
                 uiText(
                     isBangla,
                     "Requires a saved location, automatic restore, and Android exact-alarm access. If access is missing, allow it in Android settings and enable this switch again.",
-                    "লোকেশন, স্বয়ংক্রিয় restore এবং Android exact-alarm অনুমতি প্রয়োজন। অনুমতি না থাকলে Android settings থেকে চালু করে আবার এই switch অন করুন।"
+                    "লোকেশন, স্বয়ংক্রিয় restore এবং Android exact-alarm অনুমতি প্রয়োজন। অনুমতি না থাকলে Android settings থেকে চালু করে আবার এই switch অন করুন।"
                 ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -290,11 +289,11 @@ fun SettingsScreen(
         SettingsCard {
             SettingHeader(
                 icon = Icons.Filled.Security,
-                title = uiText(isBangla, "Automation health", "অটোমেশন যাচাই"),
-                subtitle = uiText(isBangla, "Check device access, exact alarms and sound control.", "ডিভাইসের অনুমতি, নির্দিষ্ট অ্যালার্ম ও সাউন্ড নিয়ন্ত্রণ যাচাই করুন।")
+                title = uiText(isBangla, "Setup", "সেটআপ"),
+                subtitle = uiText(isBangla, "Check device access, exact alarms and sound control.", "ডিভাইসের অনুমতি, নির্দিষ্ট অ্যালার্ম ও সাউন্ড নিয়ন্ত্রণ যাচাই করুন।")
             )
-            TextButton(onClick = onOpenHealth) {
-                Text(uiText(isBangla, "Open automation health", "অটোমেশন অবস্থা দেখুন"))
+            TextButton(onClick = onOpenSetup) {
+                Text(uiText(isBangla, "Open setup", "সেটআপ দেখুন"))
             }
         }
 
@@ -302,7 +301,7 @@ fun SettingsScreen(
             uiText(
                 isBangla,
                 "Settings are saved locally. Prayer calculation uses your selected method and location; device automation remains subject to Android permissions and testing.",
-                "সেটিংস ডিভাইসেই সংরক্ষিত হয়। নামাজের সময় নির্ধারণে নির্বাচিত পদ্ধতি ও লোকেশন ব্যবহার হবে; অটোমেশন Android অনুমতি ও পরীক্ষার ওপর নির্ভরশীল।"
+                "সেটিংস ডিভাইসেই সংরক্ষিত হয়। নামাজের সময় নির্ধারণে নির্বাচিত পদ্ধতি ও লোকেশন ব্যবহার হবে; অটোমেশন Android অনুমতি ও পরীক্ষার ওপর নির্ভরশীল।"
             )
         )
     }

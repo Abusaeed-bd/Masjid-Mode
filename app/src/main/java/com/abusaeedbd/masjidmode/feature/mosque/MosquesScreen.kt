@@ -60,7 +60,8 @@ fun MosquesScreen(
     onRemoveMosque: (Long) -> Unit,
     onEnableGps: (Long) -> Unit,
     onRegisterNfc: (Long) -> Unit,
-    onScanQrCode: () -> Unit
+    onScanQrCode: () -> Unit,
+    onReadLocation: ((latitude: Double?, longitude: Double?, message: String) -> Unit) -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
 
@@ -90,7 +91,7 @@ fun MosquesScreen(
                     uiText(
                         isBangla,
                         "GPS works in the background after location access is granted. QR scanning uses Google Play services. NFC tag reading works while this app is open.",
-                        "লোকেশন অনুমতি দিলে GPS ব্যাকগ্রাউন্ডেও কাজ করবে। QR স্ক্যান Google Play services ব্যবহার করে। NFC ট্যাগ পড়া যাবে অ্যাপ খোলা থাকা অবস্থায়।"
+                        "লোকেশন অনুমতি দিলে GPS ব্যাকগ্রাউন্ডেও কাজ করবে। QR স্ক্যান Google Play services ব্যবহার করে। NFC ট্যাগ পড়া যাবে অ্যাপ খোলা থাকা অবস্থায়।"
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -134,7 +135,7 @@ fun MosquesScreen(
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     androidx.compose.material3.Icon(Icons.Filled.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Text(uiText(isBangla, "No mosque added yet", "এখনো কোনো মসজিদ যোগ করা হয়নি"), fontWeight = FontWeight.SemiBold)
+                    Text(uiText(isBangla, "No mosque added yet", "এখনো কোনো মসজিদ যোগ করা হয়নি"), fontWeight = FontWeight.SemiBold)
                     Text(
                         uiText(isBangla, "Add your local mosque and choose how it should be recognised.", "আপনার এলাকার মসজিদ যোগ করে শনাক্তকরণের পদ্ধতি বেছে নিন।"),
                         style = MaterialTheme.typography.bodySmall,
@@ -168,7 +169,7 @@ fun MosquesScreen(
                                 if (mosque.latitude != null && mosque.longitude != null) {
                                     String.format(java.util.Locale.ENGLISH, "%.5f, %.5f · %dm", mosque.latitude, mosque.longitude, mosque.geofenceRadiusMeters.toInt())
                                 } else {
-                                    uiText(isBangla, "GPS coordinates are missing.", "GPS স্থানাঙ্ক দেওয়া হয়নি।")
+                                    uiText(isBangla, "GPS coordinates are missing.", "GPS স্থানাঙ্ক দেওয়া হয়নি।")
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -206,7 +207,7 @@ fun MosquesScreen(
                                 androidx.compose.material3.Icon(Icons.Filled.Nfc, contentDescription = null)
                                 Text(
                                     if (pendingNfcRegistrationId == mosque.id) {
-                                        uiText(isBangla, "Waiting for NFC tag…", "NFC ট্যাগের অপেক্ষায়…")
+                                        uiText(isBangla, "Waiting for NFC tag…", "NFC ট্যাগের অপেক্ষায়…")
                                     } else {
                                         uiText(isBangla, "Register NFC tag", "NFC ট্যাগ নিবন্ধন করুন")
                                     },
@@ -229,6 +230,7 @@ fun MosquesScreen(
     if (showAddDialog) {
         AddMosqueDialog(
             isBangla = isBangla,
+            onReadLocation = onReadLocation,
             onDismiss = { showAddDialog = false },
             onSave = {
                 onAddMosque(it)
@@ -241,6 +243,7 @@ fun MosquesScreen(
 @Composable
 private fun AddMosqueDialog(
     isBangla: Boolean,
+    onReadLocation: ((latitude: Double?, longitude: Double?, message: String) -> Unit) -> Unit,
     onDismiss: () -> Unit,
     onSave: (MosqueUi) -> Unit
 ) {
@@ -269,11 +272,24 @@ private fun AddMosqueDialog(
                     }
                 }
                 if (method == "GPS") {
+                    Button(
+                        onClick = {
+                            error = uiText(isBangla, "Finding your location…", "লোকেশন খোঁজা হচ্ছে…")
+                            onReadLocation { lat, lon, message ->
+                                if (lat != null && lon != null) {
+                                    latitude = String.format(java.util.Locale.ENGLISH, "%.6f", lat)
+                                    longitude = String.format(java.util.Locale.ENGLISH, "%.6f", lon)
+                                }
+                                error = message
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(uiText(isBangla, "I am at the mosque now", "আমি এখন এই মসজিদে আছি")) }
                     OutlinedTextField(latitude, { latitude = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Latitude") }, singleLine = true)
                     OutlinedTextField(longitude, { longitude = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Longitude") }, singleLine = true)
                     OutlinedTextField(radius, { radius = it }, modifier = Modifier.fillMaxWidth(), label = { Text(uiText(isBangla, "Radius in metres (50–1000)", "ব্যাসার্ধ মিটার (৫০–১০০০)")) }, singleLine = true)
                     Text(
-                        uiText(isBangla, "Enter the mosque's map coordinates. GPS geofence requires precise location and Allow all the time access.", "মসজিদের map coordinates দিন। GPS geofence-এর জন্য precise location এবং Allow all the time অনুমতি প্রয়োজন।"),
+                        uiText(isBangla, "Use the button inside the mosque, or enter its map coordinates. Location access must be Allow all the time.", "মসজিদে থাকলে বাটনটি চাপুন, নয়তো ম্যাপের স্থানাঙ্ক লিখুন। লোকেশন অনুমতি Allow all the time হতে হবে।"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -285,7 +301,7 @@ private fun AddMosqueDialog(
                     )
                 } else {
                     Text(
-                        uiText(isBangla, "A unique QR code will be generated for this mosque. Print or share it at the mosque entrance.", "এই মসজিদের জন্য আলাদা QR কোড তৈরি হবে। মসজিদের প্রবেশপথে এটি প্রিন্ট বা শেয়ার করতে পারবেন।"),
+                        uiText(isBangla, "A unique QR code will be generated for this mosque. Print or share it at the mosque entrance.", "এই মসজিদের জন্য আলাদা QR কোড তৈরি হবে। মসজিদের প্রবেশপথে এটি প্রিন্ট বা শেয়ার করতে পারবেন।"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

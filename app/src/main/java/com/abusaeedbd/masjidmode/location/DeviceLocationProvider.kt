@@ -9,6 +9,9 @@ import android.os.Build
 import android.os.Looper
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
 import java.util.concurrent.Executor
 import kotlin.coroutines.resume
 
@@ -16,8 +19,23 @@ class DeviceLocationProvider(context: Context) {
     private val appContext = context.applicationContext
     private val locationManager = appContext.getSystemService(LocationManager::class.java)
 
+    suspend fun currentLocation(): Location =
+        runCatching { fusedLocation() }.getOrNull() ?: platformLocation()
+
+    /** Combines GPS, Wi-Fi and mobile networks, so it also works indoors. */
     @SuppressLint("MissingPermission")
-    suspend fun currentLocation(): Location = withTimeout(25_000L) {
+    private suspend fun fusedLocation(): Location? = withTimeoutOrNull(15_000L) {
+        suspendCancellableCoroutine { continuation ->
+            LocationServices.getFusedLocationProviderClient(appContext)
+                .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
+                .addOnCompleteListener { task ->
+                    if (continuation.isActive) continuation.resume(if (task.isSuccessful) task.result else null)
+                }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private suspend fun platformLocation(): Location = withTimeout(25_000L) {
         val provider = preferredProvider()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             suspendCancellableCoroutine { continuation ->

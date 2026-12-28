@@ -1,0 +1,39 @@
+package com.abusaeedbd.masjidmode.automation
+
+import com.abusaeedbd.masjidmode.data.local.entity.PrayerScheduleEntity
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class MosquePrayerWindowTest {
+    private val date = LocalDate.of(2026, 12, 28)
+    private val rows = listOf(
+        PrayerScheduleEntity(prayerName = "DHUHR", waqtTime = "12:01", jamaatTime = "13:30"),
+        PrayerScheduleEntity(prayerName = "MAGHRIB", waqtTime = "17:20")
+    )
+
+    private fun at(hour: Int, minute: Int) = MosquePrayerWindow.quietMinutes(date, date.atTime(hour, minute), rows)
+
+    @Test
+    fun quietNearJamaat() {
+        assertEquals(55, at(13, 20))
+    }
+
+    @Test
+    fun notQuietBetweenPrayers() {
+        assertNull(at(10, 0))
+        assertNull(at(12, 10))
+        assertNull(at(15, 0))
+    }
+
+    @Test
+    fun usesWaqtWhenThereIsNoJamaatTime() {
+        assertEquals(80, at(17, 30))
+    }
+
+    @Test
+    fun fixedSessionWhenNoTimesAreKnown() {
+        assertEquals(60, MosquePrayerWindow.quietMinutes(date, date.atTime(10, 0), emptyList()))
+    }
+}

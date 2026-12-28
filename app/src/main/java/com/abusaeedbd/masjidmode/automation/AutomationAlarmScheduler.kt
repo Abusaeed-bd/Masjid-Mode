@@ -6,49 +6,51 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 
-class AutomationAlarmScheduler(context: Context) {
+class AutomationAlarmScheduler(context: Context) : RestoreAlarms {
     private val appContext = context.applicationContext
     private val alarmManager = appContext.getSystemService(AlarmManager::class.java)
 
-    fun canScheduleExactAlarms(): Boolean =
+    override fun canScheduleExactAlarms(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
 
-    fun scheduleRestore(sessionId: Long, expiresAtEpochMillis: Long): Boolean {
-        if (!canScheduleExactAlarms()) return false
-        return try {
+    /**
+     * Sets an exact alarm plus an inexact backup. Android cancels exact alarms when the user revokes
+     * that permission; the backup survives, so the phone is not left silent.
+     */
+    override fun scheduleRestore(sessionId: Long, expiresAtEpochMillis: Long) {
+        alarmManager.setAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP,
+            expiresAtEpochMillis + BACKUP_DELAY_MILLIS,
+            pendingIntent(sessionId, backup = true)
+        )
+        if (!canScheduleExactAlarms()) return
+        try {
             alarmManager.setExactAndAllowWhileIdle(
                 AlarmManager.RTC_WAKEUP,
                 expiresAtEpochMillis,
-                pendingIntent(sessionId)
+                pendingIntent(sessionId, backup = false)
             )
-            true
         } catch (_: SecurityException) {
-            false
+            // Permission was revoked in between; the backup alarm still restores the sound.
         }
     }
 
-    fun cancelRestore(sessionId: Long) {
-        alarmManager.cancel(pendingIntent(sessionId))
+    override fun cancelRestore(sessionId: Long) {
+        alarmManager.cancel(pendingIntent(sessionId, backup = false))
+        alarmManager.cancel(pendingIntent(sessionId, backup = true))
     }
 
-    fun exactAlarmSettingsIntent(): Intent =
-        Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-            data = Uri.parse("package:${appContext.packageName}")
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        }
-
-    private fun pendingIntent(sessionId: Long): PendingIntent {
+    private fun pendingIntent(sessionId: Long, backup: Boolean): PendingIntent {
         val intent = Intent(appContext, RestoreSessionReceiver::class.java)
             .setAction(ACTION_RESTORE_SESSION)
-            .putExtra(EXTRA_SESSION_ID, sessionId)
+            .setData(Uri.parse("masjidmode://restore/$sessionId/$backup"))
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        return PendingIntent.getBroadcast(appContext, sessionId.hashCode(), intent, flags)
+        return PendingIntent.getBroadcast(appContext, 0, intent, flags)
     }
 
     companion object {
         const val ACTION_RESTORE_SESSION = "com.abusaeedbd.masjidmode.action.RESTORE_SESSION"
-        const val EXTRA_SESSION_ID = "extra_session_id"
+        private const val BACKUP_DELAY_MILLIS = 60_000L
     }
 }

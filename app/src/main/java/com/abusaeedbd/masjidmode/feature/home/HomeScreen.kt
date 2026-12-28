@@ -46,6 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.abusaeedbd.masjidmode.ui.PrayerScheduleUi
+import com.abusaeedbd.masjidmode.ui.parseDisplayTime
+import com.abusaeedbd.masjidmode.ui.prayerLabel
 import com.abusaeedbd.masjidmode.ui.uiText
 import java.time.Duration
 import java.time.LocalDate
@@ -65,8 +67,10 @@ fun HomeScreen(
     hijriAdjustmentDays: Int,
     onOpenPrayer: () -> Unit,
     onOpenMosques: () -> Unit,
+    setupStepsLeft: Int,
     onOpenSession: () -> Unit,
-    onOpenHealth: () -> Unit
+    onOpenHistory: () -> Unit,
+    onOpenSetup: () -> Unit
 ) {
     val today by produceState(initialValue = LocalDate.now()) {
         while (true) {
@@ -86,11 +90,10 @@ fun HomeScreen(
     val hijriDate = DateTimeFormatter.ofPattern("d MMM yyyy 'AH'", Locale.ENGLISH)
         .format(HijrahDate.from(today.plusDays(hijriAdjustmentDays.toLong())))
 
-    val nextPrayer = prayerSchedules.mapNotNull { prayer ->
-        val time = parsePrayerTime(prayer.waqtStart) ?: return@mapNotNull null
-        if (!time.isAfter(clock.toLocalTime())) return@mapNotNull null
-        prayer to time
-    }.minByOrNull { it.second }
+    // After Isha the next prayer is tomorrow's first one.
+    val timedPrayers = prayerSchedules.mapNotNull { prayer -> parseDisplayTime(prayer.waqtStart)?.let { prayer to it } }
+        .sortedBy { it.second }
+    val nextPrayer = timedPrayers.firstOrNull { it.second.isAfter(clock.toLocalTime()) } ?: timedPrayers.firstOrNull()
 
     Column(
         modifier = Modifier
@@ -164,6 +167,28 @@ fun HomeScreen(
             }
         }
 
+        if (setupStepsLeft > 0) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onOpenSetup,
+                color = Color(0xFFFFF3D6),
+                contentColor = Color(0xFF5C4310),
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, Color(0xFFE8CF94))
+            ) {
+                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(uiText(isBangla, "The app is not ready yet", "অ্যাপ এখনো চালু হয়নি"), fontWeight = FontWeight.Bold)
+                        Text(
+                            uiText(isBangla, "$setupStepsLeft setup steps left. Tap to finish.", "সেটআপের $setupStepsLeft টি ধাপ বাকি। শেষ করতে চাপুন।"),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    Icon(Icons.Filled.ArrowForward, contentDescription = null)
+                }
+            }
+        }
+
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             DateGlassCard(
                 modifier = Modifier.weight(1f),
@@ -194,7 +219,7 @@ fun HomeScreen(
             QuickActionCard(Modifier.weight(1f), uiText(isBangla, "Prayer", "নামাজ"), Icons.Filled.CalendarMonth, onOpenPrayer)
             QuickActionCard(Modifier.weight(1f), uiText(isBangla, "Mosque", "মসজিদ"), Icons.Filled.LocationOn, onOpenMosques)
             QuickActionCard(Modifier.weight(1f), uiText(isBangla, "Silent", "সাইলেন্ট"), Icons.Filled.VolumeOff, onOpenSession)
-            QuickActionCard(Modifier.weight(1f), uiText(isBangla, "History", "ইতিহাস"), Icons.Filled.History, onOpenHealth)
+            QuickActionCard(Modifier.weight(1f), uiText(isBangla, "History", "ইতিহাস"), Icons.Filled.History, onOpenHistory)
         }
 
         Surface(
@@ -214,7 +239,7 @@ fun HomeScreen(
                     if (prayerSchedules.any { it.waqtStart.isNotBlank() }) uiText(isBangla, "Times ready", "সময় পাওয়া গেছে") else uiText(isBangla, "Setup needed", "সেটআপ প্রয়োজন")
                 )
                 StatusLine(uiText(isBangla, "Registered mosques", "সংরক্ষিত মসজিদ"), mosqueCount.toString())
-                TextButton(onClick = onOpenHealth) { Text(uiText(isBangla, "Automation health", "অটোমেশন যাচাই")) }
+                TextButton(onClick = onOpenSetup) { Text(uiText(isBangla, "Setup and checks", "সেটআপ ও যাচাই")) }
             }
         }
 
@@ -356,9 +381,10 @@ private fun NextPrayerCard(
                     fontWeight = FontWeight.Bold
                 )
                 if (prayer != null && time != null) {
-                    Text(localPrayerName(prayer.name, isBangla), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Color(0xFF124B35))
+                    Text(prayerLabel(prayer.key, isBangla), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Color(0xFF124B35))
                     Text(time.format(DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)), style = MaterialTheme.typography.headlineSmall, color = Color(0xFF0A875B), fontWeight = FontWeight.Bold)
-                    val remaining = Duration.between(now, now.with(time))
+                    val target = now.with(time)
+                    val remaining = Duration.between(now, if (target.isAfter(now)) target else target.plusDays(1))
                     val hours = remaining.toHours()
                     val minutes = remaining.toMinutes() % 60
                     Surface(shape = CircleShape, color = Color(0xFFF8FFFB)) {
@@ -487,29 +513,5 @@ private fun MosqueHeroArt(modifier: Modifier = Modifier) {
             drawRoundRect(Color(0xFF0F6847), androidx.compose.ui.geometry.Offset(w * x - w * 0.04f, h * 0.73f), androidx.compose.ui.geometry.Size(w * 0.08f, h * 0.15f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.03f))
         }
         drawCircle(Color(0xFFFFF6D7), w * 0.025f, androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.19f))
-    }
-}
-
-private fun parsePrayerTime(value: String): LocalTime? {
-    if (value.isBlank()) return null
-    val formats = listOf(
-        DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH),
-        DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH),
-        DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
-    )
-    return formats.firstNotNullOfOrNull { format ->
-        runCatching { LocalTime.parse(value.trim().uppercase(Locale.ENGLISH), format) }.getOrNull()
-    }
-}
-
-private fun localPrayerName(name: String, isBangla: Boolean): String {
-    if (!isBangla) return name
-    return when (name) {
-        "Fajr" -> "ফজর"
-        "Dhuhr" -> "যোহর"
-        "Asr" -> "আসর"
-        "Maghrib" -> "মাগরিব"
-        "Isha" -> "ইশা"
-        else -> name
     }
 }

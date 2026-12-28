@@ -21,3 +21,7 @@ data class MosqueEntity(
     val isEnabled: Boolean = true,
     val createdAtEpochMillis: Long = System.currentTimeMillis()
 )
+
+val MosqueEntity.sessionSourceId: String get() = "mosque:$id"
+val MosqueEntity.isGeofenced: Boolean
+    get() = isEnabled && detectionMethod == "GPS" && latitude != null && longitude != null

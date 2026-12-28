@@ -7,6 +7,9 @@ import com.abusaeedbd.masjidmode.automation.PrayerAutomationPlanner
 import com.abusaeedbd.masjidmode.automation.PrayerTriggerAlarmScheduler
 import com.abusaeedbd.masjidmode.automation.SilentSessionCoordinator
 import com.abusaeedbd.masjidmode.automation.SoundStateManager
+import com.abusaeedbd.masjidmode.automation.AndroidRingerControl
+import com.abusaeedbd.masjidmode.automation.SessionNotifier
+import kotlinx.coroutines.flow.first
 import com.abusaeedbd.masjidmode.data.local.MasjidDatabase
 import com.abusaeedbd.masjidmode.data.preferences.SettingsDataStore
 import com.abusaeedbd.masjidmode.data.repository.MosqueRepository
@@ -21,9 +24,12 @@ class AppContainer(context: Context) {
     val prayerSchedules = PrayerScheduleRepository(database.prayerScheduleDao())
     val mosques = MosqueRepository(database.mosqueDao())
     val sessions = SessionRepository(database.automationSessionDao(), database.automationEventDao())
-    val soundStateManager = SoundStateManager(context, sessions, settings)
+    val soundStateManager = SoundStateManager(AndroidRingerControl(context), sessions) {
+        settings.settings.first().autoRestoreEnabled
+    }
+    val sessionNotifier = SessionNotifier(context, sessions, settings)
     val alarmScheduler = AutomationAlarmScheduler(context)
-    val silentSessions = SilentSessionCoordinator(soundStateManager, alarmScheduler, sessions, settings)
+    val silentSessions = SilentSessionCoordinator(soundStateManager, alarmScheduler, sessions, sessionNotifier)
     val prayerTimeCalculator = PrayerTimeCalculator()
     val locationProvider = DeviceLocationProvider(context)
     val mosqueGeofences = MosqueGeofenceManager(context)

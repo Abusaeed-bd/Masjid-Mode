@@ -2,6 +2,29 @@
 
 All notable changes to Masjid Mode will be documented here.
 
+## 0.3.0-dev
+
+### Added
+- Setup checklist with a 1-minute test, replacing the Automation Health screen.
+- Notification during quiet sessions with a "Restore sound now" button.
+- Separate Jumu'ah time, and an on/off switch for each prayer.
+- "I am at the mosque now" button to save a mosque's location.
+
+### Changed
+- Bangla is the default language.
+- New schedules wait for the user's Jamaat time (Maghrib follows Waqt). Jamaat times are never guessed.
+- GPS mosque detection needs a one-minute stay and only acts around prayer times.
+
+### Fixed
+- Jamaat time and other prayer choices were lost the next day.
+- A failed sound restore left the phone silent with no retry or warning.
+- The next session silenced a phone the user had turned back on.
+- A Vibrate profile made an already silent phone louder.
+- Reopening the app inside a mosque restarted a session the user had ended.
+- Adding an NFC tag turned off GPS detection for that mosque.
+- The Back button closed the app, and History opened the wrong screen.
+- After Isha, Home asked for setup instead of showing Fajr.
+
 ## [Unreleased] — Development branch
 
 ### Added
