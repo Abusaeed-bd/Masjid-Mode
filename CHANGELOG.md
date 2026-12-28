@@ -11,6 +11,7 @@ All notable changes to Masjid Mode will be documented here.
 - "I am at the mosque now" button to save a mosque's location.
 
 ### Changed
+- New launcher icon and in-app logo: a muted phone inside a mosque. The old icon was cropped by round launchers.
 - Bangla is the default language.
 - New schedules wait for the user's Jamaat time (Maghrib follows Waqt). Jamaat times are never guessed.
 - GPS mosque detection needs a one-minute stay and only acts around prayer times.

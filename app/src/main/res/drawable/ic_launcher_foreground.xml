@@ -1,38 +1,42 @@
-<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Crescent -->
-    <path
-        android:fillColor="#F4D77B"
-        android:pathData="M70,14 C60,18 55,29 59,39 C63,49 75,53 85,48 C79,58 65,61 55,55 C44,48 41,34 48,23 C53,15 62,11 70,14 Z" />
-    <!-- Left minaret -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M18,43 L25,35 L32,43 L30,47 L30,79 L20,79 L20,47 Z M22,30 L28,30 L28,35 L22,35 Z" />
-    <!-- Right minaret -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M76,43 L83,35 L90,43 L88,47 L88,79 L78,79 L78,47 Z M80,30 L86,30 L86,35 L80,35 Z" />
-    <!-- Main dome -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M38,58 C38,47 46,38 54,34 C62,38 70,47 70,58 Z" />
-    <!-- Dome finial -->
-    <path
-        android:fillColor="#F4D77B"
-        android:pathData="M53,31 L53,25 L55,25 L55,31 Z M51,25 C51,22 57,22 57,25 Z" />
-    <!-- Mosque body and entrance -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M28,58 L80,58 L80,84 L28,84 Z" />
-    <path
-        android:fillColor="#0B5D46"
-        android:pathData="M47,84 L47,72 C47,66 50,63 54,63 C58,63 61,66 61,72 L61,84 Z" />
-    <!-- Base -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M22,84 L86,84 L86,90 L22,90 Z" />
+    <!-- A muted phone inside a mosque. Kept within the adaptive icon safe zone. -->
+    <group
+        android:pivotX="54"
+        android:pivotY="48"
+        android:scaleX="0.86"
+        android:scaleY="0.86"
+        android:translateY="5.5">
+        <path
+            android:fillColor="#FFFDF6"
+            android:pathData="M25.500,75 V47.500 L28,41 L30.500,47.500 V75 A1.500,1.500 0 0 1 29,76.500 H27 A1.500,1.500 0 0 1 25.500,75 Z M77.500,75 V47.500 L80,41 L82.500,47.500 V75 A1.500,1.500 0 0 1 81,76.500 H79 A1.500,1.500 0 0 1 77.500,75 Z" />
+        <path
+            android:fillColor="#F2B84B"
+            android:pathData="M55.300,16.800 A3.700,3.700 0 1 0 57.500,22.400 A3.200,3.200 0 0 1 55.300,16.800 Z" />
+        <path
+            android:fillColor="#FFFDF6"
+            android:pathData="M37,79 A2,2 0 0 1 35,77 V57 C31.500,51.500 33,45 39,40.500 C45,36.200 51,33.500 54,25.500 C57,33.500 63,36.200 69,40.500 C75,45 76.500,51.500 73,57 V77 A2,2 0 0 1 71,79 Z" />
+        <path
+            android:fillColor="#0B5D41"
+            android:pathData="M47,44 H61 A3.500,3.500 0 0 1 64.500,47.500 V73.500 A3.500,3.500 0 0 1 61,77 H47 A3.500,3.500 0 0 1 43.500,73.500 V47.500 A3.500,3.500 0 0 1 47,44 Z" />
+        <path
+            android:fillColor="#BFE3CF"
+            android:pathData="M51,46.700 H57 A0.700,0.700 0 0 1 57,48.100 H51 A0.700,0.700 0 0 1 51,46.700 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M54,52.500 A1.400,1.400 0 0 1 55.400,53.900 V54.300 C58,55 59.400,57.200 59.400,60 V64 L61.200,66.200 V67.200 H46.800 V66.200 L48.600,64 V60 C48.600,57.200 50,55 52.600,54.300 V53.900 A1.400,1.400 0 0 1 54,52.500 Z M51.900,68.500 H56.100 A2.100,2.100 0 0 1 51.900,68.500 Z" />
+        <path
+            android:strokeColor="#0B5D41"
+            android:strokeWidth="4.6"
+            android:strokeLineCap="round"
+            android:pathData="M46.800,53.800 L61.200,70" />
+        <path
+            android:strokeColor="#F2B84B"
+            android:strokeWidth="2.4"
+            android:strokeLineCap="round"
+            android:pathData="M46.800,53.800 L61.200,70" />
+    </group>
 </vector>
