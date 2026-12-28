@@ -125,9 +125,6 @@ private fun monthSpan(month: YearMonth, isBangla: Boolean, dayOf: (LocalDate) ->
     else months.joinToString(" – ") { name(it.month) + " " + it.year.localDigits(isBangla) }
 }
 
-/** Arabic-Indic digits, for the Hijri day in the calendar. */
-fun Int.arabicDigits(): String = toString().map { '\u0660' + (it - '0') }.joinToString("")
-
 /** Special days. A night belongs to the evening of the day it is listed on. */
 fun calendarEvents(date: LocalDate, moon: MoonCalendar, isBangla: Boolean): List<String> {
     val hijri = moon.dayOf(date)

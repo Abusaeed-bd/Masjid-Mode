@@ -25,7 +25,7 @@ import com.abusaeedbd.masjidmode.ui.theme.*
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** One month in three calendars. Each keeps its own numerals: 28 English, ١٨ Hijri, ১৩ Bangla. */
+/** One month in three calendars. English is large; below it Hijri in gold (18) and Bangla (১৩). */
 @Composable
 fun CalendarScreen(bottom: Dp, isBangla: Boolean, today: LocalDate, moon: MoonCalendar, onBack: () -> Unit) {
     val c = LocalAppColors.current
@@ -154,7 +154,7 @@ private fun DayCell(
     ) {
         TitleText(date.dayOfMonth.toString(), size = 19.sp, color = if (isToday) strong else if (date.dayOfWeek.value == 5) c.goldText else strong)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            Text(moon.dayOf(date).day.arabicDigits(), fontSize = 16.sp, lineHeight = 17.sp, softWrap = false, color = if (isToday) strong else c.goldText)
+            Text(moon.dayOf(date).day.toString(), fontSize = 13.sp, lineHeight = 17.sp, softWrap = false, color = if (isToday) strong else c.goldText)
             Text(banglaDayOf(date).day.localDigits(true), fontSize = 13.sp, lineHeight = 17.sp, softWrap = false, color = if (isToday) strong else c.muted)
         }
     }

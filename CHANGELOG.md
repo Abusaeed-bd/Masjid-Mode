@@ -2,6 +2,11 @@
 
 All notable changes to Masjid Mode will be documented here.
 
+## 0.5.1-dev
+
+### Changed
+- Hijri days in the calendar use English digits.
+
 ## 0.5.0-dev
 
 ### Added
