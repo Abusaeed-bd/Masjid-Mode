@@ -27,13 +27,13 @@ fun PrayerScreen(
     onEnabledChange: (PrayerScheduleUi, Boolean) -> Unit
 ) {
     val c = LocalAppColors.current
-    Box(Modifier.fillMaxSize().background(c.hero)) {
-        Box(Modifier.fillMaxWidth().height(260.dp).clipToBounds()) {
+    Box(Modifier.fillMaxSize().background(c.background)) {
+        Box(Modifier.fillMaxWidth().height(260.dp).clipToBounds().background(c.hero)) {
             Ornament(c.heroGold, 0.26f, 240.dp, Modifier.align(Alignment.TopEnd), 90.dp, (-60).dp)
-            Skyline(c.heroShade, Modifier.fillMaxWidth().align(Alignment.BottomCenter), alpha = 0.7f)
+            Skyline(c.heroShade, Modifier.fillMaxWidth().statusBarsPadding().padding(top = 36.dp), alpha = 0.7f)
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            Column(Modifier.statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 26.dp)) {
+            Column(Modifier.statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 44.dp)) {
                 TitleText(uiText(isBangla, "Jamaat times", "জামাতের সময়"), size = 30.sp, color = c.onHero)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AppIcon(R.drawable.ic_pin, c.heroMuted, 18.dp)

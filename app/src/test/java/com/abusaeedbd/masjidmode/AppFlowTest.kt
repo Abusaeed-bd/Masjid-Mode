@@ -1,0 +1,78 @@
+package com.abusaeedbd.masjidmode
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import java.io.File
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Runs the real app from first launch through every page. */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w390dp-h844dp-xhdpi")
+class AppFlowTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private fun waitFor(text: String) = compose.waitUntilAtLeastOneExists(hasText(text), 15_000)
+
+    /** The navigation bar is drawn last, so its label is the last match. */
+    private fun openTab(label: String) = compose.onAllNodesWithText(label).onLast().performClick()
+
+    private fun picture(name: String) {
+        compose.waitForIdle()
+        val view = compose.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        compose.runOnUiThread { view.draw(Canvas(bitmap)) }
+        val file = File("build/screens/$name.png").apply { parentFile?.mkdirs() }
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun firstLaunchToEveryPage() {
+        waitFor("শুরু করুন")
+        compose.onAllNodesWithText("শুরু করুন").onFirst().performScrollTo().performClick()
+        waitFor("আপনার লোকেশন")
+        picture("flow-1-setup")
+
+        openTab("নামাজ")
+        waitFor("যোহর")
+        picture("flow-2-prayer")
+        compose.onAllNodesWithText("যোহর").onFirst().performClick()
+        waitFor("সংরক্ষণ করুন")
+
+        // Saving without a Jamaat time says why.
+        compose.onAllNodesWithText("সংরক্ষণ করুন").onFirst().performScrollTo().performClick()
+        waitFor("আগে সময় দিন।")
+
+        // Following Waqt needs no time, so it saves and returns to the list.
+        compose.onAllNodesWithText("ওয়াক্ত অনুযায়ী").onFirst().performScrollTo().performClick()
+        compose.onAllNodesWithText("সংরক্ষণ করুন").onFirst().performScrollTo().performClick()
+        waitFor("যোহর প্রতিদিনের জন্য সংরক্ষিত হয়েছে।")
+        picture("flow-3-saved")
+
+        openTab("মসজিদ")
+        waitFor("আমি এখন মসজিদে আছি")
+        openTab("ইতিহাস")
+        waitFor("এখনো কিছু নেই")
+        openTab("সেটিংস")
+        waitFor("ডার্ক মোড")
+        picture("flow-4-settings")
+        openTab("হোম")
+        waitFor("অ্যাপ এখনো চালু হয়নি")
+        picture("flow-5-home")
+    }
+}
