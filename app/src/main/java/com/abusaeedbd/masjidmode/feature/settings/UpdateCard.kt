@@ -51,6 +51,11 @@ fun UpdateCard(isBangla: Boolean, installed: String, state: UpdateState, onCheck
             is UpdateState.Installing -> uiText(isBangla, "Tap Update when Android asks.", "ফোন জিজ্ঞেস করলে Update চাপুন।")
             is UpdateState.Failed -> when (state.problem) {
                 UpdateProblem.NETWORK -> uiText(isBangla, "Check your internet and try again.", "ইন্টারনেট দেখে আবার চেষ্টা করুন।")
+                UpdateProblem.BUSY -> uiText(
+                    isBangla,
+                    "GitHub did not answer properly. Try again later, or turn the VPN off.",
+                    "GitHub থেকে ঠিক উত্তর আসেনি। একটু পরে, অথবা VPN বন্ধ করে চেষ্টা করুন।"
+                )
                 UpdateProblem.BAD_FILE -> uiText(isBangla, "The download was damaged. Try again.", "ফাইলটি ঠিকমতো নামেনি। আবার চেষ্টা করুন।")
                 UpdateProblem.OTHER_KEY -> uiText(
                     isBangla,
@@ -61,7 +66,8 @@ fun UpdateCard(isBangla: Boolean, installed: String, state: UpdateState, onCheck
             }
             else -> null
         }
-        if (message != null) Hint(message, Modifier.padding(top = 12.dp), color = if (state is UpdateState.Failed) c.goldText else c.muted)
+        val detail = (state as? UpdateState.Failed)?.detail?.let { " ($it)" }.orEmpty()
+        if (message != null) Hint(message + detail, Modifier.padding(top = 12.dp), color = if (state is UpdateState.Failed) c.goldText else c.muted)
         Spacer(Modifier.height(14.dp))
         when {
             state is UpdateState.Downloading -> {

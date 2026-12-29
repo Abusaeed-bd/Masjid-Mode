@@ -72,14 +72,30 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "masjid-mode-$code.apk"
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "name=$name" >> "$GITHUB_OUTPUT"
+      - name: Describe the release for the app
+        env:
+          CODE: ${{ steps.version.outputs.code }}
+          NAME: ${{ steps.version.outputs.name }}
+          TAG: preview-${{ github.run_number }}
+        run: |
+          file="masjid-mode-$CODE.apk"
+          jq -n --argjson code "$CODE" --arg name "$NAME" --rawfile notes docs/WHATS_NEW.txt \
+            --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$file" \
+            --argjson size "$(stat -c %s "$file")" --arg sha "$(sha256sum "$file" | cut -d' ' -f1)" \
+            '{versionCode: $code, versionName: $name, notes: $notes, url: $url, size: $size, sha256: $sha}' > update.json
+          cat update.json
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: preview-${{ github.run_number }}
           name: Masjid Mode ${{ steps.version.outputs.name }}
-          prerelease: true
+          # update.json is found through "latest", which leaves pre-releases out.
+          prerelease: false
+          make_latest: true
           fail_on_unmatched_files: true
-          files: masjid-mode-${{ steps.version.outputs.code }}.apk
+          files: |
+            masjid-mode-${{ steps.version.outputs.code }}.apk
+            update.json
           body_path: docs/WHATS_NEW.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,6 +1,7 @@
 package com.abusaeedbd.masjidmode.update
 
 import org.json.JSONArray
+import org.json.JSONObject
 
 /** A newer build published on the project's GitHub Releases page. */
 data class AppUpdate(
@@ -13,9 +14,26 @@ data class AppUpdate(
     val sha256: String?
 ) {
     companion object {
+        /** A plain file with the newest release. Unlike the API below, it has no hourly limit per shared address. */
+        const val LATEST = "https://github.com/Abusaeed-bd/Masjid-Mode/releases/latest/download/update.json"
         const val RELEASES = "https://api.github.com/repos/Abusaeed-bd/Masjid-Mode/releases?per_page=10"
         private const val DOWNLOADS = "https://github.com/Abusaeed-bd/Masjid-Mode/releases/download/"
         private val FILE_NAME = Regex("""masjid-mode-(\d+)\.apk""")
+
+        /** Reads [LATEST]. Null when the app is up to date. */
+        fun latest(json: String, installedCode: Long): AppUpdate? {
+            val file = JSONObject(json)
+            val update = AppUpdate(
+                file.getLong("versionCode"),
+                file.getString("versionName"),
+                file.getString("notes").trim(),
+                file.getString("url"),
+                file.getLong("size"),
+                file.getString("sha256")
+            )
+            require(update.url.startsWith(DOWNLOADS) && update.sha256?.length == 64)
+            return update.takeIf { it.versionCode > installedCode }
+        }
 
         /** The newest build above [installedCode], or null when the app is up to date. */
         fun newest(json: String, installedCode: Long): AppUpdate? {
@@ -44,7 +62,8 @@ data class AppUpdate(
     }
 }
 
-enum class UpdateProblem { NETWORK, BAD_FILE, OTHER_KEY, NOT_INSTALLED }
+/** [BUSY]: GitHub answered, but not with what was asked for. */
+enum class UpdateProblem { NETWORK, BUSY, BAD_FILE, OTHER_KEY, NOT_INSTALLED }
 
 sealed interface UpdateState {
     data object Idle : UpdateState
@@ -54,5 +73,5 @@ sealed interface UpdateState {
     data class Downloading(val update: AppUpdate, val percent: Int) : UpdateState
     /** Android is asking the user to confirm. */
     data class Installing(val update: AppUpdate) : UpdateState
-    data class Failed(val problem: UpdateProblem, val update: AppUpdate?) : UpdateState
+    data class Failed(val problem: UpdateProblem, val update: AppUpdate?, /** For a bug report. */ val detail: String? = null) : UpdateState
 }
