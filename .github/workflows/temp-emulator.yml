@@ -1,13 +1,16 @@
 name: Temp emulator
 on: { push: { branches: [temp-emulator] } }
+permissions: { contents: read, actions: read }
 jobs:
   e:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
-      - run: |
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
           curl -sL -o old.apk https://github.com/Abusaeed-bd/Masjid-Mode/releases/download/preview-10/masjid-mode-9.apk; ls -l old.apk
+          gh run download 52496326447 -R $GITHUB_REPOSITORY -D pr; mv $(find pr -name '*.apk') new.apk
           curl -s -o r.json -w '%{http_code}\n' 'https://api.github.com/repos/Abusaeed-bd/Masjid-Mode/releases?per_page=10'; head -c 300 r.json
           $ANDROID_HOME/build-tools/36.0.0/aapt2 dump permissions old.apk || $(ls -d $ANDROID_HOME/build-tools/* | tail -1)/aapt2 dump permissions old.apk
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
@@ -17,4 +20,4 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          script: python3 -u .github/emu/run.py old.apk
+          script: python3 -u .github/emu/run.py old.apk new.apk
