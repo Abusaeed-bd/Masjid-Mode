@@ -11,6 +11,7 @@ import androidx.core.content.IntentCompat
 import com.abusaeedbd.masjidmode.MasjidModeApplication
 import com.abusaeedbd.masjidmode.data.preferences.SettingsDataStore
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -53,7 +54,7 @@ class AppUpdater(context: Context, private val settings: SettingsDataStore) {
         mutableState.value = UpdateState.Checking
         mutableState.value = runCatching { fetch() }.fold(
             { if (it == null) UpdateState.UpToDate else UpdateState.Available(it) },
-            { UpdateState.Failed(UpdateProblem.NETWORK, null) }
+            { failure(it, null) }
         )
     }
 
@@ -62,7 +63,10 @@ class AppUpdater(context: Context, private val settings: SettingsDataStore) {
         try {
             mutableState.value = UpdateState.Downloading(update, 0)
             val hash = runCatching { download(update, file) }
-                .getOrElse { return@start fail(UpdateProblem.NETWORK, update) }
+                .getOrElse { error ->
+                    mutableState.value = failure(error, update)
+                    return@start
+                }
             if (update.sha256 != null && !update.sha256.equals(hash, ignoreCase = true)) return@start fail(UpdateProblem.BAD_FILE, update)
             val found = packages.getPackageArchiveInfo(file.path, PackageManager.GET_SIGNING_CERTIFICATES)
             if (found == null || found.packageName != appContext.packageName || found.longVersionCode != update.versionCode) {
@@ -96,12 +100,26 @@ class AppUpdater(context: Context, private val settings: SettingsDataStore) {
         mutableState.value = UpdateState.Failed(problem, update)
     }
 
+    private fun failure(error: Throwable, update: AppUpdate?) = when (error) {
+        is HttpProblem -> UpdateState.Failed(UpdateProblem.BUSY, update, "HTTP ${error.code}")
+        is IOException -> UpdateState.Failed(UpdateProblem.NETWORK, update, error.javaClass.simpleName)
+        else -> UpdateState.Failed(UpdateProblem.BUSY, update, error.javaClass.simpleName)
+    }
+
+    private class HttpProblem(val code: Int) : IOException()
+
     private fun PackageInfo.keys(): Set<String>? =
         signingInfo?.apkContentsSigners?.map { it.toCharsString() }?.toSet()?.takeIf { it.isNotEmpty() }
 
-    private fun fetch(): AppUpdate? = open(AppUpdate.RELEASES) { connection ->
-        AppUpdate.newest(connection.inputStream.use { it.readBytes().decodeToString() }, installed.longVersionCode)
-    }
+    private fun fetch(): AppUpdate? =
+        runCatching { AppUpdate.latest(read(AppUpdate.LATEST), installed.longVersionCode) }
+            .getOrElse { first ->
+                // The API is only a second way; when both fail, the first reason is the useful one.
+                runCatching { AppUpdate.newest(read(AppUpdate.RELEASES), installed.longVersionCode) }.getOrElse { throw first }
+            }
+
+    private fun read(address: String): String =
+        open(address) { connection -> connection.inputStream.use { it.readBytes().decodeToString() } }
 
     /** Returns the SHA-256 of what arrived. */
     private fun download(update: AppUpdate, file: File): String = open(update.url) { connection ->
@@ -130,7 +148,7 @@ class AppUpdater(context: Context, private val settings: SettingsDataStore) {
         try {
             connection.connectTimeout = 15_000
             connection.readTimeout = 30_000
-            check(connection.responseCode == 200) { "HTTP ${connection.responseCode}" }
+            if (connection.responseCode != 200) throw HttpProblem(connection.responseCode)
             return use(connection)
         } finally {
             connection.disconnect()

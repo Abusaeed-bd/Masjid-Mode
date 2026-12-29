@@ -17,8 +17,8 @@ android {
         applicationId = "com.abusaeedbd.masjidmode"
         minSdk = 29
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.7.0-dev"
+        versionCode = 10
+        versionName = "0.7.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

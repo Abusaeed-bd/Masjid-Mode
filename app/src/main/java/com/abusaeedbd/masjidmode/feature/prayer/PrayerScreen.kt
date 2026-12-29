@@ -35,7 +35,8 @@ fun PrayerScreen(
             Ornament(c.heroGold, 0.26f, 240.dp, Modifier.align(Alignment.TopEnd), 90.dp, (-60).dp)
             Skyline(c.hero, Modifier.fillMaxWidth().statusBarsPadding().padding(top = 36.dp), alpha = 0.7f)
         }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        val scroll = rememberScrollState()
+        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
             Column(Modifier.statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 44.dp)) {
                 TitleText(uiText(isBangla, "Jamaat times", "জামাতের সময়"), size = 30.sp, color = c.onHero)
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -73,7 +74,7 @@ fun PrayerScreen(
                 )
             }
         }
-        StatusStrip()
+        StatusStrip(scroll)
     }
 }
 

@@ -2,6 +2,13 @@
 
 All notable changes to Masjid Mode will be documented here.
 
+## 0.7.1
+
+### Fixed
+- Looking for an update failed on shared addresses such as a VPN, where GitHub's API limit is used up quickly.
+  The app now reads a plain file from the newest release, and says when GitHub, not the internet, is the problem.
+- The ornament at the top of each page was cut below the status bar.
+
 ## 0.7.0-dev
 
 ### Added

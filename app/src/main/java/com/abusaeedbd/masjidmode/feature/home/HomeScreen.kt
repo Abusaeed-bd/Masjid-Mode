@@ -50,7 +50,8 @@ fun HomeScreen(
     val c = LocalAppColors.current
     val next = nextPrayer(prayers, now.toLocalTime())
     Box(Modifier.fillMaxSize().background(c.background)) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        val scroll = rememberScrollState()
+        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
             Box(Modifier.fillMaxWidth().clip(BandShape).background(c.band)) {
                 Box(Modifier.matchParentSize()) {
                     Ornament(c.heroGold, 0.16f, 300.dp, Modifier.align(Alignment.TopEnd), 110.dp, (-90).dp)
@@ -73,7 +74,7 @@ fun HomeScreen(
                 HomeCards(bottom, isBangla, now, prayers, next, quietToday, ramadanText, setupStepsLeft, onOpenPrayer, onOpenRamadan, onOpenCalendar, onQuietFor, timerOpenAtFirst)
             }
         }
-        StatusStrip()
+        StatusStrip(scroll)
     }
 }
 

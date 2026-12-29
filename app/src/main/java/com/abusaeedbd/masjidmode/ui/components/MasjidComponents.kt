@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -39,6 +40,9 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -126,7 +130,9 @@ fun Hint(text: String, modifier: Modifier = Modifier, color: Color = LocalAppCol
 
 /** Keeps the area behind the status bar green while the page scrolls under it. */
 @Composable
-fun StatusStrip() {
+fun StatusStrip(scroll: ScrollState) {
+    val moved by remember(scroll) { derivedStateOf { scroll.value > 0 } }
+    if (!moved) return
     Box(Modifier.fillMaxWidth().background(LocalAppColors.current.band).windowInsetsTopHeight(WindowInsets.statusBars))
 }
 
@@ -138,7 +144,8 @@ fun StatusStrip() {
 fun PageColumn(bottom: Dp, spacing: Dp = 16.dp, band: Dp = 126.dp, content: @Composable ColumnScope.() -> Unit) {
     val c = LocalAppColors.current
     Box(Modifier.fillMaxSize().background(c.background)) {
-        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        val scroll = rememberScrollState()
+        Box(Modifier.fillMaxSize().verticalScroll(scroll)) {
             Box(Modifier.fillMaxWidth().clip(BandShape).background(c.band)) {
                 Box(Modifier.matchParentSize()) {
                     Ornament(c.heroGold, 0.16f, 220.dp, Modifier.align(Alignment.TopEnd), 90.dp, (-70).dp)
@@ -154,7 +161,7 @@ fun PageColumn(bottom: Dp, spacing: Dp = 16.dp, band: Dp = 126.dp, content: @Com
                 content = content
             )
         }
-        StatusStrip()
+        StatusStrip(scroll)
     }
 }
 
