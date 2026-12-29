@@ -84,6 +84,7 @@ import com.abusaeedbd.masjidmode.ui.components.BottomNavigation
 import com.abusaeedbd.masjidmode.ui.components.TitleText
 import com.abusaeedbd.masjidmode.ui.theme.LocalAppColors
 import com.abusaeedbd.masjidmode.ui.theme.MasjidModeTheme
+import com.abusaeedbd.masjidmode.update.UpdateProblem
 import com.abusaeedbd.masjidmode.update.UpdateState
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import java.time.LocalDateTime
@@ -641,7 +642,11 @@ private fun MainContent(
                     restoreBackup = pickBackup,
                     checkUpdate = { container.updater.check() },
                     installUpdate = {
-                        if (container.updater.canInstall()) {
+                        val otherKey = (updateState as? UpdateState.Failed)?.problem == UpdateProblem.OTHER_KEY
+                        if (otherKey) {
+                            // Android cannot replace the app here, so the browser keeps the file for after its removal.
+                            open(Intent(Intent.ACTION_VIEW, Uri.parse(it.url)))
+                        } else if (container.updater.canInstall()) {
                             container.updater.install(it)
                         } else {
                             say(text("Allow Masjid Mode here, then tap Update again.", "এখানে Masjid Mode-কে অনুমতি দিয়ে আবার আপডেট চাপুন।"))

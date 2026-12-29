@@ -72,7 +72,9 @@ fun UpdateCard(isBangla: Boolean, installed: String, state: UpdateState, onCheck
                 }
             }
             update != null -> PrimaryButton(
-                uiText(isBangla, "Update now", "এখনই আপডেট করুন"), { onInstall(update) },
+                if (state is UpdateState.Failed && state.problem == UpdateProblem.OTHER_KEY) uiText(isBangla, "Download the new APK", "নতুন APK নামান")
+                else uiText(isBangla, "Update now", "এখনই আপডেট করুন"),
+                { onInstall(update) },
                 icon = R.drawable.ic_save, enabled = state !is UpdateState.Installing
             )
             else -> SecondaryButton(
