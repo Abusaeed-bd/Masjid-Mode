@@ -15,6 +15,7 @@ import com.abusaeedbd.masjidmode.automation.PlannedPrayer
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import com.abusaeedbd.masjidmode.data.repository.PrayerScheduleRepository
 import com.abusaeedbd.masjidmode.domain.calendar.MoonCalendar
 import com.abusaeedbd.masjidmode.domain.ramadan.RamadanPlan
 import java.time.LocalDate
@@ -43,7 +44,10 @@ data class UserSettings(
     val tarawihMinutes: Int = 120,
     val ramadanJamaat: Map<String, String> = emptyMap(),
     val khatamYear: Int? = null,
-    val khatamJuz: Int = 0
+    val khatamJuz: Int = 0,
+    val remindersEnabled: Boolean = true,
+    /** Prayers without a notice to get ready. */
+    val remindersOff: Set<String> = emptySet()
 ) {
     val moon: MoonCalendar get() = MoonCalendar(hijriAdjustmentDays, ramadanLengthYear, ramadanLength)
 
@@ -72,6 +76,8 @@ class SettingsDataStore(private val context: Context) {
         val tarawihMinutes = intPreferencesKey("tarawih_minutes")
         val khatamYear = intPreferencesKey("khatam_year")
         val khatamJuz = intPreferencesKey("khatam_juz")
+        val remindersEnabled = booleanPreferencesKey("reminders_enabled")
+        val remindersOff = stringPreferencesKey("reminders_off")
         val plannedPrayers = stringSetPreferencesKey("planned_prayers")
         val lastUpdateCheck = longPreferencesKey("last_update_check")
         fun ramadanJamaat(prayer: String) = stringPreferencesKey("ramadan_jamaat_$prayer")
@@ -100,7 +106,9 @@ class SettingsDataStore(private val context: Context) {
             ramadanJamaat = RamadanPlan.PRAYERS
                 .mapNotNull { prayer -> values[Keys.ramadanJamaat(prayer)]?.let { prayer to it } }.toMap(),
             khatamYear = values[Keys.khatamYear],
-            khatamJuz = values[Keys.khatamJuz] ?: 0
+            khatamJuz = values[Keys.khatamJuz] ?: 0,
+            remindersEnabled = values[Keys.remindersEnabled] ?: true,
+            remindersOff = values[Keys.remindersOff].orEmpty().split(",").filter { it.isNotEmpty() }.toSet()
         )
     }
 
@@ -154,7 +162,9 @@ class SettingsDataStore(private val context: Context) {
         flag(Keys.tarawihEnabled),
         whole(Keys.tarawihMinutes, 30..240),
         whole(Keys.khatamYear, 1400..1600),
-        whole(Keys.khatamJuz, 0..30)
+        whole(Keys.khatamJuz, 0..30),
+        flag(Keys.remindersEnabled),
+        choice(Keys.remindersOff) { names -> names.split(",").all { it.isEmpty() || it in PrayerScheduleRepository.PRAYERS } }
     ) + RamadanPlan.PRAYERS.map { prayer -> choice(Keys.ramadanJamaat(prayer)) { LocalTime.parse(it).toString() == it } }
 
     suspend fun exportValues(): Map<String, Any> {
@@ -237,6 +247,14 @@ class SettingsDataStore(private val context: Context) {
         context.masjidSettings.edit {
             it[Keys.khatamYear] = hijriYear
             it[Keys.khatamJuz] = juz
+        }
+    }
+
+    suspend fun updateReminders(enabled: Boolean, off: Set<String>) {
+        require(off.all { it in PrayerScheduleRepository.PRAYERS })
+        context.masjidSettings.edit {
+            it[Keys.remindersEnabled] = enabled
+            it[Keys.remindersOff] = off.sorted().joinToString(",")
         }
     }
 

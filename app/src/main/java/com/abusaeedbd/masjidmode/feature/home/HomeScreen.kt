@@ -34,6 +34,7 @@ fun HomeScreen(
     quietToday: Set<String>,
     moon: MoonCalendar,
     ramadanText: String,
+    qiblaText: String,
     automationOn: Boolean,
     setupStepsLeft: Int,
     session: AutomationSessionEntity?,
@@ -42,6 +43,7 @@ fun HomeScreen(
     onOpenQuiet: () -> Unit,
     onOpenRamadan: () -> Unit,
     onOpenCalendar: () -> Unit,
+    onOpenQibla: () -> Unit,
     onQuietFor: (Int) -> Unit,
     timerOpenAtFirst: Boolean = false,
     updateReady: Boolean = false,
@@ -71,7 +73,7 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 if (updateReady) UpdateNotice(isBangla, onOpenUpdate)
-                HomeCards(bottom, isBangla, now, prayers, next, quietToday, ramadanText, setupStepsLeft, onOpenPrayer, onOpenRamadan, onOpenCalendar, onQuietFor, timerOpenAtFirst)
+                HomeCards(bottom, isBangla, now, prayers, next, quietToday, ramadanText, qiblaText, setupStepsLeft, onOpenPrayer, onOpenRamadan, onOpenCalendar, onOpenQibla, onQuietFor, timerOpenAtFirst)
             }
         }
         StatusStrip(scroll)
@@ -107,10 +109,12 @@ private fun ColumnScope.HomeCards(
     next: PrayerScheduleUi?,
     quietToday: Set<String>,
     ramadanText: String,
+    qiblaText: String,
     setupStepsLeft: Int,
     onOpenPrayer: () -> Unit,
     onOpenRamadan: () -> Unit,
     onOpenCalendar: () -> Unit,
+    onOpenQibla: () -> Unit,
     onQuietFor: (Int) -> Unit,
     timerOpenAtFirst: Boolean
 ) {
@@ -152,7 +156,7 @@ private fun ColumnScope.HomeCards(
         }
     }
 
-    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         LinkCard(R.drawable.ic_lantern, uiText(isBangla, "Ramadan", "রমজান"), ramadanText, Modifier.weight(1f).fillMaxHeight(), onOpenRamadan)
         LinkCard(
             R.drawable.ic_calendar,
@@ -161,6 +165,7 @@ private fun ColumnScope.HomeCards(
             Modifier.weight(1f).fillMaxHeight(),
             onOpenCalendar
         )
+        LinkCard(R.drawable.ic_kaaba, uiText(isBangla, "Qibla", "কিবলা"), qiblaText, Modifier.weight(1f).fillMaxHeight(), onOpenQibla)
     }
 
     AppCard {
@@ -224,13 +229,10 @@ private fun UpdateNotice(isBangla: Boolean, onClick: () -> Unit) {
 @Composable
 private fun LinkCard(icon: Int, title: String, detail: String, modifier: Modifier, onClick: () -> Unit) {
     val c = LocalAppColors.current
-    AppCard(modifier, PaddingValues(14.dp), onClick = onClick) {
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            IconTile(icon)
-            AppIcon(R.drawable.ic_chevron_right, c.muted, 17.dp)
-        }
-        TitleText(title, Modifier.padding(top = 10.dp), size = 19.sp)
-        Hint(detail)
+    AppCard(modifier, PaddingValues(horizontal = 10.dp, vertical = 13.dp), onClick = onClick) {
+        IconTile(icon, 42.dp)
+        TitleText(title, Modifier.padding(top = 9.dp), size = 16.sp)
+        Text(detail, fontSize = 13.sp, lineHeight = 18.sp, color = c.muted)
     }
 }
 

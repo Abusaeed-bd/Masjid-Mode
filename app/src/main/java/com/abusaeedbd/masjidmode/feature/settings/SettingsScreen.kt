@@ -16,6 +16,7 @@ import com.abusaeedbd.masjidmode.ui.*
 import com.abusaeedbd.masjidmode.ui.components.*
 import com.abusaeedbd.masjidmode.ui.theme.*
 import com.abusaeedbd.masjidmode.data.preferences.UserSettings
+import com.abusaeedbd.masjidmode.data.repository.PrayerScheduleRepository
 import com.abusaeedbd.masjidmode.update.AppUpdate
 import com.abusaeedbd.masjidmode.update.UpdateState
 import java.time.LocalDate
@@ -32,6 +33,8 @@ class SettingsActions(
     val setLanguage: (String) -> Unit,
     val setDarkTheme: (Boolean) -> Unit,
     val openSetup: () -> Unit,
+    val setReminders: (enabled: Boolean, off: Set<String>) -> Unit,
+    val addWidget: () -> Unit,
     val saveBackup: () -> Unit,
     val restoreBackup: () -> Unit,
     val checkUpdate: () -> Unit,
@@ -90,6 +93,31 @@ fun SettingsScreen(bottom: Dp, isBangla: Boolean, settings: UserSettings, permis
                 actions.setSound(settings.defaultSoundProfile, it)
             }
         }
+        Group(uiText(isBangla, "Prepare for prayer", "নামাজের প্রস্তুতি")) {
+            SwitchRow(R.drawable.ic_prayer, uiText(isBangla, "Tell me 15 minutes before", "জামাতের ১৫ মিনিট আগে জানান"), settings.remindersEnabled) {
+                actions.setReminders(it, settings.remindersOff)
+            }
+            if (settings.remindersEnabled) {
+                PrayerScheduleRepository.PRAYERS.chunked(3).forEach { row ->
+                    Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { prayer ->
+                            val on = prayer !in settings.remindersOff
+                            PrayerChip(prayerLabel(prayer, isBangla), on, Modifier.weight(1f)) {
+                                actions.setReminders(true, if (on) settings.remindersOff + prayer else settings.remindersOff - prayer)
+                            }
+                        }
+                    }
+                }
+                Hint(
+                    uiText(
+                        isBangla,
+                        "A notification without sound. A prayer that follows its Waqt, like Maghrib, is announced when its time begins.",
+                        "শব্দ ছাড়া শুধু একটি নোটিফিকেশন। মাগরিবের মতো ওয়াক্ত ধরে চলা নামাজে ওয়াক্ত শুরু হলে আসবে।"
+                    ),
+                    Modifier.padding(bottom = 12.dp)
+                )
+            }
+        }
         Group(uiText(isBangla, "Prayer times", "নামাজের সময়")) {
             ValueRow(
                 R.drawable.ic_pin,
@@ -127,6 +155,8 @@ fun SettingsScreen(bottom: Dp, isBangla: Boolean, settings: UserSettings, permis
             HorizontalDivider(color = c.line)
             SwitchRow(R.drawable.ic_dark_mode, uiText(isBangla, "Dark mode", "ডার্ক মোড"), settings.isDarkTheme, actions.setDarkTheme)
             HorizontalDivider(color = c.line)
+            ValueRow(R.drawable.ic_widget, uiText(isBangla, "Home screen widget", "হোম স্ক্রিনের উইজেট"), "", actions.addWidget)
+            HorizontalDivider(color = c.line)
             ValueRow(R.drawable.ic_play, uiText(isBangla, "Setup and test", "সেটআপ ও পরীক্ষা"), "", actions.openSetup)
         }
         if (!hasUpdate) updateCard()
@@ -152,6 +182,24 @@ private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Text(title, Modifier.padding(start = 6.dp), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = LocalAppColors.current.goldText)
         AppCard(padding = PaddingValues(horizontal = 16.dp, vertical = 2.dp), content = content)
+    }
+}
+
+@Composable
+private fun PrayerChip(label: String, on: Boolean, modifier: Modifier, onChange: () -> Unit) {
+    val c = LocalAppColors.current
+    Surface(
+        checked = on,
+        onCheckedChange = { onChange() },
+        modifier = modifier,
+        shape = CircleShape,
+        color = if (on) c.chosen else c.background,
+        contentColor = if (on) c.onChosen else c.muted,
+        border = BorderStroke(1.dp, if (on) c.chosen else c.line)
+    ) {
+        Box(Modifier.heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
+            Text(label, fontSize = 15.sp, maxLines = 1, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+        }
     }
 }
 
