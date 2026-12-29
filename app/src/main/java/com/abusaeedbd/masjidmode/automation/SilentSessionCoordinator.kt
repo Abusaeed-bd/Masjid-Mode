@@ -1,6 +1,8 @@
 package com.abusaeedbd.masjidmode.automation
 
 import com.abusaeedbd.masjidmode.data.repository.SessionRepository
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class ExactAlarmPermissionRequiredException :
     IllegalStateException("Allow exact alarms before enabling automatic Silent Mode.")
@@ -14,6 +16,7 @@ interface RestoreAlarms {
 interface SessionNotices {
     suspend fun sessionsChanged()
     suspend fun problem(error: Throwable)
+    suspend fun missed(prayerName: String)
 }
 
 /** The only entry point for starting and ending quiet sessions, so alarms, sound and notification stay in step. */
@@ -24,6 +27,8 @@ class SilentSessionCoordinator(
     private val notices: SessionNotices,
     private val now: () -> Long = System::currentTimeMillis
 ) {
+    private val prayerMutex = Mutex()
+
     suspend fun begin(
         sourceType: String,
         sourceId: String,
@@ -42,6 +47,14 @@ class SilentSessionCoordinator(
         return id
     }
 
+    /** The alarm and the overdue check may both try to start the same prayer; only the first one does. */
+    suspend fun beginPrayer(sourceId: String, prayerName: String, soundProfile: String, durationMinutes: Int) =
+        prayerMutex.withLock {
+            if (sessions.latestForSource(sourceId)?.status != "ACTIVE") {
+                begin("PRAYER", sourceId, prayerName, soundProfile, durationMinutes)
+            }
+        }
+
     /** Ended by the user. Throws when Android refuses, after arranging a retry. */
     suspend fun end(sessionId: Long) = finish(sessionId, "CANCELLED")
 
@@ -49,6 +62,9 @@ class SilentSessionCoordinator(
 
     /** Ended by leaving the mosque. */
     suspend fun leave(sessionId: Long) {
+        // History should show when it really ended.
+        sessions.activeSessionSnapshot().firstOrNull { it.id == sessionId }
+            ?.let { sessions.updateSession(it.copy(expiresAtEpochMillis = now())) }
         runCatching { finish(sessionId, "LEFT_MOSQUE") }
     }
 

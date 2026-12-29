@@ -29,6 +29,8 @@ class PrayerScheduleRepository(private val dao: PrayerScheduleDao) {
             .filter { appliesOn(it.prayerName, date) }
             .map { plan?.adjust(it, date) ?: it }
 
+    suspend fun templates(): List<PrayerScheduleEntity> = dao.getDailyTemplates()
+
     suspend fun ensureDefaultSchedules(defaultSoundProfile: String = "SILENT") {
         require(defaultSoundProfile in setOf("SILENT", "VIBRATE"))
         val existing = dao.getDailyTemplates().map { it.prayerName }.toSet()

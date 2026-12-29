@@ -15,8 +15,10 @@ class PrayerTriggerReceiver : BroadcastReceiver() {
 
         runAsync(context) { container ->
             try {
-                container.silentSessions.begin("PRAYER", "$date:$prayerName", prayerName, profile, duration)
+                container.silentSessions.beginPrayer("$date:$prayerName", prayerName, profile, duration)
             } catch (error: Exception) {
+                // Reported here, so the overdue check must not report it again.
+                container.settings.forgetPlanned("$date:$prayerName")
                 container.sessions.recordEvent(
                     AutomationEventEntity(
                         eventType = "PRAYER_ACTIVATION_FAILED",

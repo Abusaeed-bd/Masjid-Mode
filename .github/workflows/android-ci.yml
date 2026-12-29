@@ -53,7 +53,20 @@ jobs:
           path: ~/.android/debug.keystore
           key: preview-debug-keystore-v1
 
+      - name: Use the permanent signing key when it is set
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::notice::SIGNING_KEY is not set, so the preview key is used. See docs/SIGNING.md."
+            exit 0
+          fi
+          printf '%s' "$SIGNING_KEY" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/masjid-mode.p12"
+          echo "SIGNING_STORE_FILE=$RUNNER_TEMP/masjid-mode.p12" >> "$GITHUB_ENV"
+
       - name: Run unit tests and build debug APK
+        env:
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
 
       - name: Upload debug APK

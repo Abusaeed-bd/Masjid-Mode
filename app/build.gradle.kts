@@ -6,6 +6,9 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// The permanent key never enters the repository. CI provides it from GitHub Secrets; see docs/SIGNING.md.
+val signingStore: String? = System.getenv("SIGNING_STORE_FILE")?.takeIf { it.isNotBlank() }
+
 android {
     namespace = "com.abusaeedbd.masjidmode"
     compileSdk = 36
@@ -14,9 +17,19 @@ android {
         applicationId = "com.abusaeedbd.masjidmode"
         minSdk = 29
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.5.1-dev"
+        versionCode = 8
+        versionName = "0.6.0-dev"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    if (signingStore != null) {
+        val permanent = signingConfigs.create("permanent") {
+            storeFile = file(signingStore)
+            storePassword = System.getenv("SIGNING_PASSWORD")
+            keyAlias = "masjidmode"
+            keyPassword = System.getenv("SIGNING_PASSWORD")
+        }
+        buildTypes.configureEach { signingConfig = permanent }
     }
 
     buildFeatures { compose = true }

@@ -5,9 +5,14 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.abusaeedbd.masjidmode.automation.PlannedPrayer
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import com.abusaeedbd.masjidmode.domain.calendar.MoonCalendar
 import com.abusaeedbd.masjidmode.domain.ramadan.RamadanPlan
@@ -66,6 +71,7 @@ class SettingsDataStore(private val context: Context) {
         val tarawihMinutes = intPreferencesKey("tarawih_minutes")
         val khatamYear = intPreferencesKey("khatam_year")
         val khatamJuz = intPreferencesKey("khatam_juz")
+        val plannedPrayers = stringSetPreferencesKey("planned_prayers")
         fun ramadanJamaat(prayer: String) = stringPreferencesKey("ramadan_jamaat_$prayer")
     }
 
@@ -96,6 +102,62 @@ class SettingsDataStore(private val context: Context) {
         )
     }
 
+    suspend fun plannedPrayers(): List<PlannedPrayer> =
+        context.masjidSettings.data.first()[Keys.plannedPrayers].orEmpty().mapNotNull(PlannedPrayer::decode)
+
+    suspend fun savePlannedPrayers(prayers: List<PlannedPrayer>) {
+        context.masjidSettings.edit { it[Keys.plannedPrayers] = prayers.map(PlannedPrayer::encode).toSet() }
+    }
+
+    suspend fun forgetPlanned(sourceId: String) =
+        savePlannedPrayers(plannedPrayers().filterNot { it.sourceId == sourceId })
+
+    /** One setting that a backup may hold; [read] returns null for a value that is not valid. */
+    private class Restorable<T : Any>(val key: Preferences.Key<T>, val read: (Any) -> T?) {
+        fun restore(preferences: MutablePreferences, value: Any?) {
+            val valid = value?.let(read)
+            if (valid == null) preferences.remove(key) else preferences[key] = valid
+        }
+    }
+
+    private fun flag(key: Preferences.Key<Boolean>) = Restorable(key) { it as? Boolean }
+    private fun whole(key: Preferences.Key<Int>, range: IntRange) =
+        Restorable(key) { value -> (value as? Number)?.toInt()?.takeIf { it in range } }
+    private fun decimal(key: Preferences.Key<Double>, limit: Double) =
+        Restorable(key) { value -> (value as? Number)?.toDouble()?.takeIf { it in -limit..limit } }
+    private fun choice(key: Preferences.Key<String>, valid: (String) -> Boolean) =
+        Restorable(key) { value -> (value as? String)?.takeIf { runCatching { valid(it) }.getOrDefault(false) } }
+
+    private val restorable: List<Restorable<*>> = listOf(
+        choice(Keys.language) { it in setOf("en", "bn") },
+        flag(Keys.darkTheme),
+        decimal(Keys.latitude, 90.0),
+        decimal(Keys.longitude, 180.0),
+        choice(Keys.timezone) { ZoneId.of(it).id.isNotEmpty() },
+        choice(Keys.calculationMethod) { it in METHODS },
+        choice(Keys.asrMethod) { it in ASR_METHODS },
+        choice(Keys.highLatitudeRule) { it in LATITUDE_RULES },
+        whole(Keys.hijriAdjustment, -2..2),
+        choice(Keys.defaultSoundProfile) { it in setOf("SILENT", "VIBRATE") },
+        flag(Keys.autoRestoreEnabled),
+        flag(Keys.prayerAutomationEnabled),
+        whole(Keys.ramadanLengthYear, 1400..1600),
+        whole(Keys.ramadanLength, 29..30),
+        flag(Keys.tarawihEnabled),
+        whole(Keys.tarawihMinutes, 30..240),
+        whole(Keys.khatamYear, 1400..1600),
+        whole(Keys.khatamJuz, 0..30)
+    ) + RamadanPlan.PRAYERS.map { prayer -> choice(Keys.ramadanJamaat(prayer)) { LocalTime.parse(it).toString() == it } }
+
+    suspend fun exportValues(): Map<String, Any> {
+        val names = restorable.map { it.key.name }.toSet()
+        return context.masjidSettings.data.first().asMap().mapKeys { it.key.name }.filterKeys { it in names }
+    }
+
+    suspend fun restoreValues(values: Map<String, Any>) {
+        context.masjidSettings.edit { preferences -> restorable.forEach { it.restore(preferences, values[it.key.name]) } }
+    }
+
     suspend fun updateLanguage(value: String) {
         require(value in setOf("en", "bn"))
         context.masjidSettings.edit { it[Keys.language] = value }
@@ -120,8 +182,8 @@ class SettingsDataStore(private val context: Context) {
     }
 
     suspend fun updateCalculation(method: String, asrMethod: String) {
-        require(method in setOf("KARACHI", "MUSLIM_WORLD_LEAGUE", "EGYPTIAN", "UMM_AL_QURA", "MOON_SIGHTING_COMMITTEE", "NORTH_AMERICA"))
-        require(asrMethod in setOf("HANAFI", "STANDARD"))
+        require(method in METHODS)
+        require(asrMethod in ASR_METHODS)
         context.masjidSettings.edit {
             it[Keys.calculationMethod] = method
             it[Keys.asrMethod] = asrMethod
@@ -129,7 +191,7 @@ class SettingsDataStore(private val context: Context) {
     }
 
     suspend fun updateHighLatitudeRule(value: String) {
-        require(value in setOf("MIDDLE_OF_THE_NIGHT", "SEVENTH_OF_THE_NIGHT", "TWILIGHT_ANGLE"))
+        require(value in LATITUDE_RULES)
         context.masjidSettings.edit { it[Keys.highLatitudeRule] = value }
     }
 
@@ -181,5 +243,11 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun updatePrayerAutomationEnabled(enabled: Boolean) {
         context.masjidSettings.edit { it[Keys.prayerAutomationEnabled] = enabled }
+    }
+
+    private companion object {
+        val METHODS = setOf("KARACHI", "MUSLIM_WORLD_LEAGUE", "EGYPTIAN", "UMM_AL_QURA", "MOON_SIGHTING_COMMITTEE", "NORTH_AMERICA")
+        val ASR_METHODS = setOf("HANAFI", "STANDARD")
+        val LATITUDE_RULES = setOf("MIDDLE_OF_THE_NIGHT", "SEVENTH_OF_THE_NIGHT", "TWILIGHT_ANGLE")
     }
 }

@@ -14,6 +14,7 @@ import com.abusaeedbd.masjidmode.MainActivity
 import com.abusaeedbd.masjidmode.R
 import com.abusaeedbd.masjidmode.data.preferences.SettingsDataStore
 import com.abusaeedbd.masjidmode.data.repository.SessionRepository
+import com.abusaeedbd.masjidmode.ui.prayerLabel
 import com.abusaeedbd.masjidmode.ui.uiText
 import java.time.Instant
 import java.time.ZoneId
@@ -74,6 +75,24 @@ class SessionNotifier(
         )
     }
 
+    override suspend fun missed(prayerName: String) {
+        val bangla = isBangla()
+        val prayer = prayerLabel(prayerName, bangla)
+        val text = uiText(
+            bangla,
+            "The phone was off, or battery saving stopped the app. Open the app and check the setup.",
+            "ফোন বন্ধ ছিল, অথবা ব্যাটারি সেভার অ্যাপটি থামিয়ে দিয়েছিল। অ্যাপ খুলে সেটআপ দেখে নিন।"
+        )
+        post(
+            MISSED_ID,
+            builder(PROBLEM_CHANNEL, bangla)
+                .setContentTitle(uiText(bangla, "Your phone did not go quiet for $prayer", "$prayer নামাজে ফোন নীরব হয়নি"))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setAutoCancel(true)
+        )
+    }
+
     private suspend fun isBangla() = settings.settings.first().language == "bn"
 
     private fun builder(channel: String, bangla: Boolean): NotificationCompat.Builder {
@@ -102,6 +121,7 @@ class SessionNotifier(
         private const val PROBLEM_CHANNEL = "problems"
         private const val SESSION_ID = 1
         private const val PROBLEM_ID = 2
+        private const val MISSED_ID = 3
     }
 }
 

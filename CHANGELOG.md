@@ -2,6 +2,18 @@
 
 All notable changes to Masjid Mode will be documented here.
 
+## 0.6.0-dev
+
+### Added
+- Save and restore a backup file with prayer times, settings and mosques.
+- A setup step that keeps battery saving from stopping the app.
+- When an alarm never arrives, the phone goes quiet late if there is still time; otherwise a notification and
+  History say which prayer was missed.
+- Support for a permanent signing key kept in GitHub Secrets (docs/SIGNING.md).
+
+### Fixed
+- History said the sound was restored while another session still kept the phone quiet.
+
 ## 0.5.1-dev
 
 ### Changed

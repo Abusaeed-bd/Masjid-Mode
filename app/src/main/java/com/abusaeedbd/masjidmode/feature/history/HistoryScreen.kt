@@ -15,6 +15,7 @@ import com.abusaeedbd.masjidmode.R
 import com.abusaeedbd.masjidmode.ui.*
 import com.abusaeedbd.masjidmode.ui.components.*
 import com.abusaeedbd.masjidmode.ui.theme.*
+import com.abusaeedbd.masjidmode.automation.OverduePrayers
 import com.abusaeedbd.masjidmode.data.local.entity.AutomationEventEntity
 import com.abusaeedbd.masjidmode.data.local.entity.AutomationSessionEntity
 import java.time.Instant
@@ -36,14 +37,23 @@ fun HistoryScreen(
     val c = LocalAppColors.current
     val kept = sessions.filter { it.status != "FAILED" }
     val counts = (6L downTo 0L).map { today.minusDays(it) }.map { day -> day to kept.count { dateOf(it.startedAtEpochMillis) == day } }
-    val rows = (sessions.map { it.toRow(isBangla) } +
+    val rows = (sessions.map { it.toRow(isBangla, sessions) } +
         events.filter { it.result == "FAILED" && it.sessionId == null }.map {
-            HistoryRow(
-                it.eventTimestampEpochMillis,
-                uiText(isBangla, "Did not go quiet", "নীরব করা যায়নি"),
-                it.details ?: it.eventType,
-                false
-            )
+            if (it.eventType == OverduePrayers.MISSED) {
+                HistoryRow(
+                    it.eventTimestampEpochMillis,
+                    prayerLabel(it.details.orEmpty(), isBangla),
+                    uiText(isBangla, "Missed: the phone was off or stopped the app", "মিস হয়েছে: ফোন বন্ধ ছিল বা অ্যাপ থামিয়ে দিয়েছিল"),
+                    false
+                )
+            } else {
+                HistoryRow(
+                    it.eventTimestampEpochMillis,
+                    uiText(isBangla, "Did not go quiet", "নীরব করা যায়নি"),
+                    it.details ?: it.eventType,
+                    false
+                )
+            }
         }).sortedByDescending { it.at }.take(60)
 
     PageColumn(bottom) {
@@ -118,7 +128,11 @@ fun HistoryScreen(
     }
 }
 
-private fun AutomationSessionEntity.toRow(isBangla: Boolean): HistoryRow {
+private fun AutomationSessionEntity.toRow(isBangla: Boolean, all: List<AutomationSessionEntity>): HistoryRow {
+    val stayedQuiet = all.any {
+        it !== this && it.status in setOf("ACTIVE", "COMPLETED") && !it.userOverride &&
+            it.startedAtEpochMillis <= expiresAtEpochMillis && it.expiresAtEpochMillis > expiresAtEpochMillis
+    }
     val start = shortClock(timeOf(startedAtEpochMillis), isBangla)
     val end = shortClock(timeOf(expiresAtEpochMillis), isBangla)
     val detail = when {
@@ -126,6 +140,7 @@ private fun AutomationSessionEntity.toRow(isBangla: Boolean): HistoryRow {
         status == "ACTIVE" -> uiText(isBangla, "$start to $end · running now", "$start থেকে $end · এখন চলছে")
         userOverride -> uiText(isBangla, "From $start · you turned sound on", "$start থেকে · আপনি নিজে সাউন্ড চালু করেছেন")
         status == "CANCELLED" -> uiText(isBangla, "From $start · you ended it early", "$start থেকে · আপনি আগেই শেষ করেছেন")
+        stayedQuiet -> uiText(isBangla, "$start to $end · another session kept it quiet", "$start থেকে $end · এরপরও অন্য সেশনে নীরব ছিল")
         else -> uiText(isBangla, "$start to $end · sound restored", "$start থেকে $end · সাউন্ড ফিরেছে")
     }
     return HistoryRow(startedAtEpochMillis, sessionLabel(this, isBangla), detail, status != "FAILED" && status != "CANCELLED" && !userOverride)

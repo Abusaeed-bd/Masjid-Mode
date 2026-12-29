@@ -32,6 +32,7 @@ fun SetupScreen(
     steps: List<SetupStep>,
     canTest: Boolean,
     onTest: () -> Unit,
+    onRestoreBackup: () -> Unit,
     onBack: () -> Unit
 ) {
     val c = LocalAppColors.current
@@ -96,6 +97,9 @@ fun SetupScreen(
             Modifier.fillMaxWidth(),
             align = TextAlign.Center
         )
+        if (remaining > 0) {
+            SecondaryButton(uiText(isBangla, "I have a backup", "আমার ব্যাকআপ আছে"), onRestoreBackup, icon = R.drawable.ic_restore)
+        }
     }
 }
 

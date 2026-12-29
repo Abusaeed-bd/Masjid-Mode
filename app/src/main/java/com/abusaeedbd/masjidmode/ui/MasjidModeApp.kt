@@ -1,12 +1,14 @@
 package com.abusaeedbd.masjidmode.ui
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.AlarmClock
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -28,11 +30,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -62,6 +66,7 @@ import com.abusaeedbd.masjidmode.MainActivity
 import com.abusaeedbd.masjidmode.R
 import com.abusaeedbd.masjidmode.automation.automationProblemText
 import com.abusaeedbd.masjidmode.data.AppContainer
+import com.abusaeedbd.masjidmode.data.backup.Backup
 import com.abusaeedbd.masjidmode.data.local.entity.MosqueEntity
 import com.abusaeedbd.masjidmode.data.local.entity.PrayerScheduleEntity
 import com.abusaeedbd.masjidmode.data.local.entity.sessionSourceId
@@ -89,14 +94,17 @@ import com.abusaeedbd.masjidmode.feature.setup.SetupScreen
 import com.abusaeedbd.masjidmode.feature.setup.SetupStep
 import com.abusaeedbd.masjidmode.feature.welcome.WelcomeScreen
 import com.abusaeedbd.masjidmode.ui.components.AppIcon
+import com.abusaeedbd.masjidmode.ui.components.TitleText
 import com.abusaeedbd.masjidmode.ui.theme.LocalAppColors
 import com.abusaeedbd.masjidmode.ui.theme.MasjidModeTheme
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun MasjidModeApp(container: AppContainer) {
@@ -170,6 +178,9 @@ private fun MainContent(
     }
     val alarmsAllowed = remember(resumeCount) { container.prayerTriggerAlarms.canScheduleExactAlarms() }
     val notificationsAllowed = remember(resumeCount) { container.sessionNotifier.canNotify() }
+    val batteryAllowed = remember(resumeCount) {
+        context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+    }
 
     val now by produceState(LocalDateTime.now()) {
         while (true) {
@@ -201,6 +212,46 @@ private fun MainContent(
     val openNotificationSettings = {
         open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
     }
+    @SuppressLint("BatteryLife") // Silencing the phone on time is the whole purpose of the app.
+    val openBatterySettings = {
+        runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + context.packageName))
+            )
+        }.onFailure { open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+        Unit
+    }
+
+    val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            runCatching {
+                val json = container.backups.create().toJson()
+                withContext(Dispatchers.IO) {
+                    checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(json.toByteArray()) }
+                }
+            }
+                .onSuccess { say(text("Backup saved.", "ব্যাকআপ রাখা হয়েছে।")) }
+                .onFailure { say(text("Could not save the backup.", "ব্যাকআপ রাখা যায়নি।")) }
+        }
+    }
+    var backupToRestore by remember { mutableStateOf<Backup?>(null) }
+    val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    checkNotNull(context.contentResolver.openInputStream(uri)).use { Backup.parse(it.readBytes().decodeToString()) }
+                }
+            }
+                .onSuccess { backupToRestore = it }
+                .onFailure { say(text("This is not a Masjid Mode backup.", "এটা Masjid Mode-এর ব্যাকআপ ফাইল নয়।")) }
+        }
+    }
+    val pickBackup = {
+        runCatching { openBackup.launch(arrayOf("*/*")) }
+            .onFailure { say(text("No file app could be opened.", "ফাইল খোলার অ্যাপ পাওয়া যায়নি।")) }
+        Unit
+    }
+
     val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         resumeCount++
         if (!granted) openNotificationSettings()
@@ -445,6 +496,13 @@ private fun MainContent(
             else openNotificationSettings()
         },
         SetupStep(
+            text("Battery permission", "ব্যাটারির অনুমতি"),
+            text("So battery saving never stops the app.", "ব্যাটারি সেভার যেন অ্যাপ না থামায়।"),
+            batteryAllowed,
+            text("Allow in the background", "পেছনে চলার অনুমতি দিন"),
+            openBatterySettings
+        ),
+        SetupStep(
             text("Jamaat times", "জামাতের সময়"),
             text("Enter your mosque's times once.", "আপনার মসজিদের সময় একবার দিন।"),
             prayers.isNotEmpty() && prayers.none { it.needsJamaatTime },
@@ -467,6 +525,32 @@ private fun MainContent(
         }
     }
     BackHandler(enabled = page != AppPage.HOME) { goTo(if (page == AppPage.EDITOR) AppPage.PRAYER else AppPage.HOME) }
+
+    backupToRestore?.let { backup ->
+        AlertDialog(
+            onDismissRequest = { backupToRestore = null },
+            title = { TitleText(text("Restore this backup?", "এই ব্যাকআপ ফেরাবেন?"), size = 22.sp) },
+            text = {
+                Text(
+                    text(
+                        "Backup of ${fullDate(backup.date, false)}, with ${backup.mosques.size} mosques. It replaces your current times, settings and mosques.",
+                        "${fullDate(backup.date, true)}-এর ব্যাকআপ, মসজিদ ${backup.mosques.size.localDigits(true)}টি। এখনকার সময়, সেটিংস ও মসজিদের জায়গায় এগুলো বসবে।"
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    backupToRestore = null
+                    scope.launch {
+                        runCatching { container.backups.restore(backup) }
+                            .onSuccess { say(text("Backup restored.", "ব্যাকআপ ফিরে এসেছে।")) }
+                            .onFailure { say(text("Could not restore everything.", "সবকিছু ফেরানো যায়নি।")) }
+                    }
+                }) { Text(text("Restore", "ফেরান")) }
+            },
+            dismissButton = { TextButton(onClick = { backupToRestore = null }) { Text(text("Cancel", "বাতিল")) } }
+        )
+    }
 
     Scaffold(
         containerColor = LocalAppColors.current.background,
@@ -519,7 +603,7 @@ private fun MainContent(
             AppPage.HISTORY -> HistoryScreen(bottom, isBangla, today, recentSessions, recentEvents)
             AppPage.SETTINGS -> SettingsScreen(
                 bottom, isBangla, settings,
-                permissionsOk = policyAllowed && alarmsAllowed && notificationsAllowed && settings.latitude != null,
+                permissionsOk = policyAllowed && alarmsAllowed && notificationsAllowed && batteryAllowed && settings.latitude != null,
                 actions = SettingsActions(
                     setAutomation = setAutomation,
                     setSound = { profile, restore ->
@@ -538,13 +622,19 @@ private fun MainContent(
                     setHijriAdjustment = { scope.launch { container.settings.updateHijriAdjustment(it) } },
                     setLanguage = { scope.launch { container.settings.updateLanguage(it) } },
                     setDarkTheme = { scope.launch { container.settings.updateDarkTheme(it) } },
-                    openSetup = { goTo(AppPage.SETUP) }
+                    openSetup = { goTo(AppPage.SETUP) },
+                    saveBackup = {
+                        runCatching { saveBackup.launch("masjid-mode-backup-$today.json") }
+                            .onFailure { say(text("No file app could be opened.", "ফাইল রাখার অ্যাপ পাওয়া যায়নি।")) }
+                    },
+                    restoreBackup = pickBackup
                 )
             )
             AppPage.SETUP -> SetupScreen(
                 bottom, isBangla, setupSteps,
                 canTest = policyAllowed && alarmsAllowed,
                 onTest = { quietFor(1) },
+                onRestoreBackup = pickBackup,
                 onBack = { goTo(AppPage.HOME) }
             )
             AppPage.QUIET -> if (session != null) {

@@ -29,7 +29,9 @@ class SettingsActions(
     val setHijriAdjustment: (Int) -> Unit,
     val setLanguage: (String) -> Unit,
     val setDarkTheme: (Boolean) -> Unit,
-    val openSetup: () -> Unit
+    val openSetup: () -> Unit,
+    val saveBackup: () -> Unit,
+    val restoreBackup: () -> Unit
 )
 
 @Composable
@@ -98,6 +100,19 @@ fun SettingsScreen(bottom: Dp, isBangla: Boolean, settings: UserSettings, permis
             HorizontalDivider(color = c.line)
             ValueRow(R.drawable.ic_calendar, uiText(isBangla, "Hijri date", "হিজরি তারিখ"), hijri.label(settings.hijriAdjustmentDays)) { picker = Picker.HIJRI }
         }
+        Group(uiText(isBangla, "Backup", "ব্যাকআপ")) {
+            ValueRow(R.drawable.ic_save, uiText(isBangla, "Save a backup", "ব্যাকআপ রাখুন"), "", actions.saveBackup)
+            HorizontalDivider(color = c.line)
+            ValueRow(R.drawable.ic_restore, uiText(isBangla, "Restore a backup", "ব্যাকআপ ফেরান"), "", actions.restoreBackup)
+        }
+        Hint(
+            uiText(
+                isBangla,
+                "The file holds your prayer times, settings and saved mosque locations. Keep it somewhere private, such as your own Google Drive.",
+                "ফাইলে নামাজের সময়, সেটিংস আর সেভ করা মসজিদের লোকেশন থাকে। নিজের Google Drive-এর মতো ব্যক্তিগত জায়গায় রাখুন।"
+            ),
+            Modifier.padding(horizontal = 6.dp)
+        )
         Group(uiText(isBangla, "App", "অ্যাপ")) {
             ValueRow(R.drawable.ic_language, uiText(isBangla, "Language", "ভাষা"), languages.label(settings.language)) { picker = Picker.LANGUAGE }
             HorizontalDivider(color = c.line)

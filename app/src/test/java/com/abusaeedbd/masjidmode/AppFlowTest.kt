@@ -13,7 +13,12 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import com.abusaeedbd.masjidmode.data.backup.Backup
+import com.abusaeedbd.masjidmode.data.local.entity.MosqueEntity
 import java.io.File
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -97,5 +102,20 @@ class AppFlowTest {
         waitFor("হিজরি তারিখ চাঁদ দেখার")
         compose.onNodeWithContentDescription("পরের মাস").performSemanticsAction(SemanticsActions.OnClick)
         waitFor("আজকের তারিখে যান")
+
+        // A backup brings back what was changed or deleted after it was made.
+        val container = (compose.activity.application as MasjidModeApplication).container
+        runBlocking {
+            container.mosques.add(MosqueEntity(name = "Baitul Aman", latitude = 24.0, longitude = 88.5))
+            val file = container.backups.create().toJson()
+            container.mosques.remove(container.mosques.mosques.first().single().id)
+            container.settings.updateKhatam(1448, 9)
+            container.settings.updateLanguage("en")
+            container.backups.restore(Backup.parse(file))
+            assertEquals("Baitul Aman", container.mosques.mosques.first().single().name)
+            assertEquals(1, container.settings.settings.first().khatamJuz)
+            assertEquals("bn", container.settings.settings.first().language)
+            assertEquals("WAQT_START", container.prayerSchedules.templates().first { it.prayerName == "DHUHR" }.triggerBasis)
+        }
     }
 }

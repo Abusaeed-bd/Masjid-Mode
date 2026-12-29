@@ -16,7 +16,8 @@ class PrayerAutomationPlanner(
     private val settings: SettingsDataStore,
     private val schedules: PrayerScheduleRepository,
     private val calculator: PrayerTimeCalculator,
-    private val alarms: PrayerTriggerAlarmScheduler
+    private val alarms: PrayerTriggerAlarmScheduler,
+    private val overdue: OverduePrayers
 ) {
     private val mutex = Mutex()
 
@@ -27,13 +28,17 @@ class PrayerAutomationPlanner(
         val zone = ZoneId.of(prefs.timezoneId)
         val today = LocalDate.now(zone)
 
+        if (prefs.prayerAutomationEnabled) {
+            overdue.handle(settings.plannedPrayers().filter { it.triggerAt <= System.currentTimeMillis() })
+        }
+        settings.savePlannedPrayers(emptyList())
         alarms.cancelRange(today, daysAhead + 2)
         schedules.ensureDefaultSchedules(prefs.defaultSoundProfile)
         schedules.deleteRowsBefore(today.minusDays(1))
         val latitude = prefs.latitude ?: return@withLock 0
         val longitude = prefs.longitude ?: return@withLock 0
         val automationOn = prefs.prayerAutomationEnabled && prefs.autoRestoreEnabled && alarms.canScheduleExactAlarms()
-        var scheduledCount = 0
+        val planned = mutableListOf<PlannedPrayer>()
         for (offset in 0..daysAhead) {
             val date = today.plusDays(offset.toLong())
             val calculated = calculator.calculate(
@@ -68,9 +73,12 @@ class PrayerAutomationPlanner(
                     soundProfile = row.soundProfile,
                     triggerBasis = row.triggerBasis
                 )
-                if (success) scheduledCount++
+                if (success) {
+                    planned += PlannedPrayer(date.toString(), row.prayerName, triggerAt, row.silentDurationMinutes, row.soundProfile)
+                }
             }
         }
-        scheduledCount
+        settings.savePlannedPrayers(planned)
+        planned.size
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
+import com.abusaeedbd.masjidmode.data.local.entity.AutomationEventEntity
 import com.abusaeedbd.masjidmode.data.local.entity.AutomationSessionEntity
 import com.abusaeedbd.masjidmode.data.local.entity.MosqueEntity
 import com.abusaeedbd.masjidmode.data.preferences.UserSettings
@@ -104,7 +105,15 @@ class ScreensTest {
     }
 
     @Test fun setup() = draw("2-setup") {
-        SetupScreen(88.dp, true, List(6) { SetupStep("জামাতের সময়", "আপনার মসজিদের সময় একবার দিন।", it < 4, "জামাতের সময় দিন") {} }, true, {}, {})
+        SetupScreen(88.dp, true, listOf(
+            SetupStep("আপনার লোকেশন", "নামাজের সময় হিসাব করতে। এই ফোনেই থাকে।", true, "") {},
+            SetupStep("নীরব করার অনুমতি", "তালিকা থেকে Masjid Mode চালু করুন।", true, "") {},
+            SetupStep("ঠিক সময়ে চালু হওয়া", "সময়মতো নীরব হতে ও ফিরতে।", true, "") {},
+            SetupStep("নোটিফিকেশন", "ফোন নীরব থাকলে জানাতে।", true, "") {},
+            SetupStep("ব্যাটারির অনুমতি", "ব্যাটারি সেভার যেন অ্যাপ না থামায়।", false, "পেছনে চলার অনুমতি দিন") {},
+            SetupStep("জামাতের সময়", "আপনার মসজিদের সময় একবার দিন।", true, "") {},
+            SetupStep("অটোমেশন চালু", "সব শেষে একবার চালু করুন।", true, "") {}
+        ), true, {}, {}, {})
     }
 
     @Test fun home() = draw("3-home") { Home(true, 0) }
@@ -172,7 +181,7 @@ class ScreensTest {
         HistoryScreen(
             88.dp, true, now.toLocalDate(),
             listOf(session("MAGHRIB", 63, 30), session("DHUHR", 305, 30, override = true), session("FAJR", 745, 30), session("ISHA", 1355, 30), session("ASR", 1580, 30, "CANCELLED")),
-            emptyList()
+            listOf(AutomationEventEntity(1, null, "PRAYER_MISSED", "PRAYER", now.minusMinutes(175).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), "FAILED", "ASR"))
         )
     }
 
@@ -181,9 +190,11 @@ class ScreensTest {
         HistoryScreen(88.dp, false, now.toLocalDate(), listOf(manual, session("FAJR", 745, 30)), emptyList())
     }
 
-    private val settingsActions = SettingsActions({}, { _, _ -> }, {}, { _, _ -> }, {}, {}, {}, {}, {})
+    private val settingsActions = SettingsActions({}, { _, _ -> }, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {})
 
-    @Test fun settings() = draw("9-settings") {
+    @Test
+    @Config(qualifiers = "w390dp-h1200dp-xhdpi")
+    fun settings() = draw("9-settings") {
         SettingsScreen(88.dp, true, UserSettings(latitude = 24.0, longitude = 88.0, prayerAutomationEnabled = true), true, settingsActions)
     }
 

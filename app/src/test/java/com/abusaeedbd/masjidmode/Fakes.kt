@@ -34,6 +34,10 @@ class FakeNotices : SessionNotices {
     override suspend fun problem(error: Throwable) {
         problems += error
     }
+    val missed = mutableListOf<String>()
+    override suspend fun missed(prayerName: String) {
+        missed += prayerName
+    }
 }
 
 class FakeSessionDao : AutomationSessionDao {
@@ -57,8 +61,12 @@ class FakeSessionDao : AutomationSessionDao {
 }
 
 class FakeEventDao : AutomationEventDao {
+    val events = mutableListOf<AutomationEventEntity>()
     override fun observeRecent() = flowOf(emptyList<AutomationEventEntity>())
-    override suspend fun insert(event: AutomationEventEntity) = 1L
+    override suspend fun insert(event: AutomationEventEntity): Long {
+        events += event
+        return events.size.toLong()
+    }
 }
 
 class FakeScheduleDao : PrayerScheduleDao {
