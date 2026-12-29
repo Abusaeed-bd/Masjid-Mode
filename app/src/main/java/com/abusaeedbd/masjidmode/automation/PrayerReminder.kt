@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import com.abusaeedbd.masjidmode.data.local.entity.PrayerScheduleEntity
 import com.abusaeedbd.masjidmode.data.repository.PrayerScheduleRepository
 import com.abusaeedbd.masjidmode.ui.shortClock
@@ -83,8 +84,11 @@ class PrayerReminderAlarms(context: Context, private val canScheduleExact: () ->
                 .putExtra(EXTRA_QUIET_AT, reminder.quietAt ?: NONE),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        // Before Android 12 a sleeping phone lets an app wake it only once in nine minutes, and going quiet matters more.
+        val tooClose = Build.VERSION.SDK_INT < 31 && reminder.quietAt != null && reminder.quietAt - reminder.remindAt < 10 * 60_000L
         try {
-            if (canScheduleExact()) alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, reminder.remindAt, pending)
+            if (tooClose) alarmManager.setExact(AlarmManager.RTC_WAKEUP, reminder.remindAt, pending)
+            else if (canScheduleExact()) alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, reminder.remindAt, pending)
             else alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, reminder.remindAt, pending)
         } catch (_: SecurityException) {
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, reminder.remindAt, pending)

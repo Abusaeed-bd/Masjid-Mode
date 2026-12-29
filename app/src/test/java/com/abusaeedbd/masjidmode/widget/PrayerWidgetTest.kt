@@ -63,7 +63,7 @@ class PrayerWidgetTest {
     fun everyShapeFits() {
         val soon = model(at(18, 25)).copy(countTo = System.currentTimeMillis() + 80 * 60_000)
         draw("14-widget-full", soon, WidgetShape.FULL, 340, 164)
-        draw("14-widget-wide", soon, WidgetShape.WIDE, 340, 96)
+        draw("14-widget-wide", soon, WidgetShape.WIDE, 340, 80)
         draw("14-widget-small", soon, WidgetShape.SMALL, 160, 130)
         draw("14-widget-empty", WidgetModel.of(emptyList(), null, at(9, 0), zone, true), WidgetShape.FULL, 340, 164)
         draw("14-widget-en", model(at(12, 0), bangla = false).copy(countTo = System.currentTimeMillis() + 90 * 60_000), WidgetShape.FULL, 340, 164)

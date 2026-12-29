@@ -3,6 +3,7 @@ package com.abusaeedbd.masjidmode.feature.qibla
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -49,6 +50,7 @@ fun QiblaScreen(bottom: Dp, isBangla: Boolean, bearing: Float?, heading: Heading
 
         val known = heading as? Heading.Known
         val turn = known?.let { Qibla.turn(it.degrees, bearing) }
+        val fromNorth = minOf(bearing, 360 - bearing)
         val aligned = known != null && Qibla.isAligned(known.degrees, bearing)
         AppCard(padding = PaddingValues(18.dp)) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -68,8 +70,8 @@ fun QiblaScreen(bottom: Dp, isBangla: Boolean, bearing: Float?, heading: Heading
                     when {
                         heading == Heading.Missing -> uiText(
                             isBangla,
-                            "Find north another way; the Qibla is ${degrees(bearing, false)} clockwise from it.",
-                            "উত্তর দিক অন্যভাবে বের করুন। সেখান থেকে ডানে ${degrees(bearing, true)} ঘুরলে কিবলা।"
+                            "Face north, then turn ${if (bearing > 180) "left" else "right"} ${degrees(fromNorth, false)}.",
+                            "উত্তর দিকে মুখ করে ${if (bearing > 180) "বামে" else "ডানে"} ${degrees(fromNorth, true)} ঘুরলেই কিবলা।"
                         )
                         turn == null -> " "
                         aligned -> uiText(isBangla, "The top of your phone points at it", "ফোনের মাথা যেদিকে, কিবলা সেদিকে")
@@ -143,7 +145,7 @@ private fun Dial(isBangla: Boolean, heading: Float, bearing: Float, aligned: Boo
             }
             OnRing(bearing, 116.dp, heading) {
                 Box(
-                    Modifier.size(48.dp).clip(CircleShape).background(if (aligned) c.gold else c.band),
+                    Modifier.size(48.dp).clip(CircleShape).background(if (aligned) c.gold else c.band).border(1.5.dp, c.gold, CircleShape),
                     contentAlignment = Alignment.Center
                 ) { AppIcon(R.drawable.ic_kaaba, if (aligned) c.band else c.heroTime, 28.dp) }
             }

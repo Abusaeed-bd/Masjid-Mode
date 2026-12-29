@@ -149,6 +149,8 @@ internal fun widgetViews(context: Context, model: WidgetModel, shape: WidgetShap
             setChronometerCountDown(R.id.widget_chronometer, true)
             setChronometer(R.id.widget_chronometer, SystemClock.elapsedRealtime() + it - System.currentTimeMillis(), null, true)
         }
+        // One row on the home screen has no room for a third line.
+        if (shape == WidgetShape.WIDE) setViewVisibility(R.id.widget_label, View.GONE)
         if (shape != WidgetShape.SMALL) {
             val shown = shape == WidgetShape.FULL && model.prayers.size == COLUMNS.size
             setViewVisibility(R.id.widget_strip, if (shown) View.VISIBLE else View.GONE)
