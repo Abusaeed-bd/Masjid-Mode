@@ -3,12 +3,7 @@ package com.abusaeedbd.masjidmode.automation
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.abusaeedbd.masjidmode.MasjidModeApplication
 import com.abusaeedbd.masjidmode.data.local.entity.AutomationEventEntity
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 
 class PrayerTriggerReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -17,31 +12,24 @@ class PrayerTriggerReceiver : BroadcastReceiver() {
         val prayerName = intent.getStringExtra(PrayerTriggerAlarmScheduler.EXTRA_PRAYER_NAME) ?: return
         val duration = intent.getIntExtra(PrayerTriggerAlarmScheduler.EXTRA_DURATION_MINUTES, 30)
         val profile = intent.getStringExtra(PrayerTriggerAlarmScheduler.EXTRA_SOUND_PROFILE) ?: "SILENT"
-        val basis = intent.getStringExtra(PrayerTriggerAlarmScheduler.EXTRA_TRIGGER_BASIS) ?: "WAQT_START"
-        val app = context.applicationContext as? MasjidModeApplication ?: return
 
-        val pendingResult = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        runAsync(context) { container ->
             try {
-                app.container.silentSessions.begin(
-                    sourceType = "PRAYER",
-                    sourceId = "$date:$prayerName",
-                    sourceLabel = prayerName,
-                    soundProfile = profile,
-                    durationMinutes = duration
-                )
+                container.silentSessions.beginPrayer("$date:$prayerName", prayerName, profile, duration)
             } catch (error: Exception) {
-                app.container.sessions.recordEvent(
+                // Reported here, so the overdue check must not report it again.
+                container.settings.forgetPlanned("$date:$prayerName")
+                container.sessions.recordEvent(
                     AutomationEventEntity(
                         eventType = "PRAYER_ACTIVATION_FAILED",
                         sourceType = "PRAYER",
                         result = "FAILED",
-                        details = "$prayerName · $basis · ${error.message ?: "Activation failed"}"
+                        details = "$prayerName · ${error.message ?: "Activation failed"}"
                     )
                 )
+                container.sessionNotifier.problem(error)
             } finally {
-                runCatching { app.container.prayerAutomationPlanner.rebuildNextDays() }
-                pendingResult.finish()
+                runCatching { container.prayerAutomationPlanner.rebuildNextDays() }
             }
         }
     }

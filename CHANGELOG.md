@@ -2,6 +2,94 @@
 
 All notable changes to Masjid Mode will be documented here.
 
+## 0.7.0-dev
+
+### Added
+- Updates inside the app: it looks for a newer build on GitHub Releases once a day, or when asked, checks the
+  file and hands it to Android to install.
+
+## 0.6.0-dev
+
+### Changed
+- New light theme: deep green above and below with white cards between, a countdown ring on Home, a floating
+  navigation bar and a new two-colour icon family.
+- The welcome scene shows for a moment when the app opens; a tap skips it.
+
+### Added
+- Save and restore a backup file with prayer times, settings and mosques.
+- A setup step that keeps battery saving from stopping the app.
+- When an alarm never arrives, the phone goes quiet late if there is still time; otherwise a notification and
+  History say which prayer was missed.
+- Support for a permanent signing key kept in GitHub Secrets (docs/SIGNING.md).
+
+### Fixed
+- History said the sound was restored while another session still kept the phone quiet.
+
+## 0.5.1-dev
+
+### Changed
+- Hijri days in the calendar use English digits.
+
+## 0.5.0-dev
+
+### Added
+- Ramadan page: Sehri and Iftar countdown and timetable, separate Jamaat times that end with the month,
+  Tarawih mode, a Sehri alarm in the phone's clock app, a khatam counter, and moon sighting corrections.
+- Calendar with English, Hijri and Bangla dates and special days.
+
+### Fixed
+- Hijri dates in Bangladesh were one day ahead of the national moon sighting.
+
+## 0.4.1-dev
+
+### Added
+- Go quiet now: set your own length, from 5 minutes to 3 hours.
+
+### Fixed
+- The language button on the welcome page was cut off on some phones.
+- Home ticks a prayer only when the phone really went quiet for it.
+- Sessions you start are named in the current language.
+- "Today" was cut off in the weekly history.
+
+## 0.4.0-dev
+
+### Changed
+- Whole app redesigned: cream, forest green and gold, with Bangla typefaces, numerals and parts of the day.
+- New logo and launcher icon: one line that runs from the phone's edge into a minaret, a dome and a mihrab.
+- Prayer times are edited on their own page, which states exactly when the phone will be quiet.
+- History lists quiet sessions day by day with a weekly summary.
+
+### Added
+- Welcome page, a live "Your phone is quiet" page with time left, and quick 15, 30 and 60 minute sessions.
+- Each saved mosque can be switched off without deleting it.
+
+## 0.3.0-dev
+
+### Added
+- Setup checklist with a 1-minute test, replacing the Automation Health screen.
+- Notification during quiet sessions with a "Restore sound now" button.
+- Separate Jumu'ah time, and an on/off switch for each prayer.
+- "I am at the mosque now" button to save a mosque's location.
+
+### Changed
+- New launcher icon and in-app logo: a muted phone inside a mosque. The old icon was cropped by round launchers.
+- Bangla is the default language.
+- New schedules wait for the user's Jamaat time (Maghrib follows Waqt). Jamaat times are never guessed.
+- GPS mosque detection needs a one-minute stay and only acts around prayer times.
+
+### Fixed
+- Jamaat time and other prayer choices were lost the next day.
+- A failed sound restore left the phone silent with no retry or warning.
+- The next session silenced a phone the user had turned back on.
+- A Vibrate profile made an already silent phone louder.
+- Reopening the app inside a mosque restarted a session the user had ended.
+- Adding an NFC tag turned off GPS detection for that mosque.
+- The Back button closed the app, and History opened the wrong screen.
+- Saving a prayer without a Jamaat time failed with no visible reason; the editor now shows one time field and a clear message.
+- A wrong AM/PM choice is corrected for each prayer.
+- Dark mode on Home, status bar icons and purple Material colours.
+- After Isha, Home asked for setup instead of showing Fajr.
+
 ## [Unreleased] — Development branch
 
 ### Added

@@ -1,0 +1,31 @@
+package com.abusaeedbd.masjidmode.automation
+
+import com.abusaeedbd.masjidmode.data.local.entity.PrayerScheduleEntity
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+/** Mosque detection only silences the phone around a prayer, so living beside a mosque does not mute it all day. */
+object MosquePrayerWindow {
+    private const val FALLBACK_MINUTES = 60
+
+    /**
+     * Minutes to stay quiet from [now], or null when no prayer is near.
+     * With no prayer times configured there is nothing to compare against, so a fixed session is used.
+     */
+    fun quietMinutes(date: LocalDate, now: LocalDateTime, rows: List<PrayerScheduleEntity>): Int? {
+        val windows = rows.mapNotNull { row ->
+            val jamaat = row.jamaatTime?.let(LocalTime::parse)
+            val waqt = row.waqtTime?.let(LocalTime::parse)
+            when {
+                jamaat != null -> date.atTime(jamaat).let { it.minusMinutes(45) to it.plusMinutes(maxOf(45, row.silentDurationMinutes).toLong()) }
+                waqt != null -> date.atTime(waqt).let { it.minusMinutes(15) to it.plusMinutes(90) }
+                else -> null
+            }
+        }
+        if (windows.isEmpty()) return FALLBACK_MINUTES
+        val end = windows.filter { (start, end) -> !now.isBefore(start) && now.isBefore(end) }
+            .maxOfOrNull { it.second } ?: return null
+        return java.time.Duration.between(now, end).toMinutes().toInt().coerceAtLeast(1)
+    }
+}

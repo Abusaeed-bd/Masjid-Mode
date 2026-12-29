@@ -1,18 +1,34 @@
 package com.abusaeedbd.masjidmode.automation
 
-import com.abusaeedbd.masjidmode.data.preferences.SettingsDataStore
 import com.abusaeedbd.masjidmode.data.repository.SessionRepository
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class ExactAlarmPermissionRequiredException :
     IllegalStateException("Allow exact alarms before enabling automatic Silent Mode.")
 
+interface RestoreAlarms {
+    fun canScheduleExactAlarms(): Boolean
+    fun scheduleRestore(sessionId: Long, expiresAtEpochMillis: Long)
+    fun cancelRestore(sessionId: Long)
+}
+
+interface SessionNotices {
+    suspend fun sessionsChanged()
+    suspend fun problem(error: Throwable)
+    suspend fun missed(prayerName: String)
+}
+
+/** The only entry point for starting and ending quiet sessions, so alarms, sound and notification stay in step. */
 class SilentSessionCoordinator(
     private val soundStateManager: SoundStateManager,
-    private val alarmScheduler: AutomationAlarmScheduler,
+    private val alarms: RestoreAlarms,
     private val sessions: SessionRepository,
-    private val settings: SettingsDataStore
+    private val notices: SessionNotices,
+    private val now: () -> Long = System::currentTimeMillis
 ) {
+    private val prayerMutex = Mutex()
+
     suspend fun begin(
         sourceType: String,
         sourceId: String,
@@ -20,32 +36,64 @@ class SilentSessionCoordinator(
         soundProfile: String,
         durationMinutes: Int
     ): Long {
-        check(settings.settings.first().autoRestoreEnabled) {
-            "Automatic restoration must remain enabled for safe Silent Mode sessions."
-        }
-        if (!alarmScheduler.canScheduleExactAlarms()) throw ExactAlarmPermissionRequiredException()
+        // A session left over from a failed restore must not become the baseline for a new one.
+        recover()
+        if (!alarms.canScheduleExactAlarms()) throw ExactAlarmPermissionRequiredException()
 
-        val id = soundStateManager.startSession(
-            sourceType = sourceType,
-            sourceId = sourceId,
-            sourceLabel = sourceLabel,
-            soundProfile = soundProfile,
-            durationMinutes = durationMinutes
-        )
-        val session = sessions.activeSessionSnapshot().firstOrNull { it.id == id }
-        val scheduled = session != null && alarmScheduler.scheduleRestore(id, session.expiresAtEpochMillis)
-        if (!scheduled) {
-            soundStateManager.endSession(id, reason = "RESTORE_ALARM_UNAVAILABLE")
-            alarmScheduler.cancelRestore(id)
-            throw IllegalStateException("The restore alarm could not be scheduled; Silent Mode was rolled back.")
-        }
+        val id = soundStateManager.startSession(sourceType, sourceId, sourceLabel, soundProfile, durationMinutes)
+        sessions.activeSessionSnapshot().firstOrNull { it.id == id }
+            ?.let { alarms.scheduleRestore(id, it.expiresAtEpochMillis) }
+        notices.sessionsChanged()
         return id
     }
 
-    suspend fun end(sessionId: Long) {
-        // Keep the deadline alarm until the sound-state transition succeeds.
-        // If Android blocks restoration, the active session and its retry deadline remain intact.
-        soundStateManager.endSession(sessionId, reason = "CANCELLED")
-        alarmScheduler.cancelRestore(sessionId)
+    /** The alarm and the overdue check may both try to start the same prayer; only the first one does. */
+    suspend fun beginPrayer(sourceId: String, prayerName: String, soundProfile: String, durationMinutes: Int) =
+        prayerMutex.withLock {
+            if (sessions.latestForSource(sourceId)?.status != "ACTIVE") {
+                begin("PRAYER", sourceId, prayerName, soundProfile, durationMinutes)
+            }
+        }
+
+    /** Ended by the user. Throws when Android refuses, after arranging a retry. */
+    suspend fun end(sessionId: Long) = finish(sessionId, "CANCELLED")
+
+    suspend fun endAll() = sessions.activeSessionSnapshot().forEach { end(it.id) }
+
+    /** Ended by leaving the mosque. */
+    suspend fun leave(sessionId: Long) {
+        // History should show when it really ended.
+        sessions.activeSessionSnapshot().firstOrNull { it.id == sessionId }
+            ?.let { sessions.updateSession(it.copy(expiresAtEpochMillis = now())) }
+        runCatching { finish(sessionId, "LEFT_MOSQUE") }
+    }
+
+    /** Ends overdue sessions and re-arms the rest. Safe to call at any time. */
+    suspend fun recover() {
+        sessions.activeSessionSnapshot().forEach { session ->
+            if (session.expiresAtEpochMillis <= now()) {
+                runCatching { finish(session.id, "EXPIRED") }
+            } else {
+                alarms.scheduleRestore(session.id, session.expiresAtEpochMillis)
+            }
+        }
+        notices.sessionsChanged()
+    }
+
+    private suspend fun finish(sessionId: Long, reason: String) {
+        try {
+            soundStateManager.endSession(sessionId, reason)
+        } catch (error: Exception) {
+            // Never leave the phone silent without trying again and telling the user.
+            alarms.scheduleRestore(sessionId, now() + RETRY_MILLIS)
+            notices.problem(error)
+            throw error
+        }
+        alarms.cancelRestore(sessionId)
+        notices.sessionsChanged()
+    }
+
+    companion object {
+        const val RETRY_MILLIS = 5 * 60_000L
     }
 }

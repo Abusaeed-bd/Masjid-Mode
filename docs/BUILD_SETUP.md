@@ -22,7 +22,7 @@ The actual build configuration in `gradle/libs.versions.toml` and `app/build.gra
 
 ## Open the project
 
-1. Clone the repository and check out `development/core-foundation` for the current implementation.
+1. Clone the repository.
 2. Open the repository root in Android Studio.
 3. Use an Android Studio release compatible with the pinned Android Gradle Plugin and JDK 17.
 4. Install Android SDK Platform 36 and Build Tools 36.0.0 when prompted.

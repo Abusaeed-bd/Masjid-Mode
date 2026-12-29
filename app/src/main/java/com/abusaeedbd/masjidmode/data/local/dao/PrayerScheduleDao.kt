@@ -10,10 +10,10 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface PrayerScheduleDao {
-    @Query("SELECT * FROM prayer_schedules WHERE scheduleDate = '' ORDER BY CASE prayerName WHEN 'FAJR' THEN 1 WHEN 'DHUHR' THEN 2 WHEN 'ASR' THEN 3 WHEN 'MAGHRIB' THEN 4 WHEN 'ISHA' THEN 5 ELSE 6 END")
+    @Query("SELECT * FROM prayer_schedules WHERE scheduleDate = '' ORDER BY CASE prayerName WHEN 'FAJR' THEN 1 WHEN 'DHUHR' THEN 2 WHEN 'JUMUAH' THEN 3 WHEN 'ASR' THEN 4 WHEN 'MAGHRIB' THEN 5 WHEN 'ISHA' THEN 6 ELSE 7 END")
     fun observeDailyTemplates(): Flow<List<PrayerScheduleEntity>>
 
-    @Query("SELECT * FROM prayer_schedules WHERE scheduleDate = :date ORDER BY CASE prayerName WHEN 'FAJR' THEN 1 WHEN 'DHUHR' THEN 2 WHEN 'ASR' THEN 3 WHEN 'MAGHRIB' THEN 4 WHEN 'ISHA' THEN 5 ELSE 6 END")
+    @Query("SELECT * FROM prayer_schedules WHERE scheduleDate = :date ORDER BY CASE prayerName WHEN 'FAJR' THEN 1 WHEN 'DHUHR' THEN 2 WHEN 'JUMUAH' THEN 3 WHEN 'ASR' THEN 4 WHEN 'MAGHRIB' THEN 5 WHEN 'ISHA' THEN 6 ELSE 7 END")
     fun observeOverrides(date: String): Flow<List<PrayerScheduleEntity>>
 
     @Query("SELECT * FROM prayer_schedules WHERE scheduleDate = :date")
@@ -37,9 +37,9 @@ interface PrayerScheduleDao {
     @Query("UPDATE prayer_schedules SET soundProfile = :profile, updatedAtEpochMillis = :updatedAt")
     suspend fun updateAllSoundProfiles(profile: String, updatedAt: Long)
 
-    @Query("DELETE FROM prayer_schedules WHERE id = :id")
-    suspend fun deleteById(id: Long)
+    @Query("DELETE FROM prayer_schedules WHERE prayerName = :prayerName AND scheduleDate != ''")
+    suspend fun deleteDatedRows(prayerName: String)
 
-    @Query("SELECT COUNT(*) FROM prayer_schedules WHERE scheduleDate = ''")
-    suspend fun countDailyTemplates(): Int
+    @Query("DELETE FROM prayer_schedules WHERE scheduleDate != '' AND scheduleDate < :date")
+    suspend fun deleteRowsBefore(date: String)
 }

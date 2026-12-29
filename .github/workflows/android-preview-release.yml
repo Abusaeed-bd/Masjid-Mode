@@ -40,22 +40,46 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.6.0'
+      # Same debug key for every preview, so a new APK installs over the old one and keeps its data.
+      - name: Reuse the preview signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: preview-debug-keystore-v1
+
+      - name: Use the permanent signing key when it is set
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::notice::SIGNING_KEY is not set, so the preview key is used. See docs/SIGNING.md."
+            exit 0
+          fi
+          printf '%s' "$SIGNING_KEY" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/masjid-mode.p12"
+          echo "SIGNING_STORE_FILE=$RUNNER_TEMP/masjid-mode.p12" >> "$GITHUB_ENV"
+
       - name: Build installable debug APK
+        env:
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: gradle --no-daemon :app:assembleDebug
+      # The app looks for this file name: the number is the versionCode. The text is shown in the app.
+      - name: Name the APK after its version
+        id: version
+        run: |
+          code=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts)
+          name=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
+          test -n "$code" && test -n "$name"
+          cp app/build/outputs/apk/debug/app-debug.apk "masjid-mode-$code.apk"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: preview-${{ github.run_number }}
-          name: Masjid Mode Preview ${{ github.run_number }}
+          name: Masjid Mode ${{ steps.version.outputs.name }}
           prerelease: true
-          generate_release_notes: true
           fail_on_unmatched_files: true
-          files: app/build/outputs/apk/debug/app-debug.apk
-          body: |
-            Installable debug-signed developer preview for on-device testing.
-
-            This branch contains prayer calculation and local schedules, exact-alarm prayer/restoration scheduling, Silent/Vibrate session handling, GPS geofencing, QR scanning, foreground NFC reading, and activity/health screens. Background behavior, exact alarm delivery, ringer restoration and geofence reliability must be verified on physical devices and may vary by Android version and manufacturer.
-
-            This is not a Play Store release. Do not rely on it as a safety-critical alarm.
+          files: masjid-mode-${{ steps.version.outputs.code }}.apk
+          body_path: docs/WHATS_NEW.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

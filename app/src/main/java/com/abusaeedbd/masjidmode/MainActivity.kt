@@ -5,7 +5,7 @@ import android.nfc.Tag
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.core.view.WindowCompat
+import androidx.activity.enableEdgeToEdge
 import com.abusaeedbd.masjidmode.ui.MasjidModeApp
 
 class MainActivity : ComponentActivity() {
@@ -13,11 +13,8 @@ class MainActivity : ComponentActivity() {
     @Volatile private var nfcTagListener: ((String) -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = true
-            isAppearanceLightNavigationBars = true
-        }
         nfcAdapter = NfcAdapter.getDefaultAdapter(this)
         val container = (application as MasjidModeApplication).container
         setContent {

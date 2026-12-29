@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import com.abusaeedbd.masjidmode.data.repository.PrayerScheduleRepository
 import java.time.LocalDate
 
 class PrayerTriggerAlarmScheduler(context: Context) {
@@ -58,7 +59,7 @@ class PrayerTriggerAlarmScheduler(context: Context) {
     fun cancelRange(startDate: LocalDate, days: Int = 4) {
         for (offset in -1 until days) {
             val date = startDate.plusDays(offset.toLong())
-            listOf("FAJR", "DHUHR", "ASR", "MAGHRIB", "ISHA").forEach { cancel(date, it) }
+            PrayerScheduleRepository.PRAYERS.forEach { cancel(date, it) }
         }
     }
 

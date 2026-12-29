@@ -4,7 +4,7 @@ Thank you for considering a contribution.
 
 ## Before you start
 
-- Read the [README](README.md), [SRS](docs/SRS.md), and [Technical Specification](docs/TECHNICAL_SPECIFICATION.md).
+- Read the [README](README.md) and [SRS](docs/SRS.md).
 - Check existing Issues before starting substantial work.
 - For a large change, open an Issue first to discuss scope and design.
 

@@ -1,515 +1,372 @@
 package com.abusaeedbd.masjidmode.feature.home
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.ArrowForward
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.VolumeOff
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import com.abusaeedbd.masjidmode.ui.PrayerScheduleUi
-import com.abusaeedbd.masjidmode.ui.uiText
-import java.time.Duration
-import java.time.LocalDate
+import androidx.compose.ui.unit.*
+import com.abusaeedbd.masjidmode.R
+import com.abusaeedbd.masjidmode.ui.*
+import com.abusaeedbd.masjidmode.ui.components.*
+import com.abusaeedbd.masjidmode.ui.theme.*
+import com.abusaeedbd.masjidmode.data.local.entity.AutomationSessionEntity
+import com.abusaeedbd.masjidmode.domain.calendar.MoonCalendar
+import java.time.Instant
 import java.time.LocalDateTime
-import java.time.LocalTime
-import java.time.chrono.HijrahDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-import kotlinx.coroutines.delay
+import java.time.ZoneId
 
 @Composable
 fun HomeScreen(
-    contentPadding: PaddingValues,
+    bottom: Dp,
     isBangla: Boolean,
-    mosqueCount: Int,
-    prayerSchedules: List<PrayerScheduleUi>,
-    hijriAdjustmentDays: Int,
+    now: LocalDateTime,
+    prayers: List<PrayerScheduleUi>,
+    /** Keys of today's prayers during which the phone really went quiet. */
+    quietToday: Set<String>,
+    moon: MoonCalendar,
+    ramadanText: String,
+    automationOn: Boolean,
+    setupStepsLeft: Int,
+    session: AutomationSessionEntity?,
+    onOpenSetup: () -> Unit,
     onOpenPrayer: () -> Unit,
-    onOpenMosques: () -> Unit,
-    onOpenSession: () -> Unit,
-    onOpenHealth: () -> Unit
+    onOpenQuiet: () -> Unit,
+    onOpenRamadan: () -> Unit,
+    onOpenCalendar: () -> Unit,
+    onQuietFor: (Int) -> Unit,
+    timerOpenAtFirst: Boolean = false,
+    updateReady: Boolean = false,
+    onOpenUpdate: () -> Unit = {}
 ) {
-    val today by produceState(initialValue = LocalDate.now()) {
-        while (true) {
-            value = LocalDate.now()
-            delay(60_000L)
-        }
-    }
-    val clock by produceState(initialValue = LocalDateTime.now()) {
-        while (true) {
-            value = LocalDateTime.now()
-            delay(1_000L)
-        }
-    }
-
-    val gregorianDate = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH).format(today)
-    val weekday = DateTimeFormatter.ofPattern("EEEE", Locale.ENGLISH).format(today).uppercase(Locale.ENGLISH)
-    val hijriDate = DateTimeFormatter.ofPattern("d MMM yyyy 'AH'", Locale.ENGLISH)
-        .format(HijrahDate.from(today.plusDays(hijriAdjustmentDays.toLong())))
-
-    val nextPrayer = prayerSchedules.mapNotNull { prayer ->
-        val time = parsePrayerTime(prayer.waqtStart) ?: return@mapNotNull null
-        if (!time.isAfter(clock.toLocalTime())) return@mapNotNull null
-        prayer to time
-    }.minByOrNull { it.second }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(contentPadding)
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFFEAF7EF), Color(0xFFF7FCF8), Color(0xFFE9F6ED))
-                )
-            )
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(178.dp)
-                .clip(RoundedCornerShape(26.dp))
-        ) {
-            MosqueHeaderBackdrop(Modifier.fillMaxSize())
+    val c = LocalAppColors.current
+    val next = nextPrayer(prayers, now.toLocalTime())
+    Box(Modifier.fillMaxSize().background(c.background)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Box(Modifier.fillMaxWidth().clip(BandShape).background(c.band)) {
+                Box(Modifier.matchParentSize()) {
+                    Ornament(c.heroGold, 0.16f, 300.dp, Modifier.align(Alignment.TopEnd), 110.dp, (-90).dp)
+                    Skyline(c.hero, Modifier.fillMaxWidth().align(Alignment.BottomCenter), alpha = 0.55f)
+                }
+                Column(
+                    Modifier.statusBarsPadding().padding(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 26.dp + CARD_OVERLAP),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    Greeting(isBangla, now, moon)
+                    if (setupStepsLeft > 0) SetupCard(isBangla, setupStepsLeft, onOpenSetup)
+                    if (session != null) QuietHero(isBangla, now, session, onOpenQuiet) else NextHero(isBangla, now, prayers, next, automationOn, onOpenPrayer)
+                }
+            }
             Column(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .fillMaxWidth()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                Modifier.offset(y = -CARD_OVERLAP).padding(start = 18.dp, end = 18.dp, bottom = bottom),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    BrandMark()
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(1.dp)
-                    ) {
-                        Text(
-                            "Masjid Mode",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color(0xFF124B35),
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text("Your Phone, Silent.", style = MaterialTheme.typography.labelMedium, color = Color(0xFF244F3C))
-                        Text("Your Prayer, Undisturbed.", style = MaterialTheme.typography.labelMedium, color = Color(0xFF244F3C))
-                    }
-                    Surface(
-                        shape = CircleShape,
-                        color = Color(0xBFFFFFFF),
-                        border = BorderStroke(1.dp, Color(0x66FFFFFF))
-                    ) {
-                        Icon(
-                            Icons.Filled.Security,
-                            contentDescription = uiText(isBangla, "Automation status", "অটোমেশন অবস্থা"),
-                            tint = Color(0xFF087A52),
-                            modifier = Modifier.padding(10.dp)
-                        )
+                if (updateReady) UpdateNotice(isBangla, onOpenUpdate)
+                HomeCards(bottom, isBangla, now, prayers, next, quietToday, ramadanText, setupStepsLeft, onOpenPrayer, onOpenRamadan, onOpenCalendar, onQuietFor, timerOpenAtFirst)
+            }
+        }
+        StatusStrip()
+    }
+}
+
+/** How far the prayer times reach up into the green band. */
+private val CARD_OVERLAP = 40.dp
+
+@Composable
+private fun Greeting(isBangla: Boolean, now: LocalDateTime, moon: MoonCalendar) {
+    val c = LocalAppColors.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            PageTitle(uiText(isBangla, "Assalamu Alaikum", "আসসালামু আলাইকুম"))
+            Text(
+                gregorianDate(now.toLocalDate(), isBangla) + " · " + hijriDate(now.toLocalDate(), moon, isBangla),
+                fontSize = 15.sp,
+                color = c.navigationOff
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        AppLogo(46.dp)
+    }
+}
+
+@Composable
+private fun ColumnScope.HomeCards(
+    bottom: Dp,
+    isBangla: Boolean,
+    now: LocalDateTime,
+    prayers: List<PrayerScheduleUi>,
+    next: PrayerScheduleUi?,
+    quietToday: Set<String>,
+    ramadanText: String,
+    setupStepsLeft: Int,
+    onOpenPrayer: () -> Unit,
+    onOpenRamadan: () -> Unit,
+    onOpenCalendar: () -> Unit,
+    onQuietFor: (Int) -> Unit,
+    timerOpenAtFirst: Boolean
+) {
+    val c = LocalAppColors.current
+    var timerOpen by rememberSaveable { mutableStateOf(timerOpenAtFirst) }
+    AppCard(padding = PaddingValues(8.dp), onClick = onOpenPrayer) {
+        Row {
+            prayers.forEach { prayer ->
+                val isNext = prayer.key == next?.key
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(19.dp))
+                        .background(if (isNext) c.chosen else Color.Transparent)
+                        .padding(vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        prayerLabel(prayer.key, isBangla),
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        fontWeight = if (isNext) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (isNext) c.onChosen else c.muted
+                    )
+                    TitleText(prayer.shownTime?.let { shortClock(it, isBangla) } ?: "–", size = 18.sp, color = if (isNext) c.onChosenStrong else c.ink)
+                    AppIcon(
+                        when {
+                            prayer.key in quietToday -> R.drawable.ic_check
+                            isNext && prayer.quietFrom != null -> R.drawable.ic_mute
+                            prayer.quietFrom?.isAfter(now.toLocalTime()) == true -> R.drawable.ic_mute
+                            else -> R.drawable.ic_minus
+                        },
+                        if (isNext) c.onChosen else c.icon,
+                        18.dp
+                    )
+                }
+            }
+        }
+    }
+
+    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        LinkCard(R.drawable.ic_lantern, uiText(isBangla, "Ramadan", "রমজান"), ramadanText, Modifier.weight(1f).fillMaxHeight(), onOpenRamadan)
+        LinkCard(
+            R.drawable.ic_calendar,
+            uiText(isBangla, "Calendar", "ক্যালেন্ডার"),
+            banglaDate(now.toLocalDate(), isBangla),
+            Modifier.weight(1f).fillMaxHeight(),
+            onOpenCalendar
+        )
+    }
+
+    AppCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            AppIcon(R.drawable.ic_mute, c.icon)
+            TitleText(uiText(isBangla, "Go quiet now", "এখনই নীরব করুন"))
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(15, 30, 60).forEach { minutes ->
+                Surface(
+                    onClick = { onQuietFor(minutes) },
+                    modifier = Modifier.weight(1f),
+                    shape = CircleShape,
+                    color = c.greenSoft,
+                    contentColor = c.title
+                ) {
+                    Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                        Text(minutesText(minutes, isBangla), fontWeight = FontWeight.SemiBold)
                     }
                 }
-                Spacer(Modifier.height(34.dp))
-                Text(
-                    uiText(isBangla, "Assalamu Alaikum", "আসসালামু আলাইকুম"),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF124B35)
-                )
-                Text(
-                    uiText(isBangla, "Make room for a quieter, more focused prayer.", "নামাজের সময় আপনার ফোন রাখুন নীরব ও নির্বিঘ্ন।"),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF385F4B)
-                )
             }
         }
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DateGlassCard(
-                modifier = Modifier.weight(1f),
-                label = "GREGORIAN",
-                date = gregorianDate,
-                weekday = weekday,
-                icon = Icons.Filled.CalendarMonth
-            )
-            DateGlassCard(
-                modifier = Modifier.weight(1f),
-                label = "HIJRI",
-                date = hijriDate,
-                weekday = weekday,
-                icon = Icons.Filled.AccessTime
-            )
+        Spacer(Modifier.height(10.dp))
+        if (timerOpen) {
+            Spacer(Modifier.height(8.dp))
+            QuietTimer(bottom, isBangla, now, onQuietFor)
+        } else {
+            SecondaryButton(uiText(isBangla, "Set your own time", "নিজে সময় ঠিক করুন"), { timerOpen = true }, icon = R.drawable.ic_clock)
         }
+    }
 
-        NextPrayerCard(
-            isBangla = isBangla,
-            prayer = nextPrayer?.first,
-            time = nextPrayer?.second,
-            jamaat = nextPrayer?.first?.jamaatTime,
-            now = clock,
-            onOpenPrayer = onOpenPrayer
-        )
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            QuickActionCard(Modifier.weight(1f), uiText(isBangla, "Prayer", "নামাজ"), Icons.Filled.CalendarMonth, onOpenPrayer)
-            QuickActionCard(Modifier.weight(1f), uiText(isBangla, "Mosque", "মসজিদ"), Icons.Filled.LocationOn, onOpenMosques)
-            QuickActionCard(Modifier.weight(1f), uiText(isBangla, "Silent", "সাইলেন্ট"), Icons.Filled.VolumeOff, onOpenSession)
-            QuickActionCard(Modifier.weight(1f), uiText(isBangla, "History", "ইতিহাস"), Icons.Filled.History, onOpenHealth)
-        }
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = Color(0xDDFFFFFF),
-            shape = RoundedCornerShape(22.dp),
-            border = BorderStroke(1.dp, Color(0xFFC7E5D3)),
-            shadowElevation = 3.dp
+    if (setupStepsLeft == 0) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                modifier = Modifier.padding(15.dp),
-                verticalArrangement = Arrangement.spacedBy(11.dp)
-            ) {
-                Text(uiText(isBangla, "Automation overview", "অটোমেশন অবস্থা"), color = Color(0xFF174B36), fontWeight = FontWeight.Bold)
-                StatusLine(
-                    uiText(isBangla, "Prayer schedules", "নামাজের সময়সূচি"),
-                    if (prayerSchedules.any { it.waqtStart.isNotBlank() }) uiText(isBangla, "Times ready", "সময় পাওয়া গেছে") else uiText(isBangla, "Setup needed", "সেটআপ প্রয়োজন")
-                )
-                StatusLine(uiText(isBangla, "Registered mosques", "সংরক্ষিত মসজিদ"), mosqueCount.toString())
-                TextButton(onClick = onOpenHealth) { Text(uiText(isBangla, "Automation health", "অটোমেশন যাচাই")) }
-            }
-        }
-
-        Text(
-            uiText(
-                isBangla,
-                "Prayer times are calculated using your saved location and selected method. Mosque detection and background automation still depend on Android permissions and device behaviour.",
-                "নামাজের সময় আপনার সংরক্ষিত লোকেশন ও নির্বাচিত পদ্ধতি অনুযায়ী গণনা করা হয়। মসজিদ শনাক্তকরণ ও ব্যাকগ্রাউন্ড অটোমেশন Android অনুমতি ও ডিভাইসের আচরণের ওপর নির্ভরশীল।"
-            ),
-            style = MaterialTheme.typography.labelSmall,
-            color = Color(0xFF617C6C),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)
-        )
-    }
-}
-
-@Composable
-private fun BrandMark() {
-    Surface(
-        modifier = Modifier.size(58.dp),
-        shape = RoundedCornerShape(18.dp),
-        color = Color(0xFF087A52),
-        border = BorderStroke(1.dp, Color(0xFF9DE0B9)),
-        shadowElevation = 6.dp
-    ) {
-        Canvas(Modifier.fillMaxSize().padding(9.dp)) {
-            val w = size.width
-            val h = size.height
-            drawRoundRect(
-                color = Color(0xFFE8FFF0),
-                topLeft = androidx.compose.ui.geometry.Offset(w * 0.25f, h * 0.08f),
-                size = androidx.compose.ui.geometry.Size(w * 0.5f, h * 0.84f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.08f),
-                style = Stroke(width = w * 0.055f)
-            )
-            drawRoundRect(
-                color = Color(0xFFE8FFF0),
-                topLeft = androidx.compose.ui.geometry.Offset(w * 0.41f, h * 0.14f),
-                size = androidx.compose.ui.geometry.Size(w * 0.18f, h * 0.025f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.02f)
-            )
-            val bell = Path().apply {
-                moveTo(w * 0.36f, h * 0.57f)
-                quadraticTo(w * 0.38f, h * 0.51f, w * 0.4f, h * 0.43f)
-                quadraticTo(w * 0.5f, h * 0.3f, w * 0.6f, h * 0.43f)
-                quadraticTo(w * 0.62f, h * 0.51f, w * 0.64f, h * 0.57f)
-                lineTo(w * 0.68f, h * 0.61f)
-                lineTo(w * 0.32f, h * 0.61f)
-                close()
-            }
-            drawPath(bell, Color(0xFFE8FFF0))
-            drawLine(
-                Color(0xFFD78F6B),
-                start = androidx.compose.ui.geometry.Offset(w * 0.31f, h * 0.34f),
-                end = androidx.compose.ui.geometry.Offset(w * 0.69f, h * 0.68f),
-                strokeWidth = w * 0.07f
-            )
+            AppIcon(R.drawable.ic_check, c.title, 18.dp)
+            Spacer(Modifier.width(8.dp))
+            Text(uiText(isBangla, "Automation is on, all good", "অটোমেশন চালু, সব ঠিক আছে"), fontSize = 15.sp, color = c.title)
         }
     }
 }
 
 @Composable
-private fun DateGlassCard(
-    modifier: Modifier,
-    label: String,
-    date: String,
-    weekday: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector
-) {
-    Surface(
-        modifier = modifier,
-        color = Color(0xDFFFFFFF),
-        contentColor = Color(0xFF164B36),
-        shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(1.dp, Color(0xC6CFE7D7)),
-        shadowElevation = 4.dp
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 13.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Icon(icon, contentDescription = null, tint = Color(0xFF16835C), modifier = Modifier.size(17.dp))
-                Text(label, style = MaterialTheme.typography.labelMedium, color = Color(0xFF16835C), fontWeight = FontWeight.Bold)
+private fun UpdateNotice(isBangla: Boolean, onClick: () -> Unit) {
+    val c = LocalAppColors.current
+    AppCard(padding = PaddingValues(12.dp), onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconTile(R.drawable.ic_save, 40.dp)
+            Column(Modifier.weight(1f)) {
+                Text(uiText(isBangla, "Update available", "নতুন আপডেট এসেছে"), fontWeight = FontWeight.SemiBold)
+                Hint(uiText(isBangla, "Tap to see what is new", "কী নতুন আছে দেখতে চাপুন"))
             }
-            Text(
-                date,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                color = Color(0xFF164B36),
-                maxLines = 2
-            )
-            Surface(shape = CircleShape, color = Color(0xFFDDF3E6)) {
-                Text(
-                    weekday,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                    color = Color(0xFF16835C),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold
+            AppIcon(R.drawable.ic_chevron_right, c.muted, 18.dp)
+        }
+    }
+}
+
+@Composable
+private fun LinkCard(icon: Int, title: String, detail: String, modifier: Modifier, onClick: () -> Unit) {
+    val c = LocalAppColors.current
+    AppCard(modifier, PaddingValues(14.dp), onClick = onClick) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            IconTile(icon)
+            AppIcon(R.drawable.ic_chevron_right, c.muted, 17.dp)
+        }
+        TitleText(title, Modifier.padding(top = 10.dp), size = 19.sp)
+        Hint(detail)
+    }
+}
+
+@Composable
+private fun SetupCard(isBangla: Boolean, left: Int, onClick: () -> Unit) {
+    val c = LocalAppColors.current
+    AppCard(color = c.goldSoft, border = BorderStroke(1.dp, c.gold), onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(uiText(isBangla, "The app is not ready yet", "অ্যাপ এখনো চালু হয়নি"), fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Hint(
+                    uiText(isBangla, "Setup steps left: $left. Tap to finish.", "সেটআপের ${left.localDigits(true)}টি ধাপ বাকি। শেষ করতে চাপুন।"),
+                    color = c.goldText
                 )
             }
+            AppIcon(R.drawable.ic_chevron_right, c.icon, 20.dp)
         }
     }
 }
 
 @Composable
-private fun NextPrayerCard(
+private fun NextHero(
     isBangla: Boolean,
-    prayer: PrayerScheduleUi?,
-    time: LocalTime?,
-    jamaat: String?,
     now: LocalDateTime,
+    prayers: List<PrayerScheduleUi>,
+    next: PrayerScheduleUi?,
+    automationOn: Boolean,
     onOpenPrayer: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = Color(0xD9DDF3E6),
-        contentColor = Color(0xFF164B36),
-        shape = RoundedCornerShape(26.dp),
-        border = BorderStroke(1.dp, Color(0xB6BBDCC7)),
-        shadowElevation = 5.dp
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
-            ) {
-                Text(
-                    uiText(isBangla, "NEXT PRAYER", "পরবর্তী নামাজ"),
-                    color = Color(0xFF3B6A50),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                if (prayer != null && time != null) {
-                    Text(localPrayerName(prayer.name, isBangla), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Color(0xFF124B35))
-                    Text(time.format(DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)), style = MaterialTheme.typography.headlineSmall, color = Color(0xFF0A875B), fontWeight = FontWeight.Bold)
-                    val remaining = Duration.between(now, now.with(time))
-                    val hours = remaining.toHours()
-                    val minutes = remaining.toMinutes() % 60
-                    Surface(shape = CircleShape, color = Color(0xFFF8FFFB)) {
-                        Text(
-                            uiText(isBangla, "${hours}h ${minutes}m remaining", "${hours} ঘণ্টা ${minutes} মিনিট বাকি"),
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = Color(0xFF245B42),
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    if (!jamaat.isNullOrBlank()) {
-                        Text(uiText(isBangla, "Jamaat: $jamaat", "জামাত: $jamaat"), style = MaterialTheme.typography.labelSmall, color = Color(0xFF587565))
-                    }
-                } else {
-                    Text(uiText(isBangla, "Set up prayer times", "নামাজের সময় সেট করুন"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color(0xFF124B35))
-                    Text(uiText(isBangla, "Add your location to calculate today's prayer schedule.", "আজকের নামাজের সময় গণনা করতে লোকেশন যুক্ত করুন।"), style = MaterialTheme.typography.bodySmall, color = Color(0xFF547463))
-                }
-                TextButton(onClick = onOpenPrayer) {
-                    Text(uiText(isBangla, "Prayer schedule", "নামাজের সময়সূচি"), color = Color(0xFF087A52))
-                    Icon(Icons.Filled.ArrowForward, contentDescription = null, tint = Color(0xFF087A52))
-                }
-            }
-            MosqueHeroArt(Modifier.weight(0.8f).aspectRatio(0.78f))
+    val c = LocalAppColors.current
+    val time = next?.shownTime
+    if (next == null || time == null) {
+        Column(Modifier.fillMaxWidth().clickable(onClick = onOpenPrayer).padding(vertical = 20.dp)) {
+            TitleText(uiText(isBangla, "Prayer times are not set", "নামাজের সময় এখনো নেই"), size = 26.sp, color = c.onHero)
+            Text(
+                uiText(isBangla, "Add your location in setup to see them here.", "সেটআপে লোকেশন দিলে এখানে সময় দেখাবে।"),
+                color = c.heroMuted
+            )
         }
+        return
     }
+    val quietFrom = next.quietFrom
+    val wait = nextPrayerWait(prayers, time, now.toLocalTime())
+    HeroRow(
+        label = if (next.usesJamaat && next.jamaat != null) uiText(isBangla, "Next Jamaat", "পরের জামাত")
+        else uiText(isBangla, "Next prayer", "পরের নামাজ"),
+        title = prayerLabel(next.key, isBangla),
+        big = clock(time, isBangla),
+        chip = when {
+            !next.isEnabled -> uiText(isBangla, "Off for this prayer", "এই ওয়াক্তে নীরব হবে না")
+            quietFrom == null -> uiText(isBangla, "Add the Jamaat time", "জামাতের সময় দিন")
+            !automationOn -> uiText(isBangla, "Automation is off", "অটোমেশন বন্ধ আছে")
+            else -> uiText(isBangla, "Quiet from ${shortClock(quietFrom, false)}", "${shortClock(quietFrom, true)}-এ ফোন নীরব হবে")
+        },
+        minutesLeft = wait.minutesLeft,
+        fraction = wait.passed,
+        isBangla = isBangla,
+        onClick = onOpenPrayer
+    )
 }
 
 @Composable
-private fun QuickActionCard(
-    modifier: Modifier,
+private fun QuietHero(isBangla: Boolean, now: LocalDateTime, session: AutomationSessionEntity, onOpen: () -> Unit) {
+    val nowMillis = now.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    val end = Instant.ofEpochMilli(session.expiresAtEpochMillis).atZone(ZoneId.systemDefault()).toLocalTime()
+    val left = (session.expiresAtEpochMillis - nowMillis).coerceAtLeast(0)
+    val total = (session.expiresAtEpochMillis - session.startedAtEpochMillis).coerceAtLeast(1)
+    HeroRow(
+        label = sessionLabel(session, isBangla),
+        title = uiText(isBangla, "Your phone is quiet", "ফোন এখন নীরব"),
+        big = null,
+        chip = uiText(isBangla, "Sound returns at ${clock(end, false)}", "${clock(end, true)}-এ সাউন্ড ফিরবে"),
+        minutesLeft = ((left + 59_999) / 60_000).toInt(),
+        fraction = (left.toFloat() / total).coerceIn(0f, 1f),
+        isBangla = isBangla,
+        onClick = onOpen
+    )
+}
+
+@Composable
+private fun HeroRow(
+    label: String,
     title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    big: String?,
+    chip: String,
+    minutesLeft: Int,
+    fraction: Float,
+    isBangla: Boolean,
     onClick: () -> Unit
 ) {
-    Surface(
-        modifier = modifier,
-        onClick = onClick,
-        color = Color(0xEFFFFFFF),
-        shape = RoundedCornerShape(19.dp),
-        border = BorderStroke(1.dp, Color(0xC6CBE5D3)),
-        shadowElevation = 4.dp
+    val c = LocalAppColors.current
+    Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(label, color = c.heroMuted, fontSize = 15.sp)
+                TitleText(title, size = 30.sp, color = c.onHero)
+                if (big != null) TitleText(big, size = 38.sp, color = c.heroTime)
+            }
+            Spacer(Modifier.width(10.dp))
+            CountdownRing(minutesLeft, fraction, isBangla)
+        }
+        Spacer(Modifier.height(16.dp))
+        HeroChip(chip)
+    }
+}
+
+/** Time left in the middle, and how much of the wait has passed around it. */
+@Composable
+private fun CountdownRing(minutesLeft: Int, fraction: Float, isBangla: Boolean) {
+    val c = LocalAppColors.current
+    Box(Modifier.size(116.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize().padding(5.dp)) {
+            val stroke = Stroke(8.dp.toPx(), cap = StrokeCap.Round)
+            drawCircle(c.navigationOn, style = stroke)
+            if (fraction > 0f) drawArc(c.heroGold, -90f, 360f * fraction, useCenter = false, style = stroke)
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            val hours = minutesLeft / 60
+            val minutes = minutesLeft % 60
+            if (hours > 0) TitleText(uiText(isBangla, "$hours h", "${hours.localDigits(true)} ঘণ্টা"), size = 18.sp, color = c.onHero)
+            if (minutes > 0 || hours == 0) {
+                TitleText(uiText(isBangla, "$minutes min", "${minutes.localDigits(true)} মি."), size = if (hours > 0) 18.sp else 24.sp, color = c.onHero)
+            }
+            Text(uiText(isBangla, "left", "বাকি"), color = c.heroMuted, fontSize = 13.sp, lineHeight = 17.sp)
+        }
+    }
+}
+
+@Composable
+private fun HeroChip(text: String) {
+    val c = LocalAppColors.current
+    Row(
+        modifier = Modifier.clip(CircleShape).background(c.onHero).padding(horizontal = 16.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier.padding(vertical = 13.dp, horizontal = 3.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            Icon(icon, contentDescription = title, tint = Color(0xFF0D714C), modifier = Modifier.size(25.dp))
-            Text(title, color = Color(0xFF174B36), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-private fun StatusLine(title: String, value: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, modifier = Modifier.weight(1f), color = Color(0xFF355C47), style = MaterialTheme.typography.bodyMedium)
-        Text(value, color = Color(0xFF137A53), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-@Composable
-private fun MosqueHeaderBackdrop(modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        drawRect(Brush.linearGradient(listOf(Color(0xFFBFE9D6), Color(0xFFF1FBF3), Color(0xFFCDECD9)), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(w, h)))
-        val hill = Path().apply {
-            moveTo(0f, h * 0.82f)
-            quadraticTo(w * 0.25f, h * 0.64f, w * 0.48f, h * 0.81f)
-            quadraticTo(w * 0.77f, h * 0.63f, w, h * 0.78f)
-            lineTo(w, h)
-            lineTo(0f, h)
-            close()
-        }
-        drawPath(hill, Color(0x668AC6A4))
-        val towerColor = Color(0xB9478566)
-        listOf(0.67f, 0.83f, 0.93f).forEachIndexed { index, xFactor ->
-            val towerX = w * xFactor
-            val towerHeight = h * (if (index == 1) 0.55f else 0.37f)
-            drawRoundRect(towerColor, topLeft = androidx.compose.ui.geometry.Offset(towerX - w * 0.018f, h * 0.46f), size = androidx.compose.ui.geometry.Size(w * 0.036f, towerHeight), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.015f))
-            drawRoundRect(Color(0xCCEDF9EF), topLeft = androidx.compose.ui.geometry.Offset(towerX - w * 0.035f, h * 0.46f), size = androidx.compose.ui.geometry.Size(w * 0.07f, h * 0.025f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.02f))
-            drawCircle(Color(0xFF3D8A67), radius = w * 0.027f, center = androidx.compose.ui.geometry.Offset(towerX, h * 0.43f))
-        }
-        drawRoundRect(Color(0xBFE8F6E9), topLeft = androidx.compose.ui.geometry.Offset(w * 0.61f, h * 0.62f), size = androidx.compose.ui.geometry.Size(w * 0.34f, h * 0.25f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.035f))
-        val dome = Path().apply {
-            moveTo(w * 0.66f, h * 0.62f)
-            cubicTo(w * 0.67f, h * 0.42f, w * 0.88f, h * 0.42f, w * 0.9f, h * 0.62f)
-            close()
-        }
-        drawPath(dome, Color(0xFF4A9873))
-        drawCircle(Color(0xFFF2F9E9), radius = w * 0.012f, center = androidx.compose.ui.geometry.Offset(w * 0.78f, h * 0.4f))
-        drawCircle(Color(0xFFFFF6D9), radius = w * 0.035f, center = androidx.compose.ui.geometry.Offset(w * 0.87f, h * 0.17f))
-        drawCircle(Color(0xFFD4F0DE), radius = w * 0.031f, center = androidx.compose.ui.geometry.Offset(w * 0.884f, h * 0.155f))
-        repeat(8) { index ->
-            val x = w * (0.02f + index * 0.035f)
-            val y = h * (0.04f + (index % 3) * 0.045f)
-            drawOval(Color(0x3371A982), topLeft = androidx.compose.ui.geometry.Offset(x, y), size = androidx.compose.ui.geometry.Size(w * 0.05f, h * 0.09f))
-        }
-    }
-}
-
-@Composable
-private fun MosqueHeroArt(modifier: Modifier = Modifier) {
-    Canvas(modifier.clip(RoundedCornerShape(topStart = 70.dp, topEnd = 70.dp, bottomStart = 12.dp, bottomEnd = 12.dp))) {
-        val w = size.width
-        val h = size.height
-        drawRect(Brush.verticalGradient(listOf(Color(0xFFFFEAC5), Color(0xFFB7DCC5), Color(0xFF408A65))))
-        drawCircle(Color(0x88FFE5A8), w * 0.22f, androidx.compose.ui.geometry.Offset(w * 0.75f, h * 0.3f))
-        val wall = Path().apply {
-            moveTo(w * 0.1f, h * 0.83f)
-            lineTo(w * 0.1f, h * 0.58f)
-            quadraticTo(w * 0.5f, h * 0.45f, w * 0.9f, h * 0.58f)
-            lineTo(w * 0.9f, h * 0.83f)
-            close()
-        }
-        drawPath(wall, Color(0xFFECF4D8))
-        drawArc(Color(0xFF218259), 180f, 180f, true, topLeft = androidx.compose.ui.geometry.Offset(w * 0.29f, h * 0.25f), size = androidx.compose.ui.geometry.Size(w * 0.42f, h * 0.42f))
-        drawRoundRect(Color(0xFF2F805D), androidx.compose.ui.geometry.Offset(w * 0.15f, h * 0.7f), androidx.compose.ui.geometry.Size(w * 0.7f, h * 0.18f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.025f))
-        listOf(0.26f, 0.74f).forEach { x ->
-            drawRoundRect(Color(0xFF3D8A66), androidx.compose.ui.geometry.Offset(w * x - w * 0.035f, h * 0.38f), androidx.compose.ui.geometry.Size(w * 0.07f, h * 0.43f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.02f))
-            drawCircle(Color(0xFFF4F3D9), w * 0.035f, androidx.compose.ui.geometry.Offset(w * x, h * 0.36f))
-        }
-        listOf(0.35f, 0.5f, 0.65f).forEach { x ->
-            drawRoundRect(Color(0xFF0F6847), androidx.compose.ui.geometry.Offset(w * x - w * 0.04f, h * 0.73f), androidx.compose.ui.geometry.Size(w * 0.08f, h * 0.15f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.03f))
-        }
-        drawCircle(Color(0xFFFFF6D7), w * 0.025f, androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.19f))
-    }
-}
-
-private fun parsePrayerTime(value: String): LocalTime? {
-    if (value.isBlank()) return null
-    val formats = listOf(
-        DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH),
-        DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH),
-        DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
-    )
-    return formats.firstNotNullOfOrNull { format ->
-        runCatching { LocalTime.parse(value.trim().uppercase(Locale.ENGLISH), format) }.getOrNull()
-    }
-}
-
-private fun localPrayerName(name: String, isBangla: Boolean): String {
-    if (!isBangla) return name
-    return when (name) {
-        "Fajr" -> "ফজর"
-        "Dhuhr" -> "যোহর"
-        "Asr" -> "আসর"
-        "Maghrib" -> "মাগরিব"
-        "Isha" -> "ইশা"
-        else -> name
+        AppIcon(R.drawable.ic_mute, c.hero, 19.dp)
+        Spacer(Modifier.width(8.dp))
+        Text(text, color = c.hero, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
     }
 }

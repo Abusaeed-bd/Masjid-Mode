@@ -1,829 +1,729 @@
 package com.abusaeedbd.masjidmode.ui
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationManager
-import android.media.AudioManager
-import android.nfc.NfcAdapter
-import android.content.pm.PackageManager
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
+import android.provider.AlarmClock
 import android.provider.Settings
-import androidx.compose.runtime.DisposableEffect
-import com.abusaeedbd.masjidmode.MainActivity
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.ui.platform.LocalContext
-
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import com.abusaeedbd.masjidmode.MainActivity
+import com.abusaeedbd.masjidmode.automation.automationProblemText
 import com.abusaeedbd.masjidmode.data.AppContainer
+import com.abusaeedbd.masjidmode.data.backup.Backup
 import com.abusaeedbd.masjidmode.data.local.entity.MosqueEntity
 import com.abusaeedbd.masjidmode.data.local.entity.PrayerScheduleEntity
+import com.abusaeedbd.masjidmode.data.local.entity.sessionSourceId
 import com.abusaeedbd.masjidmode.data.preferences.UserSettings
+import com.abusaeedbd.masjidmode.data.repository.PrayerScheduleRepository
+import com.abusaeedbd.masjidmode.domain.calendar.RamadanMonth
 import com.abusaeedbd.masjidmode.domain.prayer.AsrMethod
-import com.abusaeedbd.masjidmode.domain.prayer.PrayerCalculationMethod
 import com.abusaeedbd.masjidmode.domain.prayer.HighLatitudeRuleOption
-import com.abusaeedbd.masjidmode.feature.activity.ActivityScreen
-import com.abusaeedbd.masjidmode.feature.active.ActiveSessionScreen
-import com.abusaeedbd.masjidmode.feature.health.AutomationHealthScreen
+import com.abusaeedbd.masjidmode.domain.prayer.PrayerCalculationMethod
+import com.abusaeedbd.masjidmode.domain.prayer.PrayerTimeCalculator
+import com.abusaeedbd.masjidmode.domain.ramadan.FastDay
+import com.abusaeedbd.masjidmode.feature.history.HistoryScreen
 import com.abusaeedbd.masjidmode.feature.home.HomeScreen
+import com.abusaeedbd.masjidmode.feature.mosque.MosqueActions
 import com.abusaeedbd.masjidmode.feature.mosque.MosquesScreen
+import com.abusaeedbd.masjidmode.feature.prayer.PrayerEditorScreen
 import com.abusaeedbd.masjidmode.feature.prayer.PrayerScreen
+import com.abusaeedbd.masjidmode.feature.quiet.QuietScreen
+import com.abusaeedbd.masjidmode.feature.settings.SettingsActions
 import com.abusaeedbd.masjidmode.feature.settings.SettingsScreen
+import com.abusaeedbd.masjidmode.feature.calendar.CalendarScreen
+import com.abusaeedbd.masjidmode.feature.ramadan.RamadanActions
+import com.abusaeedbd.masjidmode.feature.ramadan.RamadanScreen
+import com.abusaeedbd.masjidmode.feature.setup.SetupScreen
+import com.abusaeedbd.masjidmode.feature.setup.SetupStep
+import com.abusaeedbd.masjidmode.feature.welcome.OpeningScreen
+import com.abusaeedbd.masjidmode.feature.welcome.WelcomeScreen
+import com.abusaeedbd.masjidmode.ui.components.BottomNavigation
+import com.abusaeedbd.masjidmode.ui.components.TitleText
+import com.abusaeedbd.masjidmode.ui.theme.LocalAppColors
 import com.abusaeedbd.masjidmode.ui.theme.MasjidModeTheme
-import kotlinx.coroutines.launch
+import com.abusaeedbd.masjidmode.update.UpdateProblem
+import com.abusaeedbd.masjidmode.update.UpdateState
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-import java.time.LocalDate
-import java.time.ZoneId
-import java.util.UUID
 
-private data class MainTab(
-    val page: AppPage,
-    val label: String,
-    val icon: ImageVector
-)
+private const val OPENING_MILLIS = 1_200L
 
 @Composable
 fun MasjidModeApp(container: AppContainer) {
-    var page by rememberSaveable { mutableStateOf(AppPage.HOME) }
+    // Wait for the saved settings, so the wrong language or the welcome page never flashes.
+    val settings = container.settings.settings.collectAsState(initial = null).value ?: return
+    val activity = LocalContext.current as ComponentActivity
     val scope = rememberCoroutineScope()
-    val settings by container.settings.settings.collectAsState(initial = UserSettings())
-    val context = LocalContext.current
-    var locationStatus by rememberSaveable { mutableStateOf("") }
-    var pendingNfcRegistrationId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var notificationPolicyAccessGranted by rememberSaveable {
-        mutableStateOf(context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted)
-    }
-    val notificationPolicySettingsLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
-        notificationPolicyAccessGranted =
-            context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
-    }
-    val today by produceState(initialValue = LocalDate.now()) {
-        while (true) {
-            value = LocalDate.now()
-            delay(60_000L)
-        }
-    }
-    val dateScheduleFlow = androidx.compose.runtime.remember(today) {
-        container.prayerSchedules.observeForDate(today)
-    }
-    val prayerRows by dateScheduleFlow.collectAsState(initial = emptyList())
-    val mosqueRows by container.mosques.mosques.collectAsState(initial = emptyList())
-    val activeSessionRows by container.sessions.activeSessions.collectAsState(initial = emptyList())
-    val recentEventRows by container.sessions.recentEvents.collectAsState(initial = emptyList())
-
-    LaunchedEffect(mosqueRows) {
-        val hasFineLocation = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val hasBackgroundLocation = Build.VERSION.SDK_INT < 29 ||
-            context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (hasFineLocation && hasBackgroundLocation) {
-            val savedGpsMosques = container.mosques.enabledMosques()
-                .filter { it.detectionMethod == "GPS" && it.latitude != null && it.longitude != null }
-            if (savedGpsMosques.isNotEmpty()) {
-                runCatching { container.mosqueGeofences.register(savedGpsMosques) }
-                    .onFailure { locationStatus = it.message ?: "Could not restore GPS mosque detection." }
-            }
-        }
-    }
-
-    LaunchedEffect(settings.defaultSoundProfile) {
-        container.prayerSchedules.ensureDefaultSchedules(settings.defaultSoundProfile)
-    }
-
-    LaunchedEffect(
-        settings.latitude,
-        settings.longitude,
-        settings.timezoneId,
-        settings.calculationMethod,
-        settings.asrMethod,
-        settings.highLatitudeRule,
-        today
-    ) {
-        val latitude = settings.latitude
-        val longitude = settings.longitude
-        if (latitude != null && longitude != null) {
-            container.prayerSchedules.ensureDefaultSchedules(settings.defaultSoundProfile)
-            runCatching {
-                withContext(Dispatchers.Default) {
-                    container.prayerTimeCalculator.calculate(
-                        latitude = latitude,
-                        longitude = longitude,
-                        date = today,
-                        timezoneId = settings.timezoneId,
-                        method = PrayerCalculationMethod.valueOf(settings.calculationMethod),
-                        asrMethod = AsrMethod.valueOf(settings.asrMethod),
-                        highLatitudeRule = HighLatitudeRuleOption.valueOf(settings.highLatitudeRule)
-                    )
-                }
-            }.onSuccess { calculated ->
-                container.prayerSchedules.saveCalculatedTimes(today, calculated)
-            }
-        }
-    }
-
-    LaunchedEffect(
-        settings.prayerAutomationEnabled,
-        settings.autoRestoreEnabled,
-        settings.defaultSoundProfile,
-        settings.latitude,
-        settings.longitude,
-        settings.timezoneId,
-        settings.calculationMethod,
-        settings.asrMethod,
-        settings.highLatitudeRule,
-        today
-    ) {
-        runCatching { container.prayerAutomationPlanner.rebuildNextDays() }
-    }
-
-    val saveCurrentLocation: suspend () -> Unit = {
-        val location = container.locationProvider.currentLocation()
-        container.settings.updateLocation(
-            latitude = location.latitude,
-            longitude = location.longitude,
-            timezoneId = ZoneId.systemDefault().id
-        )
-        locationStatus = String.format(Locale.ENGLISH, "Location saved: %.4f, %.4f", location.latitude, location.longitude)
-    }
-
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
-        val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-            permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        if (granted) {
-            scope.launch {
-                runCatching { saveCurrentLocation() }
-                    .onFailure { locationStatus = it.message ?: "Unable to read location." }
-            }
-        } else {
-            locationStatus = uiText(isBangla = settings.language == "bn", english = "Location permission was not granted.", bangla = "লোকেশন অনুমতি দেওয়া হয়নি।")
-        }
-    }
-
-    val requestCurrentLocation: () -> Unit = {
-        val hasFine = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val hasCoarse = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (hasFine || hasCoarse) {
-            scope.launch {
-                runCatching { saveCurrentLocation() }
-                    .onFailure { locationStatus = it.message ?: "Unable to read location." }
-            }
-        } else {
-            locationPermissionLauncher.launch(
-                arrayOf(
-                    Manifest.permission.ACCESS_COARSE_LOCATION,
-                    Manifest.permission.ACCESS_FINE_LOCATION
-                )
-            )
-        }
-        Unit
-    }
-
-    val registerGpsGeofence: (Long) -> Unit = { mosqueId ->
-        val hasFine = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val hasBackground = Build.VERSION.SDK_INT < 29 ||
-            context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (!hasFine) {
-            locationPermissionLauncher.launch(
-                arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
-            )
-            locationStatus = uiText(isBangla = settings.language == "bn", english = "Grant precise location, then tap Enable GPS geofence again.", bangla = "Precise location অনুমতি দিন, তারপর আবার GPS geofence চালু করুন।")
-        } else if (!hasBackground) {
-            locationStatus = uiText(isBangla = settings.language == "bn", english = "Set location access to Allow all the time in App permissions.", bangla = "App permissions থেকে location access Allow all the time করুন।")
-            runCatching {
-                context.startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-            }
-        } else {
-            scope.launch {
-                val mosque = container.mosques.getById(mosqueId)
-                if (mosque == null) {
-                    locationStatus = "Mosque not found."
-                } else {
-                    runCatching {
-                        container.mosqueGeofences.register(listOf(mosque))
-                            .addOnSuccessListener {
-                                locationStatus = uiText(settings.language == "bn", "GPS geofence enabled for " + mosque.name + ".", mosque.name + " মসজিদের GPS geofence চালু হয়েছে।")
-                            }
-                            .addOnFailureListener { error ->
-                                locationStatus = error.message ?: "Could not register GPS geofence."
-                            }
-                    }.onFailure { locationStatus = it.message ?: "Could not register GPS geofence." }
-                }
-            }
-        }
-    }
-
-    val scanMosqueQrCode: () -> Unit = {
-        runCatching {
-            GmsBarcodeScanning.getClient(context).startScan()
-                .addOnSuccessListener { barcode ->
-                    val raw = barcode.rawValue?.trim().orEmpty()
-                    val token = raw.removePrefix("MASJIDMODE:").removePrefix("masjidmode://mosque/").trim()
-                    if (token.isBlank()) {
-                        locationStatus = uiText(settings.language == "bn", "This QR code is not a Masjid Mode mosque code.", "এটি Masjid Mode মসজিদের QR কোড নয়।")
-                    } else {
-                        scope.launch {
-                            val mosque = container.mosques.getByQrCodeId(token)
-                            if (mosque == null) {
-                                locationStatus = uiText(settings.language == "bn", "No saved mosque matches this QR code.", "এই QR কোডের সঙ্গে মিলে এমন কোনো সংরক্ষিত মসজিদ নেই।")
-                            } else {
-                                val active = container.sessions.activeSessionSnapshot()
-                                    .any { it.sourceType == "MOSQUE" && it.sourceId == "mosque:" + mosque.id }
-                                if (!active) {
-                                    runCatching {
-                                        container.silentSessions.begin(
-                                            sourceType = "MOSQUE",
-                                            sourceId = "mosque:" + mosque.id,
-                                            sourceLabel = mosque.name,
-                                            soundProfile = settings.defaultSoundProfile,
-                                            durationMinutes = 120
-                                        )
-                                    }.onSuccess {
-                                        locationStatus = uiText(settings.language == "bn", "Quiet session started for " + mosque.name + ".", mosque.name + " মসজিদের জন্য নীরব সেশন শুরু হয়েছে।")
-                                    }.onFailure { locationStatus = it.message ?: "Could not start mosque session." }
-                                } else {
-                                    locationStatus = uiText(settings.language == "bn", "A quiet session is already active for " + mosque.name + ".", mosque.name + " মসজিদের জন্য নীরব সেশন আগে থেকেই চালু আছে।")
-                                }
-                            }
-                        }
-                    }
-                }
-                .addOnFailureListener { error ->
-                    locationStatus = error.message ?: "QR scanner could not start."
-                }
-                .addOnCanceledListener {
-                    locationStatus = uiText(settings.language == "bn", "QR scan cancelled.", "QR স্ক্যান বাতিল হয়েছে।")
-                }
-        }.onFailure { locationStatus = it.message ?: "Google Code Scanner is unavailable on this device." }
-    }
-
-    val mainActivity = context as? MainActivity
-    DisposableEffect(mainActivity, pendingNfcRegistrationId) {
-        mainActivity?.setNfcTagListener { tagId ->
-            scope.launch {
-                val pendingId = pendingNfcRegistrationId
-                if (pendingId != null) {
-                    val mosque = container.mosques.getById(pendingId)
-                    if (mosque != null) {
-                        container.mosques.update(mosque.copy(nfcTagId = tagId, detectionMethod = "NFC"))
-                        pendingNfcRegistrationId = null
-                        locationStatus = uiText(settings.language == "bn", "NFC tag registered for " + mosque.name + ".", mosque.name + " মসজিদের NFC ট্যাগ নিবন্ধিত হয়েছে।")
-                    }
-                } else {
-                    val mosque = container.mosques.getByNfcTagId(tagId)
-                    if (mosque != null) {
-                        val sourceId = "mosque:" + mosque.id
-                        val active = container.sessions.activeSessionSnapshot()
-                            .any { it.sourceType == "MOSQUE" && it.sourceId == sourceId }
-                        if (!active) {
-                            runCatching {
-                                container.silentSessions.begin(
-                                    sourceType = "MOSQUE",
-                                    sourceId = sourceId,
-                                    sourceLabel = mosque.name,
-                                    soundProfile = settings.defaultSoundProfile,
-                                    durationMinutes = 120
-                                )
-                            }.onSuccess {
-                                locationStatus = uiText(settings.language == "bn", "Quiet session started for " + mosque.name + ".", mosque.name + " মসজিদের জন্য নীরব সেশন শুরু হয়েছে।")
-                            }.onFailure { locationStatus = it.message ?: "Could not start NFC mosque session." }
-                        }
-                    }
-                }
-            }
-        }
-        onDispose { mainActivity?.setNfcTagListener(null) }
-    }
-
     val isBangla = settings.language == "bn"
-    val schedules = prayerRows.map { it.toUiModel() }
-    val mosques = mosqueRows.map {
-        MosqueUi(
-            id = it.id,
-            name = it.name,
-            address = it.address.orEmpty(),
-            detectionMethod = it.detectionMethod,
-            latitude = it.latitude,
-            longitude = it.longitude,
-            geofenceRadiusMeters = it.geofenceRadiusMeters,
-            qrCodeId = it.qrCodeId,
-            nfcTagId = it.nfcTagId
-        )
+    var page by rememberSaveable { mutableStateOf(AppPage.HOME) }
+
+    // Shown while the app starts, but never to someone who may be opening it to get the sound back.
+    val alreadyQuiet by produceState<Boolean?>(null) { value = container.sessions.activeSessionSnapshot().isNotEmpty() }
+    var opening by rememberSaveable { mutableStateOf(settings.welcomeSeen) }
+    LaunchedEffect(Unit) {
+        delay(OPENING_MILLIS)
+        opening = false
+    }
+    val showOpening = opening && alreadyQuiet == false
+
+    // Every page is green behind the status bar; only the morning scene is light there.
+    val lightIcons = settings.welcomeSeen && (settings.isDarkTheme || !showOpening)
+    SideEffect {
+        WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply {
+            isAppearanceLightStatusBars = !lightIcons
+            isAppearanceLightNavigationBars = !(settings.isDarkTheme || page == AppPage.QUIET) || !settings.welcomeSeen
+        }
     }
 
-    val tabs = listOf(
-        MainTab(AppPage.HOME, uiText(isBangla, "Home", "হোম"), Icons.Filled.Home),
-        MainTab(AppPage.PRAYER, uiText(isBangla, "Prayer", "নামাজ"), Icons.Filled.AccessTime),
-        MainTab(AppPage.MOSQUES, uiText(isBangla, "Mosques", "মসজিদ"), Icons.Filled.LocationOn),
-        MainTab(AppPage.ACTIVITY, uiText(isBangla, "History", "ইতিহাস"), Icons.Filled.History)
-    )
-    val isMainPage = page in listOf(
-        AppPage.HOME, AppPage.PRAYER, AppPage.MOSQUES, AppPage.ACTIVITY, AppPage.SETTINGS
-    )
-    val pageTitle = when (page) {
-        AppPage.HOME -> "Masjid Mode"
-        AppPage.PRAYER -> uiText(isBangla, "Prayer Schedule", "নামাজের সময়সূচি")
-        AppPage.MOSQUES -> uiText(isBangla, "My Mosques", "আমার মসজিদ")
-        AppPage.ACTIVITY -> uiText(isBangla, "Activity History", "কার্যক্রমের ইতিহাস")
-        AppPage.SETTINGS -> uiText(isBangla, "Settings", "সেটিংস")
-        AppPage.ACTIVE_SESSION -> uiText(isBangla, "Active Session", "চলমান সেশন")
-        AppPage.HEALTH -> uiText(isBangla, "Automation Health", "অটোমেশন অবস্থা")
-    }
-
-    MasjidModeTheme(darkTheme = settings.isDarkTheme) {
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            topBar = {
-                if (page != AppPage.HOME) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .background(MaterialTheme.colorScheme.background)
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (!isMainPage) {
-                            IconButton(onClick = { page = AppPage.HOME }) {
-                                Icon(
-                                    Icons.Filled.ArrowBack,
-                                    contentDescription = uiText(isBangla, "Back", "ফিরে যান"),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                pageTitle,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Text(
-                                uiText(isBangla, "Your Prayer Companion", "আপনার নামাজের সঙ্গী"),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        IconButton(onClick = { page = AppPage.HEALTH }) {
-                            Icon(
-                                Icons.Filled.Notifications,
-                                contentDescription = uiText(isBangla, "Automation health", "অটোমেশন অবস্থা"),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                }
-            },
-            bottomBar = {
-                if (isMainPage) {
-                    FloatingGlassNavigation(
-                        selectedPage = page,
-                        tabs = tabs,
-                        settingsLabel = uiText(isBangla, "Settings", "সেটিংস"),
-                        onSelect = { page = it }
-                    )
+    MasjidModeTheme(settings.isDarkTheme) {
+        if (settings.welcomeSeen) {
+            Box {
+                MainContent(container, settings, isBangla, activity, page) { page = it }
+                AnimatedVisibility(showOpening, enter = EnterTransition.None, exit = fadeOut(tween(350))) {
+                    OpeningScreen(isBangla, settings.isDarkTheme) { opening = false }
                 }
             }
-        ) { innerPadding ->
-            when (page) {
-                AppPage.HOME -> HomeScreen(
-                    contentPadding = innerPadding,
-                    isBangla = isBangla,
-                    mosqueCount = mosques.size,
-                    prayerSchedules = schedules,
-                    hijriAdjustmentDays = settings.hijriAdjustmentDays,
-                    onOpenPrayer = { page = AppPage.PRAYER },
-                    onOpenMosques = { page = AppPage.MOSQUES },
-                    onOpenSession = { page = AppPage.ACTIVE_SESSION },
-                    onOpenHealth = { page = AppPage.HEALTH }
-                )
-                AppPage.PRAYER -> PrayerScreen(
-                    contentPadding = innerPadding,
-                    isBangla = isBangla,
-                    schedules = schedules,
-                    locationLabel = if (settings.latitude != null && settings.longitude != null) {
-                        String.format(Locale.ENGLISH, "%.4f, %.4f", settings.latitude, settings.longitude)
-                    } else {
-                        uiText(isBangla, "Location not set", "লোকেশন সেট করা হয়নি")
-                    },
-                    calculationSummary = "${settings.calculationMethod.replace('_', ' ')} · ${settings.asrMethod}",
-                    onOpenSettings = { page = AppPage.SETTINGS },
-                    onUpdateSchedule = { updated ->
-                        val current = prayerRows.firstOrNull { it.id == updated.id }
-                        if (current != null) {
-                            val waqt = parseTimeOrNull(updated.waqtStart)
-                            val jamaat = parseTimeOrNull(updated.jamaatTime)
-                            if ((updated.waqtStart.isBlank() || waqt != null) &&
-                                (updated.jamaatTime.isBlank() || jamaat != null)
-                            ) {
-                                scope.launch {
-                                    container.prayerSchedules.update(
-                                        current.copy(
-                                            waqtTime = waqt,
-                                            jamaatTime = jamaat,
-                                            sourceType = if (waqt != current.waqtTime) "MANUAL" else current.sourceType,
-                                            triggerBasis = if (updated.triggerBasis == "JAMAAT") "JAMAAT_TIME" else "WAQT_START",
-                                            offsetMinutes = updated.offsetMinutes,
-                                            silentDurationMinutes = updated.durationMinutes,
-                                            soundProfile = updated.soundProfile
-                                        )
-                                    )
-                                    if (settings.prayerAutomationEnabled) {
-                                        runCatching { container.prayerAutomationPlanner.rebuildNextDays() }
-                                            .onFailure { locationStatus = it.message ?: "Could not rebuild prayer alarms." }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                )
-                AppPage.MOSQUES -> MosquesScreen(
-                    contentPadding = innerPadding,
-                    isBangla = isBangla,
-                    mosques = mosques,
-                    pendingNfcRegistrationId = pendingNfcRegistrationId,
-                    locationStatus = locationStatus,
-                    onAddMosque = { entry ->
-                        scope.launch {
-                            runCatching {
-                                container.mosques.add(
-                                    MosqueEntity(
-                                        name = entry.name,
-                                        address = entry.address.ifBlank { null },
-                                        latitude = entry.latitude,
-                                        longitude = entry.longitude,
-                                        geofenceRadiusMeters = entry.geofenceRadiusMeters,
-                                        detectionMethod = entry.detectionMethod,
-                                        qrCodeId = entry.qrCodeId
-                                    )
-                                )
-                            }.onSuccess {
-                                locationStatus = uiText(isBangla, "Mosque saved. QR code is ready.", "মসজিদ সংরক্ষিত হয়েছে। QR কোড তৈরি আছে।")
-                            }.onFailure { locationStatus = it.message ?: "Could not save mosque." }
-                        }
-                    },
-                    onRemoveMosque = { id ->
-                        scope.launch {
-                            runCatching { container.mosqueGeofences.remove(id) }
-                            container.sessions.activeSessionSnapshot()
-                                .filter { it.sourceType == "MOSQUE" && it.sourceId == "mosque:" + id }
-                                .forEach { runCatching { container.silentSessions.end(it.id) } }
-                            container.mosques.remove(id)
-                        }
-                    },
-                    onEnableGps = registerGpsGeofence,
-                    onRegisterNfc = { id ->
-                        pendingNfcRegistrationId = id
-                        locationStatus = uiText(isBangla, "Hold this phone near the mosque's NFC tag.", "ফোনটি মসজিদের NFC ট্যাগের কাছে ধরুন।")
-                    },
-                    onScanQrCode = scanMosqueQrCode
-                )
-                AppPage.ACTIVITY -> ActivityScreen(
-                    contentPadding = innerPadding,
-                    isBangla = isBangla,
-                    events = recentEventRows
-                )
-                AppPage.SETTINGS -> SettingsScreen(
-                    contentPadding = innerPadding,
-                    isBangla = isBangla,
-                    darkTheme = settings.isDarkTheme,
-                    prayerAutomationEnabled = settings.prayerAutomationEnabled,
-                    onPrayerAutomationChange = { enabled ->
-                        scope.launch {
-                            when {
-                                enabled && !settings.autoRestoreEnabled -> {
-                                    locationStatus = uiText(isBangla, "Enable automatic restore first.", "আগে Automatic Restore চালু করুন।")
-                                }
-                                enabled && (settings.latitude == null || settings.longitude == null) -> {
-                                    locationStatus = uiText(isBangla, "Set your prayer location first.", "আগে নামাজের লোকেশন সেট করুন।")
-                                }
-                                enabled && !notificationPolicyAccessGranted &&
-                                    (prayerRows.any { it.soundProfile == "SILENT" } ||
-                                        context.getSystemService(AudioManager::class.java).ringerMode == AudioManager.RINGER_MODE_SILENT) -> {
-                                    locationStatus = uiText(
-                                        isBangla,
-                                        "Allow Notification Policy Access before enabling Silent prayer sessions.",
-                                        "Silent prayer session চালুর আগে Notification Policy Access দিন।"
-                                    )
-                                    runCatching {
-                                        notificationPolicySettingsLauncher.launch(
-                                            Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
-                                        )
-                                    }
-                                }
-                                enabled && !container.prayerTriggerAlarms.canScheduleExactAlarms() -> {
-                                    locationStatus = uiText(isBangla, "Allow exact alarms in Android settings, then enable automation again.", "Android settings-এ Exact Alarm অনুমতি দিয়ে আবার চালু করুন।")
-                                    runCatching { context.startActivity(container.prayerTriggerAlarms.exactAlarmSettingsIntent()) }
-                                }
-                                else -> {
-                                    container.settings.updatePrayerAutomationEnabled(enabled)
-                                    val count = container.prayerAutomationPlanner.rebuildNextDays()
-                                    locationStatus = if (enabled) {
-                                        uiText(isBangla, "$count prayer triggers scheduled.", "${count}টি নামাজের trigger নির্ধারিত হয়েছে।")
-                                    } else {
-                                        uiText(isBangla, "Prayer automation paused.", "নামাজের অটোমেশন বন্ধ রাখা হয়েছে।")
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    latitude = settings.latitude,
-                    longitude = settings.longitude,
-                    locationStatus = locationStatus,
-                    calculationMethod = settings.calculationMethod,
-                    asrMethod = settings.asrMethod,
-                    highLatitudeRule = settings.highLatitudeRule,
-                    hijriAdjustmentDays = settings.hijriAdjustmentDays,
-                    soundProfile = settings.defaultSoundProfile,
-                    autoRestoreEnabled = settings.autoRestoreEnabled,
-                    notificationPolicyAccessGranted = notificationPolicyAccessGranted,
-                    onDarkThemeChange = { enabled ->
-                        scope.launch { container.settings.updateDarkTheme(enabled) }
-                    },
-                    onLanguageChange = { bangla ->
-                        scope.launch { container.settings.updateLanguage(if (bangla) "bn" else "en") }
-                    },
-                    onSetLocation = requestCurrentLocation,
-                    onCalculationMethodChange = { method ->
-                        scope.launch { container.settings.updateCalculation(method, settings.asrMethod) }
-                    },
-                    onAsrMethodChange = { method ->
-                        scope.launch { container.settings.updateCalculation(settings.calculationMethod, method) }
-                    },
-                    onHighLatitudeRuleChange = { rule ->
-                        scope.launch { container.settings.updateHighLatitudeRule(rule) }
-                    },
-                    onHijriAdjustmentChange = { days ->
-                        scope.launch { container.settings.updateHijriAdjustment(days) }
-                    },
-                    onRequestNotificationPolicyAccess = {
-                        runCatching {
-                            notificationPolicySettingsLauncher.launch(
-                                Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
-                            )
-                        }.onFailure {
-                            locationStatus = it.message ?: "Unable to open Android notification access settings."
-                        }
-                    },
-                    onSoundSettingsChange = { profile, restore ->
-                        scope.launch {
-                            val activeSessions = container.sessions.activeSessionSnapshot()
-                            if (!restore && activeSessions.isNotEmpty()) {
-                                locationStatus = uiText(isBangla, "End active silent sessions before disabling restore.", "Restore বন্ধ করার আগে চলমান Silent session শেষ করুন।")
-                            } else {
-                                if (profile != settings.defaultSoundProfile) {
-                                    container.prayerSchedules.updateSoundProfileForAll(profile)
-                                }
-                                container.settings.updateSoundSettings(profile, restore)
-                                if (!restore) container.settings.updatePrayerAutomationEnabled(false)
-                            }
-                        }
-                    },
-                    onOpenHealth = { page = AppPage.HEALTH }
-                )
-                AppPage.ACTIVE_SESSION -> ActiveSessionScreen(
-                    contentPadding = innerPadding,
-                    isBangla = isBangla,
-                    sessions = activeSessionRows,
-                    onStartManual = {
-                        scope.launch {
-                            runCatching {
-                                container.silentSessions.begin(
-                                    sourceType = "MANUAL",
-                                    sourceId = "manual:" + System.currentTimeMillis(),
-                                    sourceLabel = uiText(isBangla, "Manual quiet session", "ম্যানুয়াল নীরব সেশন"),
-                                    soundProfile = settings.defaultSoundProfile,
-                                    durationMinutes = 30
-                                )
-                            }.onSuccess {
-                                locationStatus = uiText(isBangla, "30-minute quiet session started.", "৩০ মিনিটের নীরব সেশন চালু হয়েছে।")
-                            }.onFailure {
-                                locationStatus = it.message ?: "Could not start a manual quiet session."
-                            }
-                        }
-                    },
-                    onEndSession = { sessionId ->
-                        scope.launch {
-                            runCatching { container.silentSessions.end(sessionId) }
-                                .onFailure { locationStatus = it.message ?: "Could not end the session." }
-                        }
-                    },
-                    onOpenPrayer = { page = AppPage.PRAYER },
-                    onOpenMosques = { page = AppPage.MOSQUES }
-                )
-                AppPage.HEALTH -> AutomationHealthScreen(
-                    contentPadding = innerPadding,
-                    isBangla = isBangla,
-                    locationConfigured = settings.latitude != null && settings.longitude != null,
-                    prayerAutomationEnabled = settings.prayerAutomationEnabled,
-                    autoRestoreEnabled = settings.autoRestoreEnabled,
-                    exactAlarmsAllowed = container.prayerTriggerAlarms.canScheduleExactAlarms(),
-                    notificationPolicyAccessGranted = notificationPolicyAccessGranted,
-                    fineLocationGranted = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED,
-                    backgroundLocationGranted = Build.VERSION.SDK_INT < 29 || context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED,
-                    gpsMosqueCount = mosqueRows.count { it.detectionMethod == "GPS" },
-                    nfcAvailable = context.packageManager.hasSystemFeature(PackageManager.FEATURE_NFC),
-                    nfcEnabled = NfcAdapter.getDefaultAdapter(context)?.isEnabled == true,
-                    activeSessionCount = activeSessionRows.size
-                )
-            }
+        } else {
+            WelcomeScreen(
+                isBangla,
+                onStart = {
+                    page = AppPage.SETUP
+                    scope.launch { container.settings.markWelcomeSeen() }
+                },
+                onSwitchLanguage = { scope.launch { container.settings.updateLanguage(if (isBangla) "en" else "bn") } }
+            )
         }
     }
 }
 
 @Composable
-private fun FloatingGlassNavigation(
-    selectedPage: AppPage,
-    tabs: List<MainTab>,
-    settingsLabel: String,
-    onSelect: (AppPage) -> Unit
+private fun MainContent(
+    container: AppContainer,
+    settings: UserSettings,
+    isBangla: Boolean,
+    context: ComponentActivity,
+    page: AppPage,
+    goTo: (AppPage) -> Unit
 ) {
-    val base = Color(0xE8114D39)
-    val mint = Color(0xFFD0F2DF)
-    val activeFill = Color(0xC52B8A63)
-    val mutedBorder = Color(0x997FC2A0)
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+    val say: (String) -> Unit = { message ->
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(message)
+        }
+    }
+    fun text(english: String, bangla: String) = uiText(isBangla, english, bangla)
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Surface(
-            modifier = Modifier
-                .weight(1f)
-                .shadow(16.dp, RoundedCornerShape(50)),
-            color = base,
-            shape = RoundedCornerShape(50),
-            border = BorderStroke(1.dp, Color(0x6686BDA0))
-        ) {
-            Row(
-                modifier = Modifier.padding(5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                tabs.forEach { tab ->
-                    val active = selectedPage == tab.page
-                    Surface(
-                        modifier = Modifier.weight(1f),
-                        color = if (active) activeFill else Color.Transparent,
-                        contentColor = mint,
-                        shape = RoundedCornerShape(50),
-                        border = if (active) BorderStroke(1.dp, mutedBorder) else null,
-                        shadowElevation = if (active) 7.dp else 0.dp,
-                        onClick = { onSelect(tab.page) }
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 2.dp, vertical = 8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                tab.icon,
-                                contentDescription = tab.label,
-                                tint = if (active) Color(0xFFE0F7E9) else Color(0xFFADD5BF),
-                                modifier = Modifier.size(23.dp)
-                            )
-                            Text(
-                                tab.label,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                color = if (active) Color(0xFFE0F7E9) else Color(0xFFADD5BF),
-                                maxLines = 1
-                            )
-                        }
-                    }
+    var editingKey by rememberSaveable { mutableStateOf("FAJR") }
+    var waitingForNfc by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    // Permissions are changed in Android settings, so read them again each time the user comes back.
+    var resumeCount by remember { mutableIntStateOf(0) }
+    DisposableEffect(context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                resumeCount++
+                scope.launch { runCatching { container.silentSessions.recover() } }
+            }
+        }
+        context.lifecycle.addObserver(observer)
+        onDispose { context.lifecycle.removeObserver(observer) }
+    }
+    val policyAllowed = remember(resumeCount) {
+        context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
+    }
+    val alarmsAllowed = remember(resumeCount) { container.prayerTriggerAlarms.canScheduleExactAlarms() }
+    val notificationsAllowed = remember(resumeCount) { container.sessionNotifier.canNotify() }
+    val batteryAllowed = remember(resumeCount) {
+        context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+    }
+
+    val now by produceState(LocalDateTime.now()) {
+        while (true) {
+            value = LocalDateTime.now()
+            delay(10_000)
+        }
+    }
+    val today = now.toLocalDate()
+
+    val prayerRows by remember(today) { container.prayerSchedules.observeForDate(today) }.collectAsState(emptyList())
+    val mosques by container.mosques.mosques.collectAsState(emptyList())
+    val updateState by container.updater.state.collectAsState()
+    LaunchedEffect(Unit) { container.updater.checkDaily() }
+    val activeSessions by container.sessions.activeSessions.collectAsState(emptyList())
+    val recentSessions by container.sessions.recentSessions.collectAsState(emptyList())
+    val recentEvents by container.sessions.recentEvents.collectAsState(emptyList())
+    val session = activeSessions.maxByOrNull { it.expiresAtEpochMillis }
+
+    LaunchedEffect(mosques, resumeCount) { runCatching { container.mosqueGeofences.registerSaved(mosques) } }
+    // Dark mode, language and the khatam count are left out: they do not change any alarm.
+    LaunchedEffect(settings.copy(language = "", isDarkTheme = false, khatamYear = null, khatamJuz = 0), today, resumeCount) {
+        runCatching { container.prayerAutomationPlanner.rebuildNextDays() }
+    }
+
+    fun open(intent: Intent) {
+        runCatching { context.startActivity(intent) }
+            .onFailure { say(text("Could not open Android settings.", "Android সেটিংস খোলা যায়নি।")) }
+    }
+    val openPolicySettings = { open(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+    val openAlarmSettings = { open(container.prayerTriggerAlarms.exactAlarmSettingsIntent()) }
+    val openNotificationSettings = {
+        open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+    }
+    @SuppressLint("BatteryLife") // Silencing the phone on time is the whole purpose of the app.
+    val openBatterySettings = {
+        runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + context.packageName))
+            )
+        }.onFailure { open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+        Unit
+    }
+
+    val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            runCatching {
+                val json = container.backups.create().toJson()
+                withContext(Dispatchers.IO) {
+                    checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(json.toByteArray()) }
                 }
             }
+                .onSuccess { say(text("Backup saved.", "ব্যাকআপ রাখা হয়েছে।")) }
+                .onFailure { say(text("Could not save the backup.", "ব্যাকআপ রাখা যায়নি।")) }
         }
+    }
+    var backupToRestore by remember { mutableStateOf<Backup?>(null) }
+    val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    checkNotNull(context.contentResolver.openInputStream(uri)).use { Backup.parse(it.readBytes().decodeToString()) }
+                }
+            }
+                .onSuccess { backupToRestore = it }
+                .onFailure { say(text("This is not a Masjid Mode backup.", "এটা Masjid Mode-এর ব্যাকআপ ফাইল নয়।")) }
+        }
+    }
+    val pickBackup = {
+        runCatching { openBackup.launch(arrayOf("*/*")) }
+            .onFailure { say(text("No file app could be opened.", "ফাইল খোলার অ্যাপ পাওয়া যায়নি।")) }
+        Unit
+    }
 
-        Surface(
-            modifier = Modifier
-                .size(62.dp)
-                .shadow(14.dp, CircleShape),
-            shape = CircleShape,
-            color = if (selectedPage == AppPage.SETTINGS) activeFill else base,
-            contentColor = mint,
-            border = BorderStroke(1.dp, mutedBorder),
-            onClick = { onSelect(AppPage.SETTINGS) }
+    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        resumeCount++
+        if (!granted) openNotificationSettings()
+    }
+
+    fun saveLocation() {
+        say(text("Finding your location…", "লোকেশন খোঁজা হচ্ছে…"))
+        scope.launch {
+            runCatching {
+                val location = container.locationProvider.currentLocation()
+                container.settings.updateLocation(location.latitude, location.longitude, ZoneId.systemDefault().id)
+            }.onSuccess {
+                say(text("Location saved.", "লোকেশন সেভ হয়েছে।"))
+            }.onFailure {
+                say(text("Could not find your location. Turn on Location and try again.", "লোকেশন পাওয়া যায়নি। ফোনের Location চালু করে আবার চেষ্টা করুন।"))
+            }
+        }
+    }
+    val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result.values.any { it }) saveLocation()
+        else say(text("Location permission was not granted.", "লোকেশনের অনুমতি দেওয়া হয়নি।"))
+    }
+    val locationPermissions = arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+    val refreshLocation = {
+        if (locationPermissions.any { context.has(it) }) saveLocation() else locationLauncher.launch(locationPermissions)
+    }
+
+    val setAutomation: (Boolean) -> Unit = { enabled ->
+        when {
+            enabled && !settings.autoRestoreEnabled ->
+                say(text("Turn on Restore sound in Settings first.", "আগে সেটিংসে \"শেষে সাউন্ড ফেরানো\" চালু করুন।"))
+            enabled && settings.latitude == null -> say(text("Set your location first.", "আগে লোকেশন দিন।"))
+            enabled && !policyAllowed -> openPolicySettings()
+            enabled && !alarmsAllowed -> openAlarmSettings()
+            else -> scope.launch {
+                container.settings.updatePrayerAutomationEnabled(enabled)
+                val count = container.prayerAutomationPlanner.rebuildNextDays()
+                say(
+                    when {
+                        !enabled -> text("Prayer automation is off.", "নামাজের অটোমেশন বন্ধ।")
+                        count == 0 -> text("On, but no prayer has a time yet.", "চালু হয়েছে, কিন্তু কোনো নামাজের সময় দেওয়া নেই।")
+                        else -> text("On for the next $count prayers.", "চালু হয়েছে। পরের ${count.localDigits(true)}টি নামাজ প্রস্তুত।")
+                    }
+                )
+            }
+        }
+    }
+
+    fun beginQuiet(sourceType: String, sourceId: String, label: String, minutes: Int) {
+        scope.launch {
+            if (activeSessions.any { it.sourceType == sourceType && it.sourceId == sourceId }) {
+                goTo(AppPage.QUIET)
+                return@launch
+            }
+            runCatching { container.silentSessions.begin(sourceType, sourceId, label, settings.defaultSoundProfile, minutes) }
+                .onSuccess { goTo(AppPage.QUIET) }
+                .onFailure { say(automationProblemText(it, isBangla)) }
+        }
+    }
+    fun quietFor(minutes: Int) =
+        beginQuiet("MANUAL", "manual:" + System.currentTimeMillis(), "MANUAL", minutes)
+
+    fun quietAt(mosque: MosqueEntity) = beginQuiet("MOSQUE", mosque.sessionSourceId, mosque.name, 60)
+
+    /** Background detection needs precise location and "Allow all the time"; ask for whichever is missing. */
+    fun enableDetection() {
+        when {
+            !context.has(Manifest.permission.ACCESS_FINE_LOCATION) -> locationLauncher.launch(locationPermissions)
+            !context.has(Manifest.permission.ACCESS_BACKGROUND_LOCATION) -> {
+                say(text("Choose Permissions, Location, Allow all the time.", "Permissions থেকে Location, তারপর Allow all the time বাছুন।"))
+                open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName)))
+            }
+        }
+    }
+
+    val mosqueActions = MosqueActions(
+        readLocation = { onResult ->
+            if (!context.has(Manifest.permission.ACCESS_FINE_LOCATION)) {
+                locationLauncher.launch(locationPermissions)
+                onResult(null, null, text("Allow precise location, then try again.", "Precise location-এর অনুমতি দিয়ে আবার চেষ্টা করুন।"))
+            } else {
+                scope.launch {
+                    runCatching { container.locationProvider.currentLocation() }
+                        .onSuccess { onResult(it.latitude, it.longitude, "") }
+                        .onFailure { onResult(null, null, text("Location not found. Turn on Location.", "লোকেশন পাওয়া যায়নি। ফোনের Location চালু করুন।")) }
+                }
+            }
+        },
+        add = { mosque ->
+            scope.launch {
+                runCatching { container.mosques.add(mosque) }
+                    .onSuccess {
+                        say(text("Mosque saved.", "মসজিদ সংরক্ষিত হয়েছে।"))
+                        enableDetection()
+                    }
+                    .onFailure { say(text("Could not save the mosque.", "মসজিদ সংরক্ষণ করা যায়নি।")) }
+            }
+        },
+        remove = { mosque ->
+            scope.launch {
+                runCatching { container.mosqueGeofences.remove(mosque.id) }
+                activeSessions.filter { it.sourceId == mosque.sessionSourceId }
+                    .forEach { runCatching { container.silentSessions.end(it.id) } }
+                container.mosques.remove(mosque.id)
+            }
+        },
+        setEnabled = { mosque, enabled ->
+            scope.launch {
+                container.mosques.update(mosque.copy(isEnabled = enabled))
+                if (enabled) enableDetection() else runCatching { container.mosqueGeofences.remove(mosque.id) }
+            }
+        },
+        registerNfc = { waitingForNfc = it.id },
+        scanQr = {
+            runCatching {
+                GmsBarcodeScanning.getClient(context).startScan()
+                    .addOnSuccessListener { barcode ->
+                        val token = barcode.rawValue.orEmpty().trim().removePrefix("MASJIDMODE:")
+                        scope.launch {
+                            val mosque = container.mosques.getByQrCodeId(token)
+                            if (mosque != null) quietAt(mosque)
+                            else say(text("No saved mosque matches this code.", "এই কোডের কোনো সংরক্ষিত মসজিদ নেই।"))
+                        }
+                    }
+                    .addOnFailureListener { say(text("The QR scanner could not start.", "QR স্ক্যানার চালু করা যায়নি।")) }
+            }.onFailure { say(text("The QR scanner could not start.", "QR স্ক্যানার চালু করা যায়নি।")) }
+        }
+    )
+
+    val onNfcTag: (String) -> Unit = { tagId ->
+        scope.launch {
+            val pending = waitingForNfc?.let { container.mosques.getById(it) }
+            if (pending != null) {
+                container.mosques.update(pending.copy(nfcTagId = tagId))
+                waitingForNfc = null
+                say(text("NFC tag added.", "NFC ট্যাগ যোগ হয়েছে।"))
+            } else {
+                container.mosques.getByNfcTagId(tagId)?.let(::quietAt)
+            }
+        }
+    }
+    // Re-set after every recomposition so the listener never uses old settings.
+    SideEffect { (context as? MainActivity)?.setNfcTagListener(onNfcTag) }
+    DisposableEffect(context) { onDispose { (context as? MainActivity)?.setNfcTagListener(null) } }
+
+    val prayers = prayerRows.map { it.toUiModel() }
+    val plan = settings.ramadanPlan(today)
+    val todaysPrayers = prayerRows
+        .filter { PrayerScheduleRepository.appliesOn(it.prayerName, today) }
+        .map { plan.adjust(it, today).toUiModel() }
+    val fasts = remember(
+        plan.month, settings.latitude, settings.longitude, settings.timezoneId,
+        settings.calculationMethod, settings.asrMethod, settings.highLatitudeRule
+    ) { container.prayerTimeCalculator.fastsOf(plan.month, settings) }
+    val nextKey = nextPrayer(todaysPrayers, now.toLocalTime())?.key
+
+    val quietToday = recentSessions
+        .filter { it.sourceType == "PRAYER" && it.sourceId.startsWith("$today:") && it.status != "FAILED" }
+        .map { it.sourceId.substringAfter(':') }
+        .toSet()
+
+    fun savePrayer(updated: PrayerScheduleUi) {
+        val current = prayerRows.firstOrNull { it.prayerName == updated.key } ?: return
+        scope.launch {
+            runCatching {
+                container.prayerSchedules.saveRecurring(
+                    current.copy(
+                        waqtTime = updated.waqt?.toString(),
+                        jamaatTime = updated.jamaat?.toString(),
+                        sourceType = if (updated.waqtIsManual) "MANUAL" else "AUTOMATIC",
+                        triggerBasis = if (updated.usesJamaat) "JAMAAT_TIME" else "WAQT_START",
+                        offsetMinutes = updated.offsetMinutes,
+                        silentDurationMinutes = updated.durationMinutes,
+                        soundProfile = updated.soundProfile,
+                        isEnabled = updated.isEnabled
+                    )
+                )
+                container.prayerAutomationPlanner.rebuildNextDays()
+            }.onSuccess {
+                val name = prayerLabel(updated.key, isBangla)
+                say(
+                    when {
+                        !updated.isEnabled -> text("$name is off.", "$name বন্ধ করা হয়েছে।")
+                        updated.needsJamaatTime -> text("$name still needs a Jamaat time.", "$name চালু করতে জামাতের সময় দিন।")
+                        else -> text("$name saved for every day.", "$name প্রতিদিনের জন্য সংরক্ষিত হয়েছে।")
+                    }
+                )
+            }.onFailure { say(text("Could not save.", "সংরক্ষণ করা যায়নি।")) }
+        }
+    }
+
+    val khatamJuz = if (settings.khatamYear == plan.month.hijriYear) settings.khatamJuz else 0
+    val ramadanActions = RamadanActions(
+        setTarawih = { enabled, minutes -> scope.launch { container.settings.updateTarawih(enabled, minutes) } },
+        setJamaat = { prayer, time -> scope.launch { container.settings.updateRamadanJamaat(prayer, time) } },
+        setKhatam = { scope.launch { container.settings.updateKhatam(plan.month.hijriYear, it) } },
+        // Seeing the moon a day later moves the Hijri calendar back a day.
+        moveFirstFast = { days -> scope.launch { container.settings.updateHijriAdjustment(settings.hijriAdjustmentDays - days) } },
+        setLength = { scope.launch { container.settings.updateRamadanLength(plan.month.hijriYear, it) } },
+        setAlarm = { time ->
+            runCatching {
+                context.startActivity(
+                    Intent(AlarmClock.ACTION_SET_ALARM)
+                        .putExtra(AlarmClock.EXTRA_HOUR, time.hour)
+                        .putExtra(AlarmClock.EXTRA_MINUTES, time.minute)
+                        .putExtra(AlarmClock.EXTRA_MESSAGE, text("Sehri", "সেহরি"))
+                )
+            }.onFailure { say(text("No clock app could be opened.", "ফোনের ঘড়ি অ্যাপ খোলা যায়নি।")) }
+        },
+        onBack = { goTo(AppPage.HOME) }
+    )
+
+    val setupSteps = listOf(
+        SetupStep(
+            text("Your location", "আপনার লোকেশন"),
+            text("To calculate prayer times. Stays on this phone.", "নামাজের সময় হিসাব করতে। এই ফোনেই থাকে।"),
+            settings.latitude != null,
+            text("Use current location", "বর্তমান লোকেশন নিন"),
+            refreshLocation
+        ),
+        SetupStep(
+            text("Permission to go quiet", "নীরব করার অনুমতি"),
+            text("Find Masjid Mode in the list and turn it on.", "তালিকা থেকে Masjid Mode চালু করুন।"),
+            policyAllowed,
+            text("Allow going quiet", "নীরব করার অনুমতি দিন"),
+            openPolicySettings
+        ),
+        SetupStep(
+            text("Start on time", "ঠিক সময়ে চালু হওয়া"),
+            text("To go quiet and restore sound on time.", "সময়মতো নীরব হতে ও ফিরতে।"),
+            alarmsAllowed,
+            text("Allow alarms", "সময়ের অনুমতি দিন"),
+            openAlarmSettings
+        ),
+        SetupStep(
+            text("Notifications", "নোটিফিকেশন"),
+            text("To tell you when your phone is quiet.", "ফোন নীরব থাকলে জানাতে।"),
+            notificationsAllowed,
+            text("Allow notifications", "নোটিফিকেশন চালু করুন")
         ) {
-            Column(
-                modifier = Modifier.padding(5.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    Icons.Filled.Settings,
-                    contentDescription = settingsLabel,
-                    tint = mint,
-                    modifier = Modifier.size(23.dp)
-                )
+            if (Build.VERSION.SDK_INT >= 33) notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            else openNotificationSettings()
+        },
+        SetupStep(
+            text("Battery permission", "ব্যাটারির অনুমতি"),
+            text("So battery saving never stops the app.", "ব্যাটারি সেভার যেন অ্যাপ না থামায়।"),
+            batteryAllowed,
+            text("Allow in the background", "পেছনে চলার অনুমতি দিন"),
+            openBatterySettings
+        ),
+        SetupStep(
+            text("Jamaat times", "জামাতের সময়"),
+            text("Enter your mosque's times once.", "আপনার মসজিদের সময় একবার দিন।"),
+            prayers.isNotEmpty() && prayers.none { it.needsJamaatTime },
+            text("Enter Jamaat times", "জামাতের সময় দিন")
+        ) { goTo(AppPage.PRAYER) },
+        SetupStep(
+            text("Turn on automation", "অটোমেশন চালু"),
+            text("The last step.", "সব শেষে একবার চালু করুন।"),
+            settings.prayerAutomationEnabled,
+            text("Turn on", "চালু করুন")
+        ) { setAutomation(true) }
+    )
+    val stepsLeft = setupSteps.count { !it.done }
+
+    // The quiet page has nothing to show once the session ends.
+    LaunchedEffect(session == null, page) {
+        if (page == AppPage.QUIET) {
+            delay(1_500)
+            if (session == null) goTo(AppPage.HOME)
+        }
+    }
+    BackHandler(enabled = page != AppPage.HOME) { goTo(if (page == AppPage.EDITOR) AppPage.PRAYER else AppPage.HOME) }
+
+    backupToRestore?.let { backup ->
+        AlertDialog(
+            onDismissRequest = { backupToRestore = null },
+            title = { TitleText(text("Restore this backup?", "এই ব্যাকআপ ফেরাবেন?"), size = 22.sp) },
+            text = {
                 Text(
-                    settingsLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Medium,
-                    color = mint,
-                    maxLines = 1
+                    text(
+                        "Backup of ${fullDate(backup.date, false)}, with ${backup.mosques.size} mosques. It replaces your current times, settings and mosques.",
+                        "${fullDate(backup.date, true)}-এর ব্যাকআপ, মসজিদ ${backup.mosques.size.localDigits(true)}টি। এখনকার সময়, সেটিংস ও মসজিদের জায়গায় এগুলো বসবে।"
+                    )
                 )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    backupToRestore = null
+                    scope.launch {
+                        runCatching { container.backups.restore(backup) }
+                            .onSuccess { say(text("Backup restored.", "ব্যাকআপ ফিরে এসেছে।")) }
+                            .onFailure { say(text("Could not restore everything.", "সবকিছু ফেরানো যায়নি।")) }
+                    }
+                }) { Text(text("Restore", "ফেরান")) }
+            },
+            dismissButton = { TextButton(onClick = { backupToRestore = null }) { Text(text("Cancel", "বাতিল")) } }
+        )
+    }
+
+    Scaffold(
+        containerColor = LocalAppColors.current.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { SnackbarHost(snackbar, Modifier.navigationBarsPadding()) },
+        bottomBar = { if (page != AppPage.QUIET) BottomNavigation(page, isBangla, goTo) }
+    ) { padding ->
+        val bottom = padding.calculateBottomPadding()
+        when (page) {
+            AppPage.HOME -> HomeScreen(
+                bottom, isBangla, now, todaysPrayers, quietToday, settings.moon, ramadanSummary(now, plan.month, fasts, isBangla),
+                automationOn = settings.prayerAutomationEnabled,
+                setupStepsLeft = stepsLeft,
+                session = session,
+                onOpenSetup = { goTo(AppPage.SETUP) },
+                onOpenPrayer = { goTo(AppPage.PRAYER) },
+                onOpenQuiet = { goTo(AppPage.QUIET) },
+                onOpenRamadan = { goTo(AppPage.RAMADAN) },
+                onOpenCalendar = { goTo(AppPage.CALENDAR) },
+                onQuietFor = ::quietFor,
+                updateReady = updateState is UpdateState.Available,
+                onOpenUpdate = { goTo(AppPage.SETTINGS) }
+            )
+            AppPage.PRAYER -> PrayerScreen(
+                bottom, isBangla, prayers, nextKey, settings.latitude != null,
+                ramadanTimesInUse = today in plan.month && plan.jamaat.isNotEmpty(),
+                onOpenRamadan = { goTo(AppPage.RAMADAN) },
+                onEdit = {
+                    editingKey = it
+                    goTo(AppPage.EDITOR)
+                },
+                onEnabledChange = { prayer, enabled -> savePrayer(prayer.copy(isEnabled = enabled)) }
+            )
+            AppPage.EDITOR -> prayers.firstOrNull { it.key == editingKey }?.let { prayer ->
+                PrayerEditorScreen(bottom, isBangla, prayer, onBack = { goTo(AppPage.PRAYER) }) {
+                    savePrayer(it)
+                    goTo(AppPage.PRAYER)
+                }
+            }
+            AppPage.RAMADAN -> RamadanScreen(
+                bottom, isBangla, now, plan, fasts, prayers, khatamJuz,
+                canMoveEarlier = settings.hijriAdjustmentDays < 2,
+                canMoveLater = settings.hijriAdjustmentDays > -2,
+                actions = ramadanActions
+            )
+            AppPage.CALENDAR -> CalendarScreen(bottom, isBangla, today, settings.moon) { goTo(AppPage.HOME) }
+            AppPage.MOSQUES -> MosquesScreen(
+                bottom, isBangla, mosques, waitingForNfc,
+                nfcAvailable = context.packageManager.hasSystemFeature(PackageManager.FEATURE_NFC),
+                actions = mosqueActions
+            )
+            AppPage.HISTORY -> HistoryScreen(bottom, isBangla, today, recentSessions, recentEvents)
+            AppPage.SETTINGS -> SettingsScreen(
+                bottom, isBangla, settings,
+                permissionsOk = policyAllowed && alarmsAllowed && notificationsAllowed && batteryAllowed && settings.latitude != null,
+                installedVersion = container.updater.installedName,
+                update = updateState,
+                actions = SettingsActions(
+                    setAutomation = setAutomation,
+                    setSound = { profile, restore ->
+                        if (!restore && activeSessions.isNotEmpty()) {
+                            say(text("Restore the sound first.", "আগে চলমান নীরব সেশন শেষ করুন।"))
+                        } else {
+                            scope.launch {
+                                if (profile != settings.defaultSoundProfile) container.prayerSchedules.updateSoundProfileForAll(profile)
+                                container.settings.updateSoundSettings(profile, restore)
+                            }
+                        }
+                    },
+                    refreshLocation = refreshLocation,
+                    setCalculation = { method, asr -> scope.launch { container.settings.updateCalculation(method, asr) } },
+                    setHighLatitudeRule = { scope.launch { container.settings.updateHighLatitudeRule(it) } },
+                    setHijriAdjustment = { scope.launch { container.settings.updateHijriAdjustment(it) } },
+                    setLanguage = { scope.launch { container.settings.updateLanguage(it) } },
+                    setDarkTheme = { scope.launch { container.settings.updateDarkTheme(it) } },
+                    openSetup = { goTo(AppPage.SETUP) },
+                    saveBackup = {
+                        runCatching { saveBackup.launch("masjid-mode-backup-$today.json") }
+                            .onFailure { say(text("No file app could be opened.", "ফাইল রাখার অ্যাপ পাওয়া যায়নি।")) }
+                    },
+                    restoreBackup = pickBackup,
+                    checkUpdate = { container.updater.check() },
+                    installUpdate = {
+                        val otherKey = (updateState as? UpdateState.Failed)?.problem == UpdateProblem.OTHER_KEY
+                        if (otherKey) {
+                            // Android cannot replace the app here, so the browser keeps the file for after its removal.
+                            open(Intent(Intent.ACTION_VIEW, Uri.parse(it.url)))
+                        } else if (container.updater.canInstall()) {
+                            container.updater.install(it)
+                        } else {
+                            say(text("Allow Masjid Mode here, then tap Update again.", "এখানে Masjid Mode-কে অনুমতি দিয়ে আবার আপডেট চাপুন।"))
+                            open(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + context.packageName)))
+                        }
+                    }
+                )
+            )
+            AppPage.SETUP -> SetupScreen(
+                bottom, isBangla, setupSteps,
+                canTest = policyAllowed && alarmsAllowed,
+                onTest = { quietFor(1) },
+                onRestoreBackup = pickBackup,
+                onBack = { goTo(AppPage.HOME) }
+            )
+            AppPage.QUIET -> if (session != null) {
+                QuietScreen(isBangla, session) {
+                    scope.launch {
+                        runCatching { container.silentSessions.endAll() }
+                            .onSuccess { goTo(AppPage.HOME) }
+                            .onFailure { say(automationProblemText(it, isBangla)) }
+                    }
+                }
+            } else {
+                Box(Modifier.fillMaxSize().background(LocalAppColors.current.hero))
             }
         }
     }
 }
 
-private fun PrayerScheduleEntity.toUiModel(): PrayerScheduleUi {
-    val display = when (prayerName) {
-        "FAJR" -> "Fajr"
-        "DHUHR" -> "Dhuhr"
-        "ASR" -> "Asr"
-        "MAGHRIB" -> "Maghrib"
-        "ISHA" -> "Isha"
-        else -> prayerName
+private fun Context.has(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+
+private fun PrayerTimeCalculator.fastsOf(month: RamadanMonth, settings: UserSettings): List<FastDay> {
+    val latitude = settings.latitude ?: return emptyList()
+    val longitude = settings.longitude ?: return emptyList()
+    return runCatching {
+        (0 until month.length).map { index ->
+            FastDay.from(
+                index + 1,
+                calculate(
+                    latitude, longitude, month.first.plusDays(index.toLong()), settings.timezoneId,
+                    PrayerCalculationMethod.valueOf(settings.calculationMethod),
+                    AsrMethod.valueOf(settings.asrMethod),
+                    HighLatitudeRuleOption.valueOf(settings.highLatitudeRule)
+                )
+            )
+        }
+    }.getOrDefault(emptyList())
+}
+
+/** The line on Home: days to go, or the next Sehri or Iftar. */
+internal fun ramadanSummary(now: LocalDateTime, month: RamadanMonth, fasts: List<FastDay>, isBangla: Boolean): String {
+    val today = now.toLocalDate()
+    if (today == month.eid) return uiText(isBangla, "Eid Mubarak", "ঈদ মোবারক")
+    val number = month.fastNumber(today)
+    if (number == null) {
+        val days = (month.first.toEpochDay() - today.toEpochDay()).toInt()
+        return uiText(isBangla, "In $days days", "আর ${days.localDigits(true)} দিন")
     }
-    return PrayerScheduleUi(
-        id = id,
-        name = display,
-        waqtStart = waqtTime?.let(::displayTime).orEmpty(),
-        jamaatTime = jamaatTime?.let(::displayTime).orEmpty(),
-        triggerBasis = if (triggerBasis == "JAMAAT_TIME") "JAMAAT" else "WAQT",
-        offsetMinutes = offsetMinutes,
-        durationMinutes = silentDurationMinutes,
-        soundProfile = soundProfile
-    )
+    val day = fasts.getOrNull(number - 1) ?: return uiText(isBangla, "Fast $number", "রোজা ${number.localDigits(true)}")
+    val tomorrow = fasts.getOrNull(number)
+    return when {
+        now.toLocalTime() < day.sehriEnds -> uiText(isBangla, "Sehri ends ${shortClock(day.sehriEnds, false)}", "সেহরি শেষ ${shortClock(day.sehriEnds, true)}")
+        now.toLocalTime() < day.iftar -> uiText(isBangla, "Iftar ${shortClock(day.iftar, false)}", "ইফতার ${shortClock(day.iftar, true)}")
+        tomorrow != null -> uiText(isBangla, "Sehri ends ${shortClock(tomorrow.sehriEnds, false)}", "সেহরি শেষ ${shortClock(tomorrow.sehriEnds, true)}")
+        else -> uiText(isBangla, "Fast $number", "রোজা ${number.localDigits(true)}")
+    }
 }
 
-private fun displayTime(value: String): String {
-    val parsed = LocalTime.parse(value, DateTimeFormatter.ofPattern("HH:mm"))
-    return parsed.format(DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH))
-}
-
-private fun parseTimeOrNull(value: String): String? {
-    if (value.isBlank()) return null
-    val formats = listOf(
-        DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH),
-        DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH),
-        DateTimeFormatter.ofPattern("H:mm", Locale.ENGLISH),
-        DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
-    )
-    val parsed = formats.firstNotNullOfOrNull { formatter ->
-        runCatching { LocalTime.parse(value.trim().uppercase(Locale.ENGLISH), formatter) }.getOrNull()
-    } ?: return null
-    return parsed.format(DateTimeFormatter.ofPattern("HH:mm"))
-}
+private fun PrayerScheduleEntity.toUiModel() = PrayerScheduleUi(
+    key = prayerName,
+    waqt = waqtTime?.let(LocalTime::parse),
+    waqtIsManual = sourceType == "MANUAL",
+    jamaat = jamaatTime?.let(LocalTime::parse),
+    usesJamaat = triggerBasis == "JAMAAT_TIME",
+    offsetMinutes = offsetMinutes,
+    durationMinutes = silentDurationMinutes,
+    soundProfile = soundProfile,
+    isEnabled = isEnabled
+)
