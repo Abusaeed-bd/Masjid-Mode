@@ -19,6 +19,7 @@ import com.abusaeedbd.masjidmode.data.repository.PrayerScheduleRepository
 import com.abusaeedbd.masjidmode.data.repository.SessionRepository
 import com.abusaeedbd.masjidmode.domain.prayer.PrayerTimeCalculator
 import com.abusaeedbd.masjidmode.location.DeviceLocationProvider
+import com.abusaeedbd.masjidmode.update.AppUpdater
 
 class AppContainer(context: Context) {
     private val database = MasjidDatabase.getInstance(context)
@@ -40,5 +41,6 @@ class AppContainer(context: Context) {
         settings, prayerSchedules, prayerTimeCalculator, prayerTriggerAlarms,
         OverduePrayers(sessions, silentSessions, sessionNotifier)
     )
+    val updater = AppUpdater(context, settings)
     val backups = BackupManager(settings, prayerSchedules, mosques, mosqueGeofences, prayerAutomationPlanner)
 }

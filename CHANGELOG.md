@@ -2,6 +2,12 @@
 
 All notable changes to Masjid Mode will be documented here.
 
+## 0.7.0-dev
+
+### Added
+- Updates inside the app: it looks for a newer build on GitHub Releases once a day, or when asked, checks the
+  file and hands it to Android to install.
+
 ## 0.6.0-dev
 
 ### Changed

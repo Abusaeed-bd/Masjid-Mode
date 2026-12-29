@@ -84,6 +84,7 @@ import com.abusaeedbd.masjidmode.ui.components.BottomNavigation
 import com.abusaeedbd.masjidmode.ui.components.TitleText
 import com.abusaeedbd.masjidmode.ui.theme.LocalAppColors
 import com.abusaeedbd.masjidmode.ui.theme.MasjidModeTheme
+import com.abusaeedbd.masjidmode.update.UpdateState
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -196,6 +197,8 @@ private fun MainContent(
 
     val prayerRows by remember(today) { container.prayerSchedules.observeForDate(today) }.collectAsState(emptyList())
     val mosques by container.mosques.mosques.collectAsState(emptyList())
+    val updateState by container.updater.state.collectAsState()
+    LaunchedEffect(Unit) { container.updater.checkDaily() }
     val activeSessions by container.sessions.activeSessions.collectAsState(emptyList())
     val recentSessions by container.sessions.recentSessions.collectAsState(emptyList())
     val recentEvents by container.sessions.recentEvents.collectAsState(emptyList())
@@ -574,7 +577,9 @@ private fun MainContent(
                 onOpenQuiet = { goTo(AppPage.QUIET) },
                 onOpenRamadan = { goTo(AppPage.RAMADAN) },
                 onOpenCalendar = { goTo(AppPage.CALENDAR) },
-                onQuietFor = ::quietFor
+                onQuietFor = ::quietFor,
+                updateReady = updateState is UpdateState.Available,
+                onOpenUpdate = { goTo(AppPage.SETTINGS) }
             )
             AppPage.PRAYER -> PrayerScreen(
                 bottom, isBangla, prayers, nextKey, settings.latitude != null,
@@ -608,6 +613,8 @@ private fun MainContent(
             AppPage.SETTINGS -> SettingsScreen(
                 bottom, isBangla, settings,
                 permissionsOk = policyAllowed && alarmsAllowed && notificationsAllowed && batteryAllowed && settings.latitude != null,
+                installedVersion = container.updater.installedName,
+                update = updateState,
                 actions = SettingsActions(
                     setAutomation = setAutomation,
                     setSound = { profile, restore ->
@@ -631,7 +638,16 @@ private fun MainContent(
                         runCatching { saveBackup.launch("masjid-mode-backup-$today.json") }
                             .onFailure { say(text("No file app could be opened.", "ফাইল রাখার অ্যাপ পাওয়া যায়নি।")) }
                     },
-                    restoreBackup = pickBackup
+                    restoreBackup = pickBackup,
+                    checkUpdate = { container.updater.check() },
+                    installUpdate = {
+                        if (container.updater.canInstall()) {
+                            container.updater.install(it)
+                        } else {
+                            say(text("Allow Masjid Mode here, then tap Update again.", "এখানে Masjid Mode-কে অনুমতি দিয়ে আবার আপডেট চাপুন।"))
+                            open(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + context.packageName)))
+                        }
+                    }
                 )
             )
             AppPage.SETUP -> SetupScreen(

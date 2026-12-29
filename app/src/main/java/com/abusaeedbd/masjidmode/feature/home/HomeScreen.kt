@@ -43,7 +43,9 @@ fun HomeScreen(
     onOpenRamadan: () -> Unit,
     onOpenCalendar: () -> Unit,
     onQuietFor: (Int) -> Unit,
-    timerOpenAtFirst: Boolean = false
+    timerOpenAtFirst: Boolean = false,
+    updateReady: Boolean = false,
+    onOpenUpdate: () -> Unit = {}
 ) {
     val c = LocalAppColors.current
     val next = nextPrayer(prayers, now.toLocalTime())
@@ -67,6 +69,7 @@ fun HomeScreen(
                 Modifier.offset(y = -CARD_OVERLAP).padding(start = 18.dp, end = 18.dp, bottom = bottom),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                if (updateReady) UpdateNotice(isBangla, onOpenUpdate)
                 HomeCards(bottom, isBangla, now, prayers, next, quietToday, ramadanText, setupStepsLeft, onOpenPrayer, onOpenRamadan, onOpenCalendar, onQuietFor, timerOpenAtFirst)
             }
         }
@@ -198,6 +201,21 @@ private fun ColumnScope.HomeCards(
             AppIcon(R.drawable.ic_check, c.title, 18.dp)
             Spacer(Modifier.width(8.dp))
             Text(uiText(isBangla, "Automation is on, all good", "অটোমেশন চালু, সব ঠিক আছে"), fontSize = 15.sp, color = c.title)
+        }
+    }
+}
+
+@Composable
+private fun UpdateNotice(isBangla: Boolean, onClick: () -> Unit) {
+    val c = LocalAppColors.current
+    AppCard(padding = PaddingValues(12.dp), onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconTile(R.drawable.ic_save, 40.dp)
+            Column(Modifier.weight(1f)) {
+                Text(uiText(isBangla, "Update available", "নতুন আপডেট এসেছে"), fontWeight = FontWeight.SemiBold)
+                Hint(uiText(isBangla, "Tap to see what is new", "কী নতুন আছে দেখতে চাপুন"))
+            }
+            AppIcon(R.drawable.ic_chevron_right, c.muted, 18.dp)
         }
     }
 }

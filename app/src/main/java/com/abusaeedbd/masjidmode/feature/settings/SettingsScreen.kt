@@ -16,6 +16,8 @@ import com.abusaeedbd.masjidmode.ui.*
 import com.abusaeedbd.masjidmode.ui.components.*
 import com.abusaeedbd.masjidmode.ui.theme.*
 import com.abusaeedbd.masjidmode.data.preferences.UserSettings
+import com.abusaeedbd.masjidmode.update.AppUpdate
+import com.abusaeedbd.masjidmode.update.UpdateState
 import java.time.LocalDate
 
 private enum class Picker { SOUND, METHOD, ASR, LATITUDE, HIJRI, LANGUAGE }
@@ -31,11 +33,13 @@ class SettingsActions(
     val setDarkTheme: (Boolean) -> Unit,
     val openSetup: () -> Unit,
     val saveBackup: () -> Unit,
-    val restoreBackup: () -> Unit
+    val restoreBackup: () -> Unit,
+    val checkUpdate: () -> Unit,
+    val installUpdate: (AppUpdate) -> Unit
 )
 
 @Composable
-fun SettingsScreen(bottom: Dp, isBangla: Boolean, settings: UserSettings, permissionsOk: Boolean, actions: SettingsActions) {
+fun SettingsScreen(bottom: Dp, isBangla: Boolean, settings: UserSettings, permissionsOk: Boolean, installedVersion: String, update: UpdateState, actions: SettingsActions) {
     val c = LocalAppColors.current
     var picker by remember { mutableStateOf<Picker?>(null) }
 
@@ -73,6 +77,11 @@ fun SettingsScreen(bottom: Dp, isBangla: Boolean, settings: UserSettings, permis
                 AppSwitch(settings.prayerAutomationEnabled, actions.setAutomation)
             }
         }
+
+        // An update that is waiting comes first; otherwise it is at the end.
+        val hasUpdate = update !in listOf(UpdateState.Idle, UpdateState.Checking, UpdateState.UpToDate)
+        val updateCard = @Composable { UpdateCard(isBangla, installedVersion, update, actions.checkUpdate, actions.installUpdate) }
+        if (hasUpdate) updateCard()
 
         Group(uiText(isBangla, "Sound", "সাউন্ড")) {
             ValueRow(R.drawable.ic_mute, uiText(isBangla, "How to go quiet", "নীরবের ধরন"), sounds.label(settings.defaultSoundProfile)) { picker = Picker.SOUND }
@@ -120,6 +129,7 @@ fun SettingsScreen(bottom: Dp, isBangla: Boolean, settings: UserSettings, permis
             HorizontalDivider(color = c.line)
             ValueRow(R.drawable.ic_play, uiText(isBangla, "Setup and test", "সেটআপ ও পরীক্ষা"), "", actions.openSetup)
         }
+        if (!hasUpdate) updateCard()
     }
 
     val close = uiText(isBangla, "Cancel", "বাতিল")

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -72,6 +73,7 @@ class SettingsDataStore(private val context: Context) {
         val khatamYear = intPreferencesKey("khatam_year")
         val khatamJuz = intPreferencesKey("khatam_juz")
         val plannedPrayers = stringSetPreferencesKey("planned_prayers")
+        val lastUpdateCheck = longPreferencesKey("last_update_check")
         fun ramadanJamaat(prayer: String) = stringPreferencesKey("ramadan_jamaat_$prayer")
     }
 
@@ -100,6 +102,12 @@ class SettingsDataStore(private val context: Context) {
             khatamYear = values[Keys.khatamYear],
             khatamJuz = values[Keys.khatamJuz] ?: 0
         )
+    }
+
+    suspend fun lastUpdateCheck(): Long = context.masjidSettings.data.first()[Keys.lastUpdateCheck] ?: 0L
+
+    suspend fun saveUpdateCheck(at: Long) {
+        context.masjidSettings.edit { it[Keys.lastUpdateCheck] = at }
     }
 
     suspend fun plannedPrayers(): List<PlannedPrayer> =

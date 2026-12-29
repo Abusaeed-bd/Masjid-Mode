@@ -37,6 +37,9 @@ import com.abusaeedbd.masjidmode.feature.welcome.OpeningScreen
 import com.abusaeedbd.masjidmode.feature.welcome.WelcomeScreen
 import com.abusaeedbd.masjidmode.ui.components.BottomNavigation
 import com.abusaeedbd.masjidmode.ui.theme.LocalAppColors
+import com.abusaeedbd.masjidmode.update.AppUpdate
+import com.abusaeedbd.masjidmode.update.UpdateProblem
+import com.abusaeedbd.masjidmode.update.UpdateState
 import com.abusaeedbd.masjidmode.ui.theme.MasjidModeTheme
 import java.io.File
 import java.time.LocalDateTime
@@ -91,9 +94,9 @@ class ScreensTest {
     }
 
     @Composable
-    private fun Home(isBangla: Boolean, stepsLeft: Int, timer: Boolean = false) = HomeScreen(
+    private fun Home(isBangla: Boolean, stepsLeft: Int, timer: Boolean = false, update: Boolean = false) = HomeScreen(
         96.dp, isBangla, now, today, setOf("FAJR", "MAGHRIB"), MoonCalendar(-1), if (isBangla) "আর ৪৩ দিন" else "In 43 days", automationOn = true, setupStepsLeft = stepsLeft, session = null,
-        onOpenSetup = {}, onOpenPrayer = {}, onOpenQuiet = {}, onOpenRamadan = {}, onOpenCalendar = {}, onQuietFor = {}, timerOpenAtFirst = timer
+        onOpenSetup = {}, onOpenPrayer = {}, onOpenQuiet = {}, onOpenRamadan = {}, onOpenCalendar = {}, onQuietFor = {}, timerOpenAtFirst = timer, updateReady = update
     )
 
     @Test fun welcome() = draw("1-welcome") { WelcomeScreen(true, {}, {}) }
@@ -202,15 +205,29 @@ class ScreensTest {
         HistoryScreen(96.dp, false, now.toLocalDate(), listOf(manual, session("FAJR", 745, 30)), emptyList())
     }
 
-    private val settingsActions = SettingsActions({}, { _, _ -> }, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {})
+    private val settingsActions = SettingsActions({}, { _, _ -> }, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
     @Test
     @Config(qualifiers = "w390dp-h1200dp-xhdpi")
     fun settings() = draw("9-settings", page = AppPage.SETTINGS) {
-        SettingsScreen(96.dp, true, UserSettings(latitude = 24.0, longitude = 88.0, prayerAutomationEnabled = true), true, settingsActions)
+        SettingsScreen(96.dp, true, UserSettings(latitude = 24.0, longitude = 88.0, prayerAutomationEnabled = true), true, "0.7.0", UpdateState.UpToDate, settingsActions)
     }
 
+    private val newer = AppUpdate(10, "0.8.0", "• রিস্টার্টের পর আরও নির্ভরযোগ্য\n• ছোট কয়েকটি ত্রুটি ঠিক হয়েছে", "", 13_700_000, null)
+
+    private fun settingsWith(name: String, state: UpdateState) = draw(name, page = AppPage.SETTINGS) {
+        SettingsScreen(96.dp, true, UserSettings(latitude = 24.0, longitude = 88.0, prayerAutomationEnabled = true, hijriAdjustmentDays = -1), true, "0.7.0", state, settingsActions)
+    }
+
+    @Test fun homeUpdate() = draw("12-home-update", page = AppPage.HOME) { Home(true, 0, update = true) }
+
+    @Test fun updateAvailable() = settingsWith("12-update-available", UpdateState.Available(newer))
+
+    @Test fun updateDownloading() = settingsWith("12-update-downloading", UpdateState.Downloading(newer, 64))
+
+    @Test fun updateOtherKey() = settingsWith("12-update-other-key", UpdateState.Failed(UpdateProblem.OTHER_KEY, newer))
+
     @Test fun settingsDark() = draw("9-settings-dark", dark = true, page = AppPage.SETTINGS) {
-        SettingsScreen(96.dp, true, UserSettings(isDarkTheme = true), false, settingsActions)
+        SettingsScreen(96.dp, true, UserSettings(isDarkTheme = true), false, "0.7.0", UpdateState.Idle, settingsActions)
     }
 }
