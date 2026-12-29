@@ -1,6 +1,7 @@
 package com.abusaeedbd.masjidmode.feature.home
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
@@ -302,7 +303,7 @@ private fun HeroRow(
     onClick: () -> Unit
 ) {
     val c = LocalAppColors.current
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).clickable(onClick = onClick)) {
+    Column(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(label, color = c.heroMuted, fontSize = 15.sp)

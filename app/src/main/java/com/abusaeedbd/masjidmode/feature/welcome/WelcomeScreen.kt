@@ -44,11 +44,10 @@ fun OpeningScreen(isBangla: Boolean, dark: Boolean, onSkip: () -> Unit) {
             align = TextAlign.Center
         )
         Image(
-            painterResource(R.drawable.art_mosque_scene),
+            painterResource(if (dark) R.drawable.art_mosque_scene_night else R.drawable.art_mosque_scene),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             alignment = Alignment.BottomCenter,
-            alpha = if (dark) 0.85f else 1f,
             modifier = Modifier.fillMaxWidth().weight(1.65f)
         )
         Spacer(Modifier.height(36.dp))
