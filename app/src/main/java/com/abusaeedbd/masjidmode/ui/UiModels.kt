@@ -1,10 +1,11 @@
 package com.abusaeedbd.masjidmode.ui
 
 import com.abusaeedbd.masjidmode.data.local.entity.AutomationSessionEntity
+import com.abusaeedbd.masjidmode.data.local.entity.PrayerScheduleEntity
 import java.time.LocalTime
 
 enum class AppPage {
-    HOME, PRAYER, MOSQUES, HISTORY, SETTINGS, EDITOR, QUIET, SETUP, RAMADAN, CALENDAR
+    HOME, PRAYER, MOSQUES, HISTORY, SETTINGS, EDITOR, QUIET, SETUP, RAMADAN, CALENDAR, QIBLA
 }
 
 data class PrayerScheduleUi(
@@ -29,6 +30,18 @@ data class PrayerScheduleUi(
     val quietFrom: LocalTime?
         get() = (if (usesJamaat) jamaat else waqt)?.takeIf { isEnabled }?.minusMinutes(offsetMinutes.toLong())
 }
+
+internal fun PrayerScheduleEntity.toUiModel() = PrayerScheduleUi(
+    key = prayerName,
+    waqt = waqtTime?.let(LocalTime::parse),
+    waqtIsManual = sourceType == "MANUAL",
+    jamaat = jamaatTime?.let(LocalTime::parse),
+    usesJamaat = triggerBasis == "JAMAAT_TIME",
+    offsetMinutes = offsetMinutes,
+    durationMinutes = silentDurationMinutes,
+    soundProfile = soundProfile,
+    isEnabled = isEnabled
+)
 
 /** The next prayer still to come today, or tomorrow's first one after Isha. */
 fun nextPrayer(prayers: List<PrayerScheduleUi>, now: LocalTime): PrayerScheduleUi? {

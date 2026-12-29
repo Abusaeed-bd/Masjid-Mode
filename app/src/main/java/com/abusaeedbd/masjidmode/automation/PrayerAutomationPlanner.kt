@@ -17,12 +17,20 @@ class PrayerAutomationPlanner(
     private val schedules: PrayerScheduleRepository,
     private val calculator: PrayerTimeCalculator,
     private val alarms: PrayerTriggerAlarmScheduler,
-    private val overdue: OverduePrayers
+    private val overdue: OverduePrayers,
+    private val reminders: PrayerReminderAlarms,
+    private val onRebuilt: suspend () -> Unit = {}
 ) {
     private val mutex = Mutex()
 
     /** Recalculates prayer times and, when automation is on, replaces the pending alarms. Returns the alarm count. */
-    suspend fun rebuildNextDays(daysAhead: Int = 2): Int = mutex.withLock {
+    suspend fun rebuildNextDays(daysAhead: Int = 2): Int {
+        val count = rebuild(daysAhead)
+        runCatching { onRebuilt() }
+        return count
+    }
+
+    private suspend fun rebuild(daysAhead: Int): Int = mutex.withLock {
         require(daysAhead in 0..7)
         val prefs = settings.settings.first()
         val zone = ZoneId.of(prefs.timezoneId)
@@ -33,6 +41,7 @@ class PrayerAutomationPlanner(
         }
         settings.savePlannedPrayers(emptyList())
         alarms.cancelRange(today, daysAhead + 2)
+        reminders.cancelRange(today, daysAhead + 2)
         schedules.ensureDefaultSchedules(prefs.defaultSoundProfile)
         schedules.deleteRowsBefore(today.minusDays(1))
         val latitude = prefs.latitude ?: return@withLock 0
@@ -51,8 +60,14 @@ class PrayerAutomationPlanner(
                 highLatitudeRule = HighLatitudeRuleOption.valueOf(prefs.highLatitudeRule)
             )
             schedules.saveCalculatedTimes(calculated)
-            if (!automationOn) continue
             val dayRows = schedules.effectiveSchedules(date, prefs.ramadanPlan(date))
+            if (prefs.remindersEnabled) {
+                dayRows.filterNot { it.prayerName in prefs.remindersOff }
+                    .mapNotNull { PrayerReminder.of(it, date, zone, automationOn) }
+                    .filter { it.remindAt > System.currentTimeMillis() }
+                    .forEach(reminders::schedule)
+            }
+            if (!automationOn) continue
             dayRows.forEach { row ->
                 if (!row.isEnabled) return@forEach
                 val triggerAt = PrayerTriggerTimeResolver.resolve(

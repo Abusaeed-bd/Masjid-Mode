@@ -93,6 +93,22 @@ class SessionNotifier(
         )
     }
 
+    /** No sound and no vibration, even while the phone is loud. */
+    suspend fun reminder(reminder: PrayerReminder) {
+        val prefs = settings.settings.first()
+        val bangla = prefs.language == "bn"
+        post(
+            REMINDER_ID,
+            builder(REMINDER_CHANNEL, bangla)
+                .setSmallIcon(R.drawable.ic_prayer)
+                .setContentTitle(reminderTitle(reminder.prayerName, bangla))
+                .setContentText(reminderText(reminder, ZoneId.of(prefs.timezoneId), bangla))
+                .setSilent(true)
+                .setAutoCancel(true)
+                .setTimeoutAfter((reminder.until - System.currentTimeMillis()).coerceAtLeast(60_000L))
+        )
+    }
+
     private suspend fun isBangla() = settings.settings.first().language == "bn"
 
     private fun builder(channel: String, bangla: Boolean): NotificationCompat.Builder {
@@ -101,6 +117,9 @@ class SessionNotifier(
         )
         manager.createNotificationChannel(
             NotificationChannel(PROBLEM_CHANNEL, uiText(bangla, "Problems", "সমস্যা"), NotificationManager.IMPORTANCE_HIGH)
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(REMINDER_CHANNEL, uiText(bangla, "Prepare for prayer", "নামাজের প্রস্তুতি"), NotificationManager.IMPORTANCE_LOW)
         )
         val open = PendingIntent.getActivity(
             appContext, 0, Intent(appContext, MainActivity::class.java),
@@ -122,6 +141,8 @@ class SessionNotifier(
         private const val SESSION_ID = 1
         private const val PROBLEM_ID = 2
         private const val MISSED_ID = 3
+        private const val REMINDER_CHANNEL = "prayer_reminder"
+        private const val REMINDER_ID = 4
     }
 }
 

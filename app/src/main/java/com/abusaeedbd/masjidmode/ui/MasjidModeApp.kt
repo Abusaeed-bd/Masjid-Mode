@@ -54,7 +54,6 @@ import com.abusaeedbd.masjidmode.automation.automationProblemText
 import com.abusaeedbd.masjidmode.data.AppContainer
 import com.abusaeedbd.masjidmode.data.backup.Backup
 import com.abusaeedbd.masjidmode.data.local.entity.MosqueEntity
-import com.abusaeedbd.masjidmode.data.local.entity.PrayerScheduleEntity
 import com.abusaeedbd.masjidmode.data.local.entity.sessionSourceId
 import com.abusaeedbd.masjidmode.data.preferences.UserSettings
 import com.abusaeedbd.masjidmode.data.repository.PrayerScheduleRepository
@@ -63,6 +62,7 @@ import com.abusaeedbd.masjidmode.domain.prayer.AsrMethod
 import com.abusaeedbd.masjidmode.domain.prayer.HighLatitudeRuleOption
 import com.abusaeedbd.masjidmode.domain.prayer.PrayerCalculationMethod
 import com.abusaeedbd.masjidmode.domain.prayer.PrayerTimeCalculator
+import com.abusaeedbd.masjidmode.domain.qibla.Qibla
 import com.abusaeedbd.masjidmode.domain.ramadan.FastDay
 import com.abusaeedbd.masjidmode.feature.history.HistoryScreen
 import com.abusaeedbd.masjidmode.feature.home.HomeScreen
@@ -70,6 +70,10 @@ import com.abusaeedbd.masjidmode.feature.mosque.MosqueActions
 import com.abusaeedbd.masjidmode.feature.mosque.MosquesScreen
 import com.abusaeedbd.masjidmode.feature.prayer.PrayerEditorScreen
 import com.abusaeedbd.masjidmode.feature.prayer.PrayerScreen
+import com.abusaeedbd.masjidmode.feature.qibla.Heading
+import com.abusaeedbd.masjidmode.feature.qibla.QiblaScreen
+import com.abusaeedbd.masjidmode.feature.qibla.directionText
+import com.abusaeedbd.masjidmode.feature.qibla.rememberHeading
 import com.abusaeedbd.masjidmode.feature.quiet.QuietScreen
 import com.abusaeedbd.masjidmode.feature.settings.SettingsActions
 import com.abusaeedbd.masjidmode.feature.settings.SettingsScreen
@@ -451,6 +455,15 @@ private fun MainContent(
         }
     }
 
+    val qiblaBearing = remember(settings.latitude, settings.longitude) {
+        val latitude = settings.latitude
+        val longitude = settings.longitude
+        if (latitude == null || longitude == null) null else Qibla.bearing(latitude, longitude)
+    }
+
+    // The widget follows every change of times, language or quiet session.
+    LaunchedEffect(settings, todaysPrayers, session) { runCatching { container.widget.refresh() } }
+
     val khatamJuz = if (settings.khatamYear == plan.month.hijriYear) settings.khatamJuz else 0
     val ramadanActions = RamadanActions(
         setTarawih = { enabled, minutes -> scope.launch { container.settings.updateTarawih(enabled, minutes) } },
@@ -578,6 +591,8 @@ private fun MainContent(
                 onOpenQuiet = { goTo(AppPage.QUIET) },
                 onOpenRamadan = { goTo(AppPage.RAMADAN) },
                 onOpenCalendar = { goTo(AppPage.CALENDAR) },
+                qiblaText = qiblaBearing?.let { directionText(it, isBangla) } ?: text("Set location", "লোকেশন দিন"),
+                onOpenQibla = { goTo(AppPage.QIBLA) },
                 onQuietFor = ::quietFor,
                 updateReady = updateState is UpdateState.Available,
                 onOpenUpdate = { goTo(AppPage.SETTINGS) }
@@ -604,6 +619,10 @@ private fun MainContent(
                 canMoveLater = settings.hijriAdjustmentDays > -2,
                 actions = ramadanActions
             )
+            AppPage.QIBLA -> {
+                val heading = if (qiblaBearing == null) Heading.Missing else rememberHeading(settings.latitude!!, settings.longitude!!).value
+                QiblaScreen(bottom, isBangla, qiblaBearing, heading, refreshLocation) { goTo(AppPage.HOME) }
+            }
             AppPage.CALENDAR -> CalendarScreen(bottom, isBangla, today, settings.moon) { goTo(AppPage.HOME) }
             AppPage.MOSQUES -> MosquesScreen(
                 bottom, isBangla, mosques, waitingForNfc,
@@ -635,6 +654,12 @@ private fun MainContent(
                     setLanguage = { scope.launch { container.settings.updateLanguage(it) } },
                     setDarkTheme = { scope.launch { container.settings.updateDarkTheme(it) } },
                     openSetup = { goTo(AppPage.SETUP) },
+                    setReminders = { enabled, off -> scope.launch { container.settings.updateReminders(enabled, off) } },
+                    addWidget = {
+                        if (!runCatching { container.widget.askToAdd() }.getOrDefault(false)) {
+                            say(text("Hold an empty place on the home screen, tap Widgets and choose Masjid Mode.", "হোম স্ক্রিনের ফাঁকা জায়গা চেপে ধরে Widgets থেকে Masjid Mode বাছুন।"))
+                        }
+                    },
                     saveBackup = {
                         runCatching { saveBackup.launch("masjid-mode-backup-$today.json") }
                             .onFailure { say(text("No file app could be opened.", "ফাইল রাখার অ্যাপ পাওয়া যায়নি।")) }
@@ -715,15 +740,3 @@ internal fun ramadanSummary(now: LocalDateTime, month: RamadanMonth, fasts: List
         else -> uiText(isBangla, "Fast $number", "রোজা ${number.localDigits(true)}")
     }
 }
-
-private fun PrayerScheduleEntity.toUiModel() = PrayerScheduleUi(
-    key = prayerName,
-    waqt = waqtTime?.let(LocalTime::parse),
-    waqtIsManual = sourceType == "MANUAL",
-    jamaat = jamaatTime?.let(LocalTime::parse),
-    usesJamaat = triggerBasis == "JAMAAT_TIME",
-    offsetMinutes = offsetMinutes,
-    durationMinutes = silentDurationMinutes,
-    soundProfile = soundProfile,
-    isEnabled = isEnabled
-)

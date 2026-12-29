@@ -2,6 +2,14 @@
 
 All notable changes to Masjid Mode will be documented here.
 
+## 0.8.0
+
+### Added
+- A silent notification to prepare for prayer, 15 minutes before Jamaat or when the Waqt begins. It follows every
+  change of the Jamaat time, including the Ramadan times, and can be turned off per prayer.
+- Home screen widget with the next Jamaat, a running countdown and the five prayer times.
+- Qibla compass.
+
 ## 0.7.1
 
 ### Fixed

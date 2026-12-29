@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home screens cannot load the app's fonts, so the widget uses the phone's own. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_background" android:clipToOutline="true">
+    <ImageView android:layout_width="190dp" android:layout_height="190dp" android:layout_gravity="end|top" android:layout_marginTop="-70dp" android:layout_marginEnd="-60dp" android:alpha="0.16" android:importantForAccessibility="no" android:src="@drawable/art_ornament" android:tint="#FFE3BC73" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+        <TextView android:id="@+id/widget_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:text="পরের জামাত" android:textColor="@color/widget_muted" android:textSize="12sp" />
+        <TextView android:id="@+id/widget_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:text="এশা" android:textColor="@color/widget_text" android:textSize="18sp" android:layout_marginTop="1dp" android:textStyle="bold" />
+        <TextView android:id="@+id/widget_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:text="রাত ৭:৪৫" android:textColor="@color/widget_gold" android:textSize="19sp" android:textStyle="bold" />
+        <LinearLayout android:id="@+id/widget_countdown" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:baselineAligned="true" android:orientation="horizontal">
+            <Chronometer android:id="@+id/widget_chronometer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:countDown="true" android:includeFontPadding="false" android:maxLines="1" android:textColor="@color/widget_text" android:textSize="14sp" />
+            <TextView android:id="@+id/widget_left" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:text="বাকি" android:textColor="@color/widget_muted" android:textSize="12sp" android:layout_marginStart="5dp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

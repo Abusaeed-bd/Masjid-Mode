@@ -98,6 +98,9 @@ class AppFlowTest {
         compose.onNodeWithContentDescription("এক পারা বেশি").performSemanticsAction(SemanticsActions.OnClick)
         waitFor("১ / ৩০ পারা")
         openTab("হোম")
+        compose.onAllNodesWithText("কিবলা").onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        waitFor("আপনার লোকেশন দরকার")
+        openTab("হোম")
         compose.onAllNodesWithText("ক্যালেন্ডার").onFirst().performSemanticsAction(SemanticsActions.OnClick)
         waitFor("হিজরি তারিখ চাঁদ দেখার")
         compose.onNodeWithContentDescription("পরের মাস").performSemanticsAction(SemanticsActions.OnClick)
@@ -115,6 +118,21 @@ class AppFlowTest {
             assertEquals("Baitul Aman", container.mosques.mosques.first().single().name)
             assertEquals(1, container.settings.settings.first().khatamJuz)
             assertEquals("bn", container.settings.settings.first().language)
+
+            // Turning a prayer's notice off removes its alarm and keeps the others.
+            suspend fun reminders(): Set<String> {
+                container.prayerAutomationPlanner.rebuildNextDays()
+                val alarms = org.robolectric.Shadows.shadowOf(compose.activity.getSystemService(android.app.AlarmManager::class.java)).scheduledAlarms
+                return alarms.mapNotNull { it.operation }
+                    .map { org.robolectric.Shadows.shadowOf(it).savedIntent }
+                    .filter { it.action == com.abusaeedbd.masjidmode.automation.PrayerReminderAlarms.ACTION }
+                    .mapNotNull { it.data?.lastPathSegment }.toSet()
+            }
+            container.settings.updateLocation(23.78, 90.4, "Asia/Dhaka")
+            assertEquals(true, "MAGHRIB" in reminders())
+            container.settings.updateReminders(true, setOf("MAGHRIB"))
+            assertEquals(false, "MAGHRIB" in reminders())
+            assertEquals(setOf("MAGHRIB"), container.settings.settings.first().remindersOff)
             assertEquals("WAQT_START", container.prayerSchedules.templates().first { it.prayerName == "DHUHR" }.triggerBasis)
         }
     }

@@ -64,6 +64,8 @@ import com.abusaeedbd.masjidmode.ui.theme.TitleFont
 
 /** The coloured inside of an icon. Icons that are not listed are plain lines. */
 private val iconFills = mapOf(
+    R.drawable.ic_kaaba to R.drawable.ic_kaaba_fill,
+    R.drawable.ic_widget to R.drawable.ic_widget_fill,
     R.drawable.ic_home to R.drawable.ic_home_fill,
     R.drawable.ic_prayer to R.drawable.ic_prayer_fill,
     R.drawable.ic_mosque to R.drawable.ic_mosque_fill,

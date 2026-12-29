@@ -28,6 +28,9 @@ import com.abusaeedbd.masjidmode.feature.mosque.MosqueActions
 import com.abusaeedbd.masjidmode.feature.mosque.MosquesScreen
 import com.abusaeedbd.masjidmode.feature.prayer.PrayerEditorScreen
 import com.abusaeedbd.masjidmode.feature.prayer.PrayerScreen
+import com.abusaeedbd.masjidmode.feature.qibla.Heading
+import com.abusaeedbd.masjidmode.feature.qibla.QiblaScreen
+import com.abusaeedbd.masjidmode.feature.qibla.directionText
 import com.abusaeedbd.masjidmode.feature.quiet.QuietScreen
 import com.abusaeedbd.masjidmode.feature.settings.SettingsActions
 import com.abusaeedbd.masjidmode.feature.settings.SettingsScreen
@@ -95,8 +98,8 @@ class ScreensTest {
 
     @Composable
     private fun Home(isBangla: Boolean, stepsLeft: Int, timer: Boolean = false, update: Boolean = false) = HomeScreen(
-        96.dp, isBangla, now, today, setOf("FAJR", "MAGHRIB"), MoonCalendar(-1), if (isBangla) "আর ৪৩ দিন" else "In 43 days", automationOn = true, setupStepsLeft = stepsLeft, session = null,
-        onOpenSetup = {}, onOpenPrayer = {}, onOpenQuiet = {}, onOpenRamadan = {}, onOpenCalendar = {}, onQuietFor = {}, timerOpenAtFirst = timer, updateReady = update
+        96.dp, isBangla, now, today, setOf("FAJR", "MAGHRIB"), MoonCalendar(-1), if (isBangla) "আর ৪৩ দিন" else "In 43 days", directionText(278f, isBangla), automationOn = true, setupStepsLeft = stepsLeft, session = null,
+        onOpenSetup = {}, onOpenPrayer = {}, onOpenQuiet = {}, onOpenRamadan = {}, onOpenCalendar = {}, onOpenQibla = {}, onQuietFor = {}, timerOpenAtFirst = timer, updateReady = update
     )
 
     @Test fun welcome() = draw("1-welcome") { WelcomeScreen(true, {}, {}) }
@@ -205,7 +208,7 @@ class ScreensTest {
         HistoryScreen(96.dp, false, now.toLocalDate(), listOf(manual, session("FAJR", 745, 30)), emptyList())
     }
 
-    private val settingsActions = SettingsActions({}, { _, _ -> }, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {})
+    private val settingsActions = SettingsActions({}, { _, _ -> }, {}, { _, _ -> }, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, {})
 
     @Test
     @Config(qualifiers = "w390dp-h1200dp-xhdpi")
@@ -217,6 +220,27 @@ class ScreensTest {
 
     private fun settingsWith(name: String, state: UpdateState) = draw(name, page = AppPage.SETTINGS) {
         SettingsScreen(96.dp, true, UserSettings(latitude = 24.0, longitude = 88.0, prayerAutomationEnabled = true, hijriAdjustmentDays = -1), true, "0.7.0", state, settingsActions)
+    }
+
+    private fun qibla(name: String, heading: Heading, dark: Boolean = false, isBangla: Boolean = true, bearing: Float? = 278f) =
+        draw(name, dark, AppPage.QIBLA, isBangla) { QiblaScreen(96.dp, isBangla, bearing, heading, {}, {}) }
+
+    @Test fun qiblaTurn() = qibla("13-qibla-turn", Heading.Known(320f, true))
+
+    @Test fun qiblaFound() = qibla("13-qibla-found", Heading.Known(277f, true))
+
+    @Test fun qiblaDarkUnsure() = qibla("13-qibla-dark", Heading.Known(200f, false), dark = true, isBangla = false)
+
+    @Test fun qiblaWithoutCompass() = qibla("13-qibla-none", Heading.Missing)
+
+    @Test fun qiblaWithoutLocation() = qibla("13-qibla-location", Heading.Missing, bearing = null)
+
+    /** Three prayer cards in a row are tight on a narrow phone with large text. */
+    @Test
+    @Config(qualifiers = "w360dp-h1000dp-xhdpi")
+    fun homeWithLargeText() {
+        org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
+        draw("3-home-large", page = AppPage.HOME) { Home(true, 0) }
     }
 
     @Test fun homeUpdate() = draw("12-home-update", page = AppPage.HOME) { Home(true, 0, update = true) }
