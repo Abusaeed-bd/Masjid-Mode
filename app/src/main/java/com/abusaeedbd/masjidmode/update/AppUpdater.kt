@@ -65,7 +65,7 @@ class AppUpdater(context: Context, private val settings: SettingsDataStore) {
                 .getOrElse { return@start fail(UpdateProblem.NETWORK, update) }
             if (update.sha256 != null && !update.sha256.equals(hash, ignoreCase = true)) return@start fail(UpdateProblem.BAD_FILE, update)
             val found = packages.getPackageArchiveInfo(file.path, PackageManager.GET_SIGNING_CERTIFICATES)
-            if (found?.packageName != appContext.packageName || found.longVersionCode != update.versionCode) {
+            if (found == null || found.packageName != appContext.packageName || found.longVersionCode != update.versionCode) {
                 return@start fail(UpdateProblem.BAD_FILE, update)
             }
             // Some Android versions cannot read the key of a file; the installer checks it in any case.
