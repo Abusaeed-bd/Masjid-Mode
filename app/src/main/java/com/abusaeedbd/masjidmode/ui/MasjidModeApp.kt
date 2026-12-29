@@ -15,26 +15,19 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,20 +43,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.abusaeedbd.masjidmode.MainActivity
-import com.abusaeedbd.masjidmode.R
 import com.abusaeedbd.masjidmode.automation.automationProblemText
 import com.abusaeedbd.masjidmode.data.AppContainer
 import com.abusaeedbd.masjidmode.data.backup.Backup
@@ -92,8 +78,9 @@ import com.abusaeedbd.masjidmode.feature.ramadan.RamadanActions
 import com.abusaeedbd.masjidmode.feature.ramadan.RamadanScreen
 import com.abusaeedbd.masjidmode.feature.setup.SetupScreen
 import com.abusaeedbd.masjidmode.feature.setup.SetupStep
+import com.abusaeedbd.masjidmode.feature.welcome.OpeningScreen
 import com.abusaeedbd.masjidmode.feature.welcome.WelcomeScreen
-import com.abusaeedbd.masjidmode.ui.components.AppIcon
+import com.abusaeedbd.masjidmode.ui.components.BottomNavigation
 import com.abusaeedbd.masjidmode.ui.components.TitleText
 import com.abusaeedbd.masjidmode.ui.theme.LocalAppColors
 import com.abusaeedbd.masjidmode.ui.theme.MasjidModeTheme
@@ -106,6 +93,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private const val OPENING_MILLIS = 1_200L
+
 @Composable
 fun MasjidModeApp(container: AppContainer) {
     // Wait for the saved settings, so the wrong language or the welcome page never flashes.
@@ -115,7 +104,17 @@ fun MasjidModeApp(container: AppContainer) {
     val isBangla = settings.language == "bn"
     var page by rememberSaveable { mutableStateOf(AppPage.HOME) }
 
-    val lightIcons = settings.welcomeSeen && (settings.isDarkTheme || page == AppPage.PRAYER || page == AppPage.QUIET)
+    // Shown while the app starts, but never to someone who may be opening it to get the sound back.
+    val alreadyQuiet by produceState<Boolean?>(null) { value = container.sessions.activeSessionSnapshot().isNotEmpty() }
+    var opening by rememberSaveable { mutableStateOf(settings.welcomeSeen) }
+    LaunchedEffect(Unit) {
+        delay(OPENING_MILLIS)
+        opening = false
+    }
+    val showOpening = opening && alreadyQuiet == false
+
+    // Every page is green behind the status bar; only the morning scene is light there.
+    val lightIcons = settings.welcomeSeen && (settings.isDarkTheme || !showOpening)
     SideEffect {
         WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply {
             isAppearanceLightStatusBars = !lightIcons
@@ -125,7 +124,12 @@ fun MasjidModeApp(container: AppContainer) {
 
     MasjidModeTheme(settings.isDarkTheme) {
         if (settings.welcomeSeen) {
-            MainContent(container, settings, isBangla, activity, page) { page = it }
+            Box {
+                MainContent(container, settings, isBangla, activity, page) { page = it }
+                AnimatedVisibility(showOpening, enter = EnterTransition.None, exit = fadeOut(tween(350))) {
+                    OpeningScreen(isBangla, settings.isDarkTheme) { opening = false }
+                }
+            }
         } else {
             WelcomeScreen(
                 isBangla,
@@ -653,49 +657,6 @@ private fun MainContent(
 }
 
 private fun Context.has(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
-
-@Composable
-private fun BottomNavigation(page: AppPage, isBangla: Boolean, goTo: (AppPage) -> Unit) {
-    val c = LocalAppColors.current
-    Surface(
-        color = c.card,
-        border = BorderStroke(1.dp, c.line),
-        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
-    ) {
-        Row(Modifier.navigationBarsPadding().padding(horizontal = 8.dp, vertical = 10.dp)) {
-            listOf(
-                Triple(AppPage.HOME, R.drawable.ic_home, uiText(isBangla, "Home", "হোম")),
-                Triple(AppPage.PRAYER, R.drawable.ic_clock, uiText(isBangla, "Prayer", "নামাজ")),
-                Triple(AppPage.MOSQUES, R.drawable.ic_mosque, uiText(isBangla, "Mosque", "মসজিদ")),
-                Triple(AppPage.HISTORY, R.drawable.ic_history, uiText(isBangla, "History", "ইতিহাস")),
-                Triple(AppPage.SETTINGS, R.drawable.ic_settings, uiText(isBangla, "Settings", "সেটিংস"))
-            ).forEach { (target, icon, label) ->
-                val on = page == target || (page == AppPage.EDITOR && target == AppPage.PRAYER) ||
-                    (target == AppPage.HOME && page in setOf(AppPage.SETUP, AppPage.RAMADAN, AppPage.CALENDAR))
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(16.dp))
-                        .selectable(selected = on, role = Role.Tab) { goTo(target) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Box(
-                        Modifier.width(48.dp).height(30.dp).clip(CircleShape).background(if (on) c.greenSoft else Color.Transparent),
-                        contentAlignment = Alignment.Center
-                    ) { AppIcon(icon, if (on) c.title else c.muted, 22.dp) }
-                    Text(
-                        label,
-                        fontSize = 13.sp,
-                        maxLines = 1,
-                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (on) c.title else c.muted
-                    )
-                }
-            }
-        }
-    }
-}
 
 private fun PrayerTimeCalculator.fastsOf(month: RamadanMonth, settings: UserSettings): List<FastDay> {
     val latitude = settings.latitude ?: return emptyList()

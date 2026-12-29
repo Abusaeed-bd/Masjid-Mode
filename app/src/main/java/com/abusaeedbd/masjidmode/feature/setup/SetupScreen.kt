@@ -38,7 +38,7 @@ fun SetupScreen(
     val c = LocalAppColors.current
     val remaining = steps.count { !it.done }
     val current = steps.indexOfFirst { !it.done }
-    PageColumn(bottom) {
+    PageColumn(bottom, band = 168.dp) {
         BackHeader(
             when (remaining) {
                 0 -> uiText(isBangla, "Everything is ready", "সবকিছু প্রস্তুত")
@@ -51,11 +51,11 @@ fun SetupScreen(
         Text(
             if (remaining == 0) uiText(isBangla, "Your phone will go quiet by itself.", "নামাজের সময় ফোন নিজে থেকেই নীরব হবে।")
             else uiText(isBangla, "Then your phone goes quiet by itself.", "শেষ হলেই ফোন নিজে থেকে নীরব হবে।"),
-            color = c.muted
+            color = c.navigationOff
         )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             steps.indices.forEach { i ->
-                Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(if (i < steps.size - remaining) c.accent else c.line))
+                Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(if (i < steps.size - remaining) c.heroGold else c.navigationOn))
             }
         }
         steps.forEachIndexed { index, step ->
@@ -77,7 +77,7 @@ fun SetupScreen(
                         Text(step.title, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                         Hint(step.detail)
                     }
-                    if (!step.done) AppIcon(R.drawable.ic_chevron_right, c.goldText, 20.dp)
+                    if (!step.done) AppIcon(R.drawable.ic_chevron_right, c.icon, 20.dp)
                 }
             }
         }
@@ -108,7 +108,7 @@ fun BackHeader(title: String, isBangla: Boolean, onBack: () -> Unit) {
     val c = LocalAppColors.current
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.offset(x = (-12).dp)) {
         IconButton(onClick = onBack) {
-            AppIcon(R.drawable.ic_arrow_back, c.title, description = uiText(isBangla, "Back", "ফিরে যান"))
+            AppIcon(R.drawable.ic_arrow_back, c.onHero, description = uiText(isBangla, "Back", "ফিরে যান"))
         }
         PageTitle(title)
     }

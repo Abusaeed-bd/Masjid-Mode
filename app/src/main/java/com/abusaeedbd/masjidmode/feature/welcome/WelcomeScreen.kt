@@ -1,6 +1,7 @@
 package com.abusaeedbd.masjidmode.feature.welcome
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
@@ -17,6 +18,42 @@ import com.abusaeedbd.masjidmode.ui.components.*
 import com.abusaeedbd.masjidmode.ui.theme.*
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+
+/** The same morning scene, or a night one, for a moment while the app opens. A tap skips it. */
+@Composable
+fun OpeningScreen(isBangla: Boolean, dark: Boolean, onSkip: () -> Unit) {
+    val c = if (dark) DarkAppColors else LightAppColors
+    val sky = if (dark) listOf(Color(0xFF0C1914), Color(0xFF173A2D), Color(0xFF10211A))
+    else listOf(Color(0xFFFBF6EC), Color(0xFFF6E6CA), c.background)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(sky))
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onSkip)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(Modifier.weight(0.35f))
+        AppLogo(96.dp)
+        TitleText("Masjid Mode", Modifier.padding(top = 14.dp), 40.sp, c.title)
+        TitleText(
+            uiText(isBangla, "A quiet phone,\nan undisturbed prayer", "ফোন থাকুক নীরব,\nনামাজ হোক নির্বিঘ্ন"),
+            size = 21.sp,
+            color = if (dark) c.heroMuted else Color(0xFF4A4636),
+            align = TextAlign.Center
+        )
+        Image(
+            painterResource(R.drawable.art_mosque_scene),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.BottomCenter,
+            alpha = if (dark) 0.85f else 1f,
+            modifier = Modifier.fillMaxWidth().weight(1.65f)
+        )
+        Spacer(Modifier.height(36.dp))
+    }
+}
 
 /** First launch only. Always light, because the artwork is a morning scene. */
 @Composable

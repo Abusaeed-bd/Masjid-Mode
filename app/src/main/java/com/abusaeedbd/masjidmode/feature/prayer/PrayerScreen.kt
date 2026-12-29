@@ -31,9 +31,9 @@ fun PrayerScreen(
 ) {
     val c = LocalAppColors.current
     Box(Modifier.fillMaxSize().background(c.background)) {
-        Box(Modifier.fillMaxWidth().height(260.dp).clipToBounds().background(c.hero)) {
+        Box(Modifier.fillMaxWidth().height(260.dp).clipToBounds().background(c.band)) {
             Ornament(c.heroGold, 0.26f, 240.dp, Modifier.align(Alignment.TopEnd), 90.dp, (-60).dp)
-            Skyline(c.heroShade, Modifier.fillMaxWidth().statusBarsPadding().padding(top = 36.dp), alpha = 0.7f)
+            Skyline(c.hero, Modifier.fillMaxWidth().statusBarsPadding().padding(top = 36.dp), alpha = 0.7f)
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Column(Modifier.statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 44.dp)) {
@@ -73,6 +73,7 @@ fun PrayerScreen(
                 )
             }
         }
+        StatusStrip()
     }
 }
 

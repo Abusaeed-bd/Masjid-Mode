@@ -234,7 +234,10 @@ private fun JamaatCard(isBangla: Boolean, plan: RamadanPlan, prayers: List<Praye
 private fun KhatamCard(isBangla: Boolean, fastNumber: Int?, juz: Int, onChange: (Int) -> Unit) {
     val c = LocalAppColors.current
     AppCard {
-        TitleText(uiText(isBangla, "Quran khatam", "কুরআন খতম"))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            AppIcon(R.drawable.ic_quran, c.icon, 26.dp)
+            TitleText(uiText(isBangla, "Quran khatam", "কুরআন খতম"))
+        }
         Hint(
             when {
                 juz == 30 -> uiText(isBangla, "Khatam complete, alhamdulillah.", "খতম সম্পন্ন, আলহামদুলিল্লাহ।")
@@ -267,7 +270,7 @@ private fun MoonCard(isBangla: Boolean, month: RamadanMonth, canMoveEarlier: Boo
     val c = LocalAppColors.current
     AppCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            AppIcon(R.drawable.ic_dark_mode, c.goldText)
+            AppIcon(R.drawable.ic_dark_mode, c.icon)
             TitleText(uiText(isBangla, "Moon sighting", "চাঁদ দেখা"))
         }
         Hint(uiText(isBangla, "Correct these after the announcement.", "ঘোষণা শুনে দরকার হলে বদলে নিন।"))

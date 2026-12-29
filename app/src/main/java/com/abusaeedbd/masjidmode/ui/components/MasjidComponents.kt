@@ -12,16 +12,20 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,8 +42,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -52,9 +58,42 @@ import com.abusaeedbd.masjidmode.R
 import com.abusaeedbd.masjidmode.ui.theme.LocalAppColors
 import com.abusaeedbd.masjidmode.ui.theme.TitleFont
 
+/** The coloured inside of an icon. Icons that are not listed are plain lines. */
+private val iconFills = mapOf(
+    R.drawable.ic_home to R.drawable.ic_home_fill,
+    R.drawable.ic_prayer to R.drawable.ic_prayer_fill,
+    R.drawable.ic_mosque to R.drawable.ic_mosque_fill,
+    R.drawable.ic_history to R.drawable.ic_history_fill,
+    R.drawable.ic_settings to R.drawable.ic_settings_fill,
+    R.drawable.ic_clock to R.drawable.ic_clock_fill,
+    R.drawable.ic_bell to R.drawable.ic_bell_fill,
+    R.drawable.ic_mute to R.drawable.ic_mute_fill,
+    R.drawable.ic_calendar to R.drawable.ic_calendar_fill,
+    R.drawable.ic_dark_mode to R.drawable.ic_dark_mode_fill,
+    R.drawable.ic_pin to R.drawable.ic_pin_fill,
+    R.drawable.ic_language to R.drawable.ic_language_fill,
+    R.drawable.ic_play to R.drawable.ic_play_fill,
+    R.drawable.ic_save to R.drawable.ic_save_fill,
+    R.drawable.ic_restore to R.drawable.ic_restore_fill,
+    R.drawable.ic_qr to R.drawable.ic_qr_fill,
+    R.drawable.ic_nfc to R.drawable.ic_nfc_fill,
+    R.drawable.ic_vibrate to R.drawable.ic_vibrate_fill,
+    R.drawable.ic_lantern to R.drawable.ic_lantern_fill,
+    R.drawable.ic_quran to R.drawable.ic_quran_fill,
+    R.drawable.ic_sun to R.drawable.ic_sun_fill,
+    R.drawable.ic_compass to R.drawable.ic_compass_fill
+)
+
+/** Dark lines get a gold inside; light lines on green get a soft one of their own colour. */
 @Composable
 fun AppIcon(@DrawableRes id: Int, tint: Color, size: Dp = 24.dp, description: String? = null) {
-    Icon(painterResource(id), contentDescription = description, tint = tint, modifier = Modifier.size(size))
+    Box(Modifier.size(size)) {
+        iconFills[id]?.let {
+            val fill = if (tint.luminance() > 0.4f) tint.copy(alpha = 0.28f) else LocalAppColors.current.iconFill
+            Icon(painterResource(it), contentDescription = null, tint = fill, modifier = Modifier.matchParentSize())
+        }
+        Icon(painterResource(id), contentDescription = description, tint = tint, modifier = Modifier.matchParentSize())
+    }
 }
 
 @Composable
@@ -78,26 +117,48 @@ fun TitleText(
 
 @Composable
 fun PageTitle(text: String, modifier: Modifier = Modifier) =
-    TitleText(text, modifier, 28.sp, LocalAppColors.current.title)
+    TitleText(text, modifier, 28.sp, LocalAppColors.current.onHero)
 
 @Composable
 fun Hint(text: String, modifier: Modifier = Modifier, color: Color = LocalAppColors.current.muted, align: TextAlign? = null) {
     Text(text, modifier = modifier, fontSize = 14.sp, lineHeight = 20.sp, color = color, textAlign = align)
 }
 
-/** Scrolling page body on the cream background. [bottom] leaves room for the navigation bar. */
+/** Keeps the area behind the status bar green while the page scrolls under it. */
 @Composable
-fun PageColumn(bottom: Dp, spacing: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .statusBarsPadding()
-            .padding(start = 22.dp, end = 22.dp, top = 20.dp, bottom = bottom + 20.dp),
-        verticalArrangement = Arrangement.spacedBy(spacing),
-        content = content
-    )
+fun StatusStrip() {
+    Box(Modifier.fillMaxWidth().background(LocalAppColors.current.band).windowInsetsTopHeight(WindowInsets.statusBars))
 }
+
+/**
+ * Scrolling page body. The green [band] sits behind the title and the top of the first card;
+ * [bottom] leaves room for the navigation bar.
+ */
+@Composable
+fun PageColumn(bottom: Dp, spacing: Dp = 16.dp, band: Dp = 126.dp, content: @Composable ColumnScope.() -> Unit) {
+    val c = LocalAppColors.current
+    Box(Modifier.fillMaxSize().background(c.background)) {
+        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Box(Modifier.fillMaxWidth().clip(BandShape).background(c.band)) {
+                Box(Modifier.matchParentSize()) {
+                    Ornament(c.heroGold, 0.16f, 220.dp, Modifier.align(Alignment.TopEnd), 90.dp, (-70).dp)
+                }
+                Spacer(Modifier.statusBarsPadding().height(band))
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = bottom + 20.dp),
+                verticalArrangement = Arrangement.spacedBy(spacing),
+                content = content
+            )
+        }
+        StatusStrip()
+    }
+}
+
+val BandShape = RoundedCornerShape(bottomStart = 34.dp, bottomEnd = 34.dp)
 
 @Composable
 fun AppCard(
@@ -108,13 +169,23 @@ fun AppCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(22.dp)
-    val ink = LocalAppColors.current.ink
+    val shape = RoundedCornerShape(26.dp)
+    val c = LocalAppColors.current
+    val card = modifier.fillMaxWidth().shadow(8.dp, shape, ambientColor = c.band.copy(alpha = 0.35f), spotColor = c.band.copy(alpha = 0.35f))
     val body = @Composable { Column(Modifier.fillMaxWidth().padding(padding), content = content) }
     if (onClick != null) {
-        Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = shape, color = color, contentColor = ink, border = border, content = body)
+        Surface(onClick = onClick, modifier = card, shape = shape, color = color, contentColor = c.ink, border = border, content = body)
     } else {
-        Surface(modifier = modifier.fillMaxWidth(), shape = shape, color = color, contentColor = ink, border = border, content = body)
+        Surface(modifier = card, shape = shape, color = color, contentColor = c.ink, border = border, content = body)
+    }
+}
+
+/** An icon on its own soft tile. */
+@Composable
+fun IconTile(@DrawableRes id: Int, size: Dp = 44.dp) {
+    val c = LocalAppColors.current
+    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.34f)).background(c.greenSoft), contentAlignment = Alignment.Center) {
+        AppIcon(id, c.icon, size * 0.58f)
     }
 }
 

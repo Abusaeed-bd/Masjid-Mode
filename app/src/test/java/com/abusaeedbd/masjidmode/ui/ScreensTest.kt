@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
@@ -32,7 +33,9 @@ import com.abusaeedbd.masjidmode.feature.settings.SettingsActions
 import com.abusaeedbd.masjidmode.feature.settings.SettingsScreen
 import com.abusaeedbd.masjidmode.feature.setup.SetupScreen
 import com.abusaeedbd.masjidmode.feature.setup.SetupStep
+import com.abusaeedbd.masjidmode.feature.welcome.OpeningScreen
 import com.abusaeedbd.masjidmode.feature.welcome.WelcomeScreen
+import com.abusaeedbd.masjidmode.ui.components.BottomNavigation
 import com.abusaeedbd.masjidmode.ui.theme.LocalAppColors
 import com.abusaeedbd.masjidmode.ui.theme.MasjidModeTheme
 import java.io.File
@@ -70,10 +73,13 @@ class ScreensTest {
         return AutomationSessionEntity(0, "PRAYER", label, label, "SILENT", 2, 0, start, start + length * 60_000, status, override)
     }
 
-    private fun draw(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
+    private fun draw(name: String, dark: Boolean = false, page: AppPage? = null, isBangla: Boolean = true, content: @Composable () -> Unit) {
         compose.setContent {
             MasjidModeTheme(dark) {
-                Box(Modifier.fillMaxSize().background(LocalAppColors.current.background)) { content() }
+                Box(Modifier.fillMaxSize().background(LocalAppColors.current.background)) {
+                    content()
+                    if (page != null) Box(Modifier.align(Alignment.BottomCenter)) { BottomNavigation(page, isBangla) {} }
+                }
             }
         }
         compose.waitForIdle()
@@ -86,7 +92,7 @@ class ScreensTest {
 
     @Composable
     private fun Home(isBangla: Boolean, stepsLeft: Int, timer: Boolean = false) = HomeScreen(
-        88.dp, isBangla, now, today, setOf("FAJR", "MAGHRIB"), MoonCalendar(-1), if (isBangla) "আর ৪৩ দিন" else "In 43 days", automationOn = true, setupStepsLeft = stepsLeft, session = null,
+        96.dp, isBangla, now, today, setOf("FAJR", "MAGHRIB"), MoonCalendar(-1), if (isBangla) "আর ৪৩ দিন" else "In 43 days", automationOn = true, setupStepsLeft = stepsLeft, session = null,
         onOpenSetup = {}, onOpenPrayer = {}, onOpenQuiet = {}, onOpenRamadan = {}, onOpenCalendar = {}, onQuietFor = {}, timerOpenAtFirst = timer
     )
 
@@ -104,8 +110,8 @@ class ScreensTest {
         draw("1-welcome-large") { WelcomeScreen(false, {}, {}) }
     }
 
-    @Test fun setup() = draw("2-setup") {
-        SetupScreen(88.dp, true, listOf(
+    @Test fun setup() = draw("2-setup", page = AppPage.SETUP) {
+        SetupScreen(96.dp, true, listOf(
             SetupStep("আপনার লোকেশন", "নামাজের সময় হিসাব করতে। এই ফোনেই থাকে।", true, "") {},
             SetupStep("নীরব করার অনুমতি", "তালিকা থেকে Masjid Mode চালু করুন।", true, "") {},
             SetupStep("ঠিক সময়ে চালু হওয়া", "সময়মতো নীরব হতে ও ফিরতে।", true, "") {},
@@ -116,19 +122,25 @@ class ScreensTest {
         ), true, {}, {}, {})
     }
 
-    @Test fun home() = draw("3-home") { Home(true, 0) }
+    @Test fun opening() = draw("0-opening") { OpeningScreen(true, false) {} }
 
-    @Test fun homeTimer() = draw("3-home-timer") { Home(true, 0, timer = true) }
+    @Test fun openingDark() = draw("0-opening-dark", dark = true) { OpeningScreen(true, true) {} }
+
+    @Test fun homeDark() = draw("3-home-dark", dark = true, page = AppPage.HOME) { Home(true, 0) }
+
+    @Test fun home() = draw("3-home", page = AppPage.HOME) { Home(true, 0) }
+
+    @Test fun homeTimer() = draw("3-home-timer", page = AppPage.HOME) { Home(true, 0, timer = true) }
 
     @Test fun homeTimerDark() = draw("3-home-timer-dark", dark = true) { Home(false, 0, timer = true) }
 
-    @Test fun homeDarkEnglish() = draw("3-home-dark-en", dark = true) { Home(false, 2) }
+    @Test fun homeDarkEnglish() = draw("3-home-dark-en", dark = true, page = AppPage.HOME, isBangla = false) { Home(false, 2) }
 
-    @Test fun prayer() = draw("4-prayer") { PrayerScreen(88.dp, true, prayers, "ISHA", true, true, {}, {}, { _, _ -> }) }
+    @Test fun prayer() = draw("4-prayer", page = AppPage.PRAYER) { PrayerScreen(96.dp, true, prayers, "ISHA", true, true, {}, {}, { _, _ -> }) }
 
-    @Test fun editor() = draw("5-editor") { PrayerEditorScreen(88.dp, true, prayers[0], {}, {}) }
+    @Test fun editor() = draw("5-editor", page = AppPage.EDITOR) { PrayerEditorScreen(96.dp, true, prayers[0], {}, {}) }
 
-    @Test fun editorDark() = draw("5-editor-dark", dark = true) { PrayerEditorScreen(88.dp, true, prayers[2], {}, {}) }
+    @Test fun editorDark() = draw("5-editor-dark", dark = true) { PrayerEditorScreen(96.dp, true, prayers[2], {}, {}) }
 
     @Test fun quiet() {
         val start = System.currentTimeMillis() - 12 * 60_000
@@ -145,7 +157,7 @@ class ScreensTest {
         }
         val plan = RamadanPlan(month, true, 120, mapOf("FAJR" to "05:40", "ISHA" to "20:00"))
         draw(name, dark) {
-            RamadanScreen(88.dp, isBangla, time, plan, fasts, prayers, 6, true, true, RamadanActions({ _, _ -> }, { _, _ -> }, {}, {}, {}, {}, {}))
+            RamadanScreen(96.dp, isBangla, time, plan, fasts, prayers, 6, true, true, RamadanActions({ _, _ -> }, { _, _ -> }, {}, {}, {}, {}, {}))
         }
     }
 
@@ -163,23 +175,23 @@ class ScreensTest {
 
     @Test
     @Config(qualifiers = "w390dp-h1000dp-xhdpi")
-    fun calendar() = draw("11-calendar") { CalendarScreen(88.dp, true, now.toLocalDate(), MoonCalendar(-1)) {} }
+    fun calendar() = draw("11-calendar", page = AppPage.CALENDAR) { CalendarScreen(96.dp, true, now.toLocalDate(), MoonCalendar(-1)) {} }
 
     @Test
     @Config(qualifiers = "w360dp-h1000dp-xhdpi")
-    fun calendarDarkEnglish() = draw("11-calendar-dark", dark = true) { CalendarScreen(88.dp, false, now.toLocalDate().plusDays(43), MoonCalendar(-1)) {} }
+    fun calendarDarkEnglish() = draw("11-calendar-dark", dark = true) { CalendarScreen(96.dp, false, now.toLocalDate().plusDays(43), MoonCalendar(-1)) {} }
 
-    @Test fun mosques() = draw("7-mosques") {
+    @Test fun mosques() = draw("7-mosques", page = AppPage.MOSQUES) {
         MosquesScreen(
-            88.dp, true,
+            96.dp, true,
             listOf(MosqueEntity(1, "বাসার পাশের মসজিদ", latitude = 1.0, longitude = 1.0), MosqueEntity(2, "অফিসের মসজিদ", isEnabled = false)),
             null, true, MosqueActions({}, {}, {}, { _, _ -> }, {}, {})
         )
     }
 
-    @Test fun history() = draw("8-history") {
+    @Test fun history() = draw("8-history", page = AppPage.HISTORY) {
         HistoryScreen(
-            88.dp, true, now.toLocalDate(),
+            96.dp, true, now.toLocalDate(),
             listOf(session("MAGHRIB", 63, 30), session("DHUHR", 305, 30, override = true), session("FAJR", 745, 30), session("ISHA", 1355, 30), session("ASR", 1580, 30, "CANCELLED")),
             listOf(AutomationEventEntity(1, null, "PRAYER_MISSED", "PRAYER", now.minusMinutes(175).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), "FAILED", "ASR"))
         )
@@ -187,18 +199,18 @@ class ScreensTest {
 
     @Test fun historyEnglish() = draw("8-history-en") {
         val manual = session("MANUAL", 10, 1).copy(sourceType = "MANUAL")
-        HistoryScreen(88.dp, false, now.toLocalDate(), listOf(manual, session("FAJR", 745, 30)), emptyList())
+        HistoryScreen(96.dp, false, now.toLocalDate(), listOf(manual, session("FAJR", 745, 30)), emptyList())
     }
 
     private val settingsActions = SettingsActions({}, { _, _ -> }, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {})
 
     @Test
     @Config(qualifiers = "w390dp-h1200dp-xhdpi")
-    fun settings() = draw("9-settings") {
-        SettingsScreen(88.dp, true, UserSettings(latitude = 24.0, longitude = 88.0, prayerAutomationEnabled = true), true, settingsActions)
+    fun settings() = draw("9-settings", page = AppPage.SETTINGS) {
+        SettingsScreen(96.dp, true, UserSettings(latitude = 24.0, longitude = 88.0, prayerAutomationEnabled = true), true, settingsActions)
     }
 
-    @Test fun settingsDark() = draw("9-settings-dark", dark = true) {
-        SettingsScreen(88.dp, true, UserSettings(isDarkTheme = true), false, settingsActions)
+    @Test fun settingsDark() = draw("9-settings-dark", dark = true, page = AppPage.SETTINGS) {
+        SettingsScreen(96.dp, true, UserSettings(isDarkTheme = true), false, settingsActions)
     }
 }

@@ -51,7 +51,7 @@ fun PrayerEditorScreen(
         ).show()
     }
 
-    PageColumn(bottom) {
+    PageColumn(bottom, band = 76.dp) {
         BackHeader(prayerLabel(prayer.key, isBangla), isBangla, onBack)
 
         PillChoice(

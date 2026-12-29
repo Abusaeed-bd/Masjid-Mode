@@ -93,12 +93,12 @@ fun MosquesScreen(
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.height(IntrinsicSize.Max)) {
             AppCard(Modifier.weight(1f).fillMaxHeight(), PaddingValues(14.dp), onClick = actions.scanQr) {
-                AppIcon(R.drawable.ic_qr, c.goldText, 26.dp)
+                AppIcon(R.drawable.ic_qr, c.icon, 26.dp)
                 Text(uiText(isBangla, "Scan QR", "QR স্ক্যান"), Modifier.padding(top = 6.dp), fontWeight = FontWeight.SemiBold)
                 Hint(uiText(isBangla, "Code at the door", "দরজার কোড দিয়ে"))
             }
             AppCard(Modifier.weight(1f).fillMaxHeight(), PaddingValues(14.dp)) {
-                AppIcon(R.drawable.ic_nfc, c.goldText, 26.dp)
+                AppIcon(R.drawable.ic_nfc, c.icon, 26.dp)
                 Text(uiText(isBangla, "NFC tag", "NFC ট্যাগ"), Modifier.padding(top = 6.dp), fontWeight = FontWeight.SemiBold)
                 Hint(
                     if (nfcAvailable) uiText(isBangla, "Touch it with the app open", "অ্যাপ খোলা রেখে ছোঁয়ান")
@@ -220,7 +220,7 @@ private fun AddMosqueDialog(isBangla: Boolean, actions: MosqueActions, onDismiss
                     singleLine = true
                 )
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppIcon(if (located) R.drawable.ic_check else R.drawable.ic_pin, if (located) c.title else c.goldText, 20.dp)
+                    AppIcon(if (located) R.drawable.ic_check else R.drawable.ic_pin, if (located) c.title else c.icon, 20.dp)
                     Text(
                         if (located) uiText(isBangla, "Location found", "লোকেশন পাওয়া গেছে") else status,
                         Modifier.weight(1f)

@@ -36,6 +36,17 @@ fun nextPrayer(prayers: List<PrayerScheduleUi>, now: LocalTime): PrayerScheduleU
     return timed.firstOrNull { it.shownTime!!.isAfter(now) } ?: timed.firstOrNull()
 }
 
+data class PrayerWait(val minutesLeft: Int, /** From 0 to 1, since the prayer before. */ val passed: Float)
+
+/** How long until [next], which may be tomorrow, and how much of the time since the previous prayer has gone. */
+fun nextPrayerWait(prayers: List<PrayerScheduleUi>, next: LocalTime, now: LocalTime): PrayerWait {
+    val day = 24 * 60 * 60
+    fun secondsFrom(start: LocalTime, end: LocalTime) = Math.floorMod(end.toSecondOfDay() - start.toSecondOfDay(), day)
+    val left = secondsFrom(now, next)
+    val sincePrevious = prayers.mapNotNull { it.shownTime }.filter { it != next }.minOfOrNull { secondsFrom(it, now) } ?: 0
+    return PrayerWait((left + 59) / 60, sincePrevious.toFloat() / (sincePrevious + left).coerceAtLeast(1))
+}
+
 fun prayerLabel(key: String, isBangla: Boolean): String = when (key) {
     "FAJR" -> uiText(isBangla, "Fajr", "ফজর")
     "DHUHR" -> uiText(isBangla, "Dhuhr", "যোহর")

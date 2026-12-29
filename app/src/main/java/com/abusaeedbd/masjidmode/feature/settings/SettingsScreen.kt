@@ -89,9 +89,9 @@ fun SettingsScreen(bottom: Dp, isBangla: Boolean, settings: UserSettings, permis
                 actions.refreshLocation
             )
             HorizontalDivider(color = c.line)
-            ValueRow(R.drawable.ic_clock, uiText(isBangla, "Method", "হিসাবের পদ্ধতি"), methods.label(settings.calculationMethod)) { picker = Picker.METHOD }
+            ValueRow(R.drawable.ic_compass, uiText(isBangla, "Method", "হিসাবের পদ্ধতি"), methods.label(settings.calculationMethod)) { picker = Picker.METHOD }
             HorizontalDivider(color = c.line)
-            ValueRow(R.drawable.ic_clock, uiText(isBangla, "Asr", "আসরের হিসাব"), asr.label(settings.asrMethod)) { picker = Picker.ASR }
+            ValueRow(R.drawable.ic_sun, uiText(isBangla, "Asr", "আসরের হিসাব"), asr.label(settings.asrMethod)) { picker = Picker.ASR }
             // Only matters where the night is very short; in Bangladesh it would be noise.
             if (settings.latitude != null && kotlin.math.abs(settings.latitude) > 45) {
                 HorizontalDivider(color = c.line)
@@ -153,7 +153,7 @@ private fun ValueRow(icon: Int, title: String, value: String, onClick: () -> Uni
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(13.dp)
     ) {
-        AppIcon(icon, c.goldText, 23.dp)
+        AppIcon(icon, c.icon, 23.dp)
         Text(title, Modifier.weight(1f), fontSize = 17.sp)
         Hint(value, Modifier.widthIn(max = 130.dp), align = TextAlign.End)
         AppIcon(R.drawable.ic_chevron_right, c.muted, 17.dp)

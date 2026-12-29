@@ -4,6 +4,11 @@ All notable changes to Masjid Mode will be documented here.
 
 ## 0.6.0-dev
 
+### Changed
+- New light theme: deep green above and below with white cards between, a countdown ring on Home, a floating
+  navigation bar and a new two-colour icon family.
+- The welcome scene shows for a moment when the app opens; a tap skips it.
+
 ### Added
 - Save and restore a backup file with prayer times, settings and mosques.
 - A setup step that keeps battery saving from stopping the app.
