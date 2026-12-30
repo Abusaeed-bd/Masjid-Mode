@@ -138,7 +138,7 @@ private fun AutomationSessionEntity.toRow(isBangla: Boolean, all: List<Automatio
     val detail = when {
         status == "FAILED" -> uiText(isBangla, "$start · could not go quiet", "$start · নীরব করা যায়নি")
         status == "ACTIVE" -> uiText(isBangla, "$start to $end · running now", "$start থেকে $end · এখন চলছে")
-        userOverride -> uiText(isBangla, "From $start · you turned sound on", "$start থেকে · আপনি নিজে সাউন্ড চালু করেছেন")
+        userOverride -> uiText(isBangla, "From $start · sound was already on again", "$start থেকে · সাউন্ড আগেই চালু হয়েছিল")
         status == "CANCELLED" -> uiText(isBangla, "From $start · you ended it early", "$start থেকে · আপনি আগেই শেষ করেছেন")
         stayedQuiet -> uiText(isBangla, "$start to $end · another session kept it quiet", "$start থেকে $end · এরপরও অন্য সেশনে নীরব ছিল")
         else -> uiText(isBangla, "$start to $end · sound restored", "$start থেকে $end · সাউন্ড ফিরেছে")

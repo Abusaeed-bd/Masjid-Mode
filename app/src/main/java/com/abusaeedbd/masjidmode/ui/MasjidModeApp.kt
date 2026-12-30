@@ -3,6 +3,7 @@ package com.abusaeedbd.masjidmode.ui
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationManager
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -64,6 +65,7 @@ import com.abusaeedbd.masjidmode.domain.prayer.PrayerCalculationMethod
 import com.abusaeedbd.masjidmode.domain.prayer.PrayerTimeCalculator
 import com.abusaeedbd.masjidmode.domain.qibla.Qibla
 import com.abusaeedbd.masjidmode.domain.ramadan.FastDay
+import com.abusaeedbd.masjidmode.domain.share.SharedTimes
 import com.abusaeedbd.masjidmode.feature.history.HistoryScreen
 import com.abusaeedbd.masjidmode.feature.home.HomeScreen
 import com.abusaeedbd.masjidmode.feature.mosque.MosqueActions
@@ -82,6 +84,8 @@ import com.abusaeedbd.masjidmode.feature.ramadan.RamadanActions
 import com.abusaeedbd.masjidmode.feature.ramadan.RamadanScreen
 import com.abusaeedbd.masjidmode.feature.setup.SetupScreen
 import com.abusaeedbd.masjidmode.feature.setup.SetupStep
+import com.abusaeedbd.masjidmode.feature.share.ReceivedTimesScreen
+import com.abusaeedbd.masjidmode.feature.share.ShareScreen
 import com.abusaeedbd.masjidmode.feature.welcome.OpeningScreen
 import com.abusaeedbd.masjidmode.feature.welcome.WelcomeScreen
 import com.abusaeedbd.masjidmode.ui.components.BottomNavigation
@@ -328,6 +332,47 @@ private fun MainContent(
 
     fun quietAt(mosque: MosqueEntity) = beginQuiet("MOSQUE", mosque.sessionSourceId, mosque.name, 60)
 
+    var received by rememberSaveable { mutableStateOf<String?>(null) }
+    /** Shows the times in a link or message, for the user to accept. */
+    fun receive(message: String) {
+        if (SharedTimes.parse(message) == null) {
+            say(text("No Jamaat times found in it.", "এতে জামাতের সময় পাওয়া যায়নি।"))
+        } else {
+            received = message
+            goTo(AppPage.RECEIVED)
+        }
+    }
+    val openedLink = (context as? MainActivity)?.openedLink
+    LaunchedEffect(openedLink) {
+        openedLink?.collect {
+            if (it != null) {
+                openedLink.value = null
+                receive(it)
+            }
+        }
+    }
+
+    fun scanCode(onCode: suspend (String) -> Unit) {
+        val failed = { say(text("The QR scanner could not start.", "QR স্ক্যানার চালু করা যায়নি।")) }
+        runCatching {
+            GmsBarcodeScanning.getClient(context).startScan()
+                .addOnSuccessListener { barcode -> scope.launch { onCode(barcode.rawValue.orEmpty().trim()) } }
+                .addOnFailureListener { failed() }
+        }.onFailure { failed() }
+    }
+
+    fun shareTimes(shared: SharedTimes) {
+        val lines = shared.times.map { (prayer, time) -> prayerLabel(prayer, isBangla) + " " + clock(time, isBangla) }
+        val title = shared.mosque.trim() + uiText(isBangla, ": Jamaat times", ": জামাতের সময়") + " (" + shortDate(shared.date, isBangla) + ")"
+        val message = title + "\n\n" + lines.joinToString("\n") + "\n\n" +
+            text("Tap to use them in the Masjid Mode app:", "Masjid Mode অ্যাপে বসাতে চাপুন:") + "\n" + shared.toLink()
+        runCatching {
+            context.startActivity(
+                Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, message), null)
+            )
+        }.onFailure { say(text("Could not open sharing.", "শেয়ার খোলা যায়নি।")) }
+    }
+
     /** Background detection needs precise location and "Allow all the time"; ask for whichever is missing. */
     fun enableDetection() {
         when {
@@ -378,18 +423,14 @@ private fun MainContent(
         },
         registerNfc = { waitingForNfc = it.id },
         scanQr = {
-            runCatching {
-                GmsBarcodeScanning.getClient(context).startScan()
-                    .addOnSuccessListener { barcode ->
-                        val token = barcode.rawValue.orEmpty().trim().removePrefix("MASJIDMODE:")
-                        scope.launch {
-                            val mosque = container.mosques.getByQrCodeId(token)
-                            if (mosque != null) quietAt(mosque)
-                            else say(text("No saved mosque matches this code.", "এই কোডের কোনো সংরক্ষিত মসজিদ নেই।"))
-                        }
-                    }
-                    .addOnFailureListener { say(text("The QR scanner could not start.", "QR স্ক্যানার চালু করা যায়নি।")) }
-            }.onFailure { say(text("The QR scanner could not start.", "QR স্ক্যানার চালু করা যায়নি।")) }
+            scanCode { code ->
+                val mosque = container.mosques.getByQrCodeId(code.removePrefix("MASJIDMODE:"))
+                when {
+                    SharedTimes.parse(code) != null -> receive(code)
+                    mosque != null -> quietAt(mosque)
+                    else -> say(text("No saved mosque matches this code.", "এই কোডের কোনো সংরক্ষিত মসজিদ নেই।"))
+                }
+            }
         }
     )
 
@@ -414,6 +455,12 @@ private fun MainContent(
     val todaysPrayers = prayerRows
         .filter { PrayerScheduleRepository.appliesOn(it.prayerName, today) }
         .map { plan.adjust(it, today).toUiModel() }
+    val ramadanTimesInUse = today in plan.month && plan.jamaat.isNotEmpty()
+    // Every Jamaat time, Jumu'ah as well as Dhuhr, as they are used now.
+    fun jamaatTimes(ramadan: Boolean) = prayers.filter { it.usesJamaat && it.jamaat != null }.associate { it.key to it.jamaat!! } +
+        if (ramadan) plan.jamaat.mapValues { LocalTime.parse(it.value) } else emptyMap()
+    val jamaatTimes = jamaatTimes(ramadanTimesInUse)
+    val receivedForRamadan = jamaatTimes(true)
     val fasts = remember(
         plan.month, settings.latitude, settings.longitude, settings.timezoneId,
         settings.calculationMethod, settings.asrMethod, settings.highLatitudeRule
@@ -545,7 +592,9 @@ private fun MainContent(
             if (session == null) goTo(AppPage.HOME)
         }
     }
-    BackHandler(enabled = page != AppPage.HOME) { goTo(if (page == AppPage.EDITOR) AppPage.PRAYER else AppPage.HOME) }
+    BackHandler(enabled = page != AppPage.HOME) {
+        goTo(if (page in setOf(AppPage.EDITOR, AppPage.SHARE, AppPage.RECEIVED)) AppPage.PRAYER else AppPage.HOME)
+    }
 
     backupToRestore?.let { backup ->
         AlertDialog(
@@ -599,8 +648,9 @@ private fun MainContent(
             )
             AppPage.PRAYER -> PrayerScreen(
                 bottom, isBangla, prayers, nextKey, settings.latitude != null,
-                ramadanTimesInUse = today in plan.month && plan.jamaat.isNotEmpty(),
+                ramadanTimesInUse = ramadanTimesInUse,
                 onOpenRamadan = { goTo(AppPage.RAMADAN) },
+                onOpenShare = { goTo(AppPage.SHARE) },
                 onEdit = {
                     editingKey = it
                     goTo(AppPage.EDITOR)
@@ -624,6 +674,37 @@ private fun MainContent(
                 QiblaScreen(bottom, isBangla, qiblaBearing, heading, refreshLocation) { goTo(AppPage.HOME) }
             }
             AppPage.CALENDAR -> CalendarScreen(bottom, isBangla, today, settings.moon) { goTo(AppPage.HOME) }
+            AppPage.SHARE -> ShareScreen(
+                bottom, isBangla, jamaatTimes, ramadanTimesInUse, today, mosques.map { it.name },
+                onShare = ::shareTimes,
+                onScan = {
+                    scanCode { receive(it) }
+                },
+                onPaste = {
+                    val clip = context.getSystemService(ClipboardManager::class.java).primaryClip
+                    receive(clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty())
+                },
+                onBack = { goTo(AppPage.PRAYER) }
+            )
+            AppPage.RECEIVED -> received?.let(SharedTimes::parse)?.let { shared ->
+                ReceivedTimesScreen(
+                    bottom, isBangla, shared, if (shared.isRamadan) receivedForRamadan else jamaatTimes, today,
+                    onApply = {
+                        scope.launch {
+                            runCatching { container.useSharedTimes(shared) }
+                                .onSuccess {
+                                    say(
+                                        if (settings.prayerAutomationEnabled) text("New times are in use.", "নতুন সময় বসানো হয়েছে।")
+                                        else text("Times saved. Turn on the automation in Settings.", "সময় বসেছে। এখন সেটিংস থেকে অটোমেশন চালু করুন।")
+                                    )
+                                }
+                                .onFailure { say(text("Could not save.", "সংরক্ষণ করা যায়নি।")) }
+                            goTo(AppPage.PRAYER)
+                        }
+                    },
+                    onBack = { goTo(AppPage.PRAYER) }
+                )
+            }
             AppPage.MOSQUES -> MosquesScreen(
                 bottom, isBangla, mosques, waitingForNfc,
                 nfcAvailable = context.packageManager.hasSystemFeature(PackageManager.FEATURE_NFC),

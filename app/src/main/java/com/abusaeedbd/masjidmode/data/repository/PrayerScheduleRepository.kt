@@ -7,6 +7,7 @@ import com.abusaeedbd.masjidmode.domain.prayer.PrayerName
 import com.abusaeedbd.masjidmode.domain.ramadan.RamadanPlan
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -77,6 +78,21 @@ class PrayerScheduleRepository(private val dao: PrayerScheduleDao) {
                 updatedAtEpochMillis = System.currentTimeMillis()
             )
         )
+    }
+
+    /** Sets the Jamaat times received from someone else. The user's other choices stay. */
+    suspend fun setJamaatTimes(times: Map<String, LocalTime>) {
+        dao.getDailyTemplates().forEach { row ->
+            val time = times[row.prayerName] ?: return@forEach
+            val followedWaqt = row.triggerBasis != "JAMAAT_TIME"
+            saveRecurring(
+                row.copy(
+                    jamaatTime = time.format(DateTimeFormatter.ofPattern("HH:mm")),
+                    triggerBasis = "JAMAAT_TIME",
+                    offsetMinutes = if (followedWaqt) 5 else row.offsetMinutes
+                )
+            )
+        }
     }
 
     suspend fun saveCalculatedTimes(times: DailyPrayerTimes) {

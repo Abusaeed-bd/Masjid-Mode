@@ -135,5 +135,20 @@ class AppFlowTest {
             assertEquals(setOf("MAGHRIB"), container.settings.settings.first().remindersOff)
             assertEquals("WAQT_START", container.prayerSchedules.templates().first { it.prayerName == "DHUHR" }.triggerBasis)
         }
+
+        // A link from someone else is only used after the user agrees.
+        val link = "masjidmode://times?v=1&n=Town+Mosque&d=2026-12-30&dhuhr=1345&isha=2000"
+        compose.runOnUiThread {
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+                .callActivityOnNewIntent(compose.activity, android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(link)))
+        }
+        waitFor("Town Mosque")
+        fun dhuhr() = runBlocking { container.prayerSchedules.templates().first { it.prayerName == "DHUHR" } }
+        assertEquals(null, dhuhr().jamaatTime)
+        compose.onAllNodesWithText("এই সময়গুলো বসান").onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        waitFor("সময় বসেছে")
+        assertEquals("13:45", dhuhr().jamaatTime)
+        assertEquals("JAMAAT_TIME", dhuhr().triggerBasis)
+        assertEquals(5, dhuhr().offsetMinutes)
     }
 }

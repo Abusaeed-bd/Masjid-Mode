@@ -242,6 +242,10 @@ class SettingsDataStore(private val context: Context) {
         }
     }
 
+    /** Null values go back to the normal time. */
+    suspend fun updateRamadanJamaat(times: Map<String, LocalTime?>) =
+        times.filterKeys { it in RamadanPlan.PRAYERS }.forEach { (prayer, time) -> updateRamadanJamaat(prayer, time) }
+
     suspend fun updateKhatam(hijriYear: Int, juz: Int) {
         require(juz in 0..30)
         context.masjidSettings.edit {
