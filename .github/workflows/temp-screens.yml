@@ -17,7 +17,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with: { gradle-version: '9.6.0' }
       - run: |
-          (sleep 270; for p in $(jps -l | grep -i "worker\|gradle" | cut -d" " -f1); do echo "== $p"; jstack $p | grep -A45 '"Test worker\|"SDK \|Main Thread'; done > stack.txt 2>&1) &
+          (sleep 200; for p in $(pgrep java); do echo "== $p $(tr '\0' ' ' < /proc/$p/cmdline | tail -c 200)"; jstack -l $p; done > stack.txt 2>&1) &
           timeout 330 gradle --no-daemon :app:testDebugUnitTest > out.txt 2>&1 || true
       - run: |
           mkdir -p s && cp app/build/screens/*.png s/ || true
