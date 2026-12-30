@@ -46,7 +46,7 @@ fun BottomNavigation(page: AppPage, isBangla: Boolean, goTo: (AppPage) -> Unit) 
                 Triple(AppPage.HISTORY, R.drawable.ic_history, uiText(isBangla, "History", "ইতিহাস")),
                 Triple(AppPage.SETTINGS, R.drawable.ic_settings, uiText(isBangla, "Settings", "সেটিংস"))
             ).forEach { (target, icon, label) ->
-                val on = page == target || (page == AppPage.EDITOR && target == AppPage.PRAYER) ||
+                val on = page == target || (target == AppPage.PRAYER && page in setOf(AppPage.EDITOR, AppPage.SHARE, AppPage.RECEIVED)) ||
                     (target == AppPage.HOME && page in setOf(AppPage.SETUP, AppPage.RAMADAN, AppPage.CALENDAR, AppPage.QIBLA))
                 Column(
                     Modifier

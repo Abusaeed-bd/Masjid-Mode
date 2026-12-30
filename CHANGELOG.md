@@ -2,6 +2,16 @@
 
 All notable changes to Masjid Mode will be documented here.
 
+## 0.9.0
+
+### Added
+- Jamaat times can be shared as a link or QR code. The receiver compares them with their own before using them.
+  The times travel inside the link; the page in `docs/t/` (GitHub Pages) only shows them and opens the app.
+
+### Fixed
+- Mosque detection no longer silences the phone again after a prayer's own quiet time has ended.
+- History no longer claims that the user turned the sound on; the app only knows that it was on.
+
 ## 0.8.0
 
 ### Added

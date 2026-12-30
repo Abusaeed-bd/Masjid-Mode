@@ -1,0 +1,29 @@
+name: Temp screens
+on:
+  push:
+    branches: [feature/share-times]
+permissions:
+  contents: write
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: '9.6.0' }
+      - run: gradle --no-daemon :app:testDebugUnitTest > out.txt 2>&1 || true
+      - run: |
+          mkdir -p s && cp app/build/screens/*.png s/ || true
+          tail -c 15000 out.txt > s/out.txt; python3 - <<'P' >> s/out.txt
+          import glob,re
+          for f in glob.glob('app/build/test-results/**/*.xml',recursive=True):
+              t=open(f).read()
+              for m in re.findall(r'<failure message="([^"]{0,900})',t): print(f.split('/')[-1],m)
+          P
+          cd s && git init -q -b temp-screens && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm screens
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" temp-screens

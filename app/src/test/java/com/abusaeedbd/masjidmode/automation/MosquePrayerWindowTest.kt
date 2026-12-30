@@ -33,6 +33,14 @@ class MosquePrayerWindowTest {
     }
 
     @Test
+    fun soundStaysOnceThePrayerIsOver() {
+        assertNull(MosquePrayerWindow.quietMinutes(date, date.atTime(14, 0), rows, setOf("DHUHR")))
+        // The next prayer still counts, and finished prayers do not look like missing times.
+        assertEquals(80, MosquePrayerWindow.quietMinutes(date, date.atTime(17, 30), rows, setOf("DHUHR")))
+        assertNull(MosquePrayerWindow.quietMinutes(date, date.atTime(17, 30), rows, setOf("DHUHR", "MAGHRIB")))
+    }
+
+    @Test
     fun fixedSessionWhenNoTimesAreKnown() {
         assertEquals(60, MosquePrayerWindow.quietMinutes(date, date.atTime(10, 0), emptyList()))
     }

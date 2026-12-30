@@ -36,6 +36,9 @@ import com.abusaeedbd.masjidmode.feature.settings.SettingsActions
 import com.abusaeedbd.masjidmode.feature.settings.SettingsScreen
 import com.abusaeedbd.masjidmode.feature.setup.SetupScreen
 import com.abusaeedbd.masjidmode.feature.setup.SetupStep
+import com.abusaeedbd.masjidmode.domain.share.SharedTimes
+import com.abusaeedbd.masjidmode.feature.share.ReceivedTimesScreen
+import com.abusaeedbd.masjidmode.feature.share.ShareScreen
 import com.abusaeedbd.masjidmode.feature.welcome.OpeningScreen
 import com.abusaeedbd.masjidmode.feature.welcome.WelcomeScreen
 import com.abusaeedbd.masjidmode.ui.components.BottomNavigation
@@ -142,7 +145,32 @@ class ScreensTest {
 
     @Test fun homeDarkEnglish() = draw("3-home-dark-en", dark = true, page = AppPage.HOME, isBangla = false) { Home(false, 2) }
 
-    @Test fun prayer() = draw("4-prayer", page = AppPage.PRAYER) { PrayerScreen(96.dp, true, prayers, "ISHA", true, true, {}, {}, { _, _ -> }) }
+    @Test fun prayer() = draw("4-prayer", page = AppPage.PRAYER) { PrayerScreen(96.dp, true, prayers, "ISHA", true, true, {}, {}, {}, { _, _ -> }) }
+
+    private val jamaat = mapOf(
+        "FAJR" to LocalTime.of(6, 10), "DHUHR" to LocalTime.of(13, 30), "JUMUAH" to LocalTime.of(13, 15), "ASR" to LocalTime.of(16, 5), "ISHA" to LocalTime.of(19, 45)
+    )
+
+    private fun share(name: String, dark: Boolean, isBangla: Boolean, times: Map<String, LocalTime>) = draw(name, dark, AppPage.SHARE, isBangla) {
+        ShareScreen(96.dp, isBangla, times, false, now.toLocalDate(), listOf("টাউন জামে মসজিদ", "Office Mosque Corner"), {}, {}, {}, {})
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h1160dp-xhdpi")
+    fun shareTimes() = share("15-share", false, true, jamaat)
+
+    @Test fun shareDark() = share("15-share-dark", true, false, jamaat)
+
+    @Test fun shareEmpty() = share("15-share-empty", false, true, emptyMap())
+
+    private fun received(name: String, dark: Boolean, sent: java.time.LocalDate) = draw(name, dark, AppPage.RECEIVED) {
+        val shared = SharedTimes("টাউন জামে মসজিদ", sent, false, jamaat)
+        ReceivedTimesScreen(96.dp, true, shared, jamaat + mapOf("FAJR" to LocalTime.of(6, 0), "ASR" to LocalTime.of(16, 15)) - "JUMUAH", now.toLocalDate(), {}, {})
+    }
+
+    @Test fun received() = received("16-received", false, now.toLocalDate())
+
+    @Test fun receivedOldDark() = received("16-received-old", true, now.toLocalDate().minusDays(40))
 
     @Test fun editor() = draw("5-editor", page = AppPage.EDITOR) { PrayerEditorScreen(96.dp, true, prayers[0], {}, {}) }
 

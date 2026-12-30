@@ -26,6 +26,7 @@ fun PrayerScreen(
     /** True while Ramadan replaces some of these times. */
     ramadanTimesInUse: Boolean,
     onOpenRamadan: () -> Unit,
+    onOpenShare: () -> Unit,
     onEdit: (String) -> Unit,
     onEnabledChange: (PrayerScheduleUi, Boolean) -> Unit
 ) {
@@ -72,6 +73,7 @@ fun PrayerScreen(
                     Modifier.fillMaxWidth().padding(top = 6.dp),
                     align = TextAlign.Center
                 )
+                SecondaryButton(uiText(isBangla, "Share or receive times", "সময় শেয়ার বা গ্রহণ"), onOpenShare, icon = R.drawable.ic_share)
             }
         }
         StatusStrip(scroll)

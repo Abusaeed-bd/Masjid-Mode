@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>জামাতের সময় · Masjid Mode</title>
+<meta property="og:title" content="জামাতের সময়">
+<meta property="og:description" content="মসজিদের জামাতের সময় দেখুন, এক চাপে অ্যাপে বসান">
+<style>
+:root{--bg:#f5f0e6;--card:#fff;--ink:#1f2421;--muted:#5f665f;--green:#1b4434;--line:#e9e0cd;--gold:#8a5a12}
+@media (prefers-color-scheme:dark){:root{--bg:#101f19;--card:#1a3027;--ink:#f3ead9;--muted:#aebbb2;--line:#2b4438;--gold:#e3bc73}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}
+header{background:#1b4434;color:#fbf4e6;padding:28px 22px 74px;border-radius:0 0 32px 32px}
+header p{margin:0;color:#c3d2c8;font-size:16px}
+h1{margin:2px 0 0;font-size:27px;line-height:1.3;overflow-wrap:anywhere}
+main{max-width:520px;margin:-50px auto 0;padding:0 18px 36px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:8px 20px}
+.row{display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-child{border:0}
+.row b{font-size:20px}
+a.b{display:block;text-align:center;text-decoration:none;border-radius:40px;padding:15px;margin-top:14px;font-weight:600}
+.main{background:#1b4434;color:#fbf4e6;border:1px solid #e3bc73}
+.second{border:1px solid var(--line);color:var(--ink);background:var(--card)}
+.note{color:var(--muted);font-size:15px;text-align:center;margin:16px 0 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><p id="kind">জামাতের সময়</p><h1 id="name">Masjid Mode</h1><p id="date"></p></header>
+<main>
+<div class="card" id="times" hidden></div>
+<div class="card" id="bad" hidden><p>লিংকটা অসম্পূর্ণ। যিনি পাঠিয়েছেন, তাঁকে আবার পাঠাতে বলুন।</p></div>
+<a class="b main" id="open" hidden>অ্যাপে বসান</a>
+<a class="b second" href="https://github.com/Abusaeed-bd/Masjid-Mode/releases/latest">অ্যাপ নেই? ডাউনলোড করুন</a>
+<p class="note" id="help" hidden>অ্যাপ না খুললে পুরো মেসেজটা কপি করুন। তারপর অ্যাপের নামাজ পাতা থেকে "সময় শেয়ার"-এ গিয়ে "লিংক পেস্ট করুন" চাপুন।</p>
+</main>
+<script>
+(function () {
+  var names = {fajr: 'ফজর', dhuhr: 'যোহর', jumuah: 'জুমা', asr: 'আসর', maghrib: 'মাগরিব', isha: 'এশা'};
+  var months = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+  function bangla(s) { return String(s).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); }
+  function part(h) { return h >= 3 && h < 7 ? 'ভোর' : h >= 7 && h < 12 ? 'সকাল' : h >= 12 && h < 15 ? 'দুপুর' : h >= 15 && h < 17 ? 'বিকাল' : h >= 17 && h < 19 ? 'সন্ধ্যা' : 'রাত'; }
+  function el(id) { return document.getElementById(id); }
+  function show() {
+    // The times are only in the address after #, so they are never sent to a server.
+    var q = new URLSearchParams(location.hash.slice(1)), card = el('times'), clean = new URLSearchParams();
+    card.textContent = '';
+    ['v', 'n', 'd', 'r'].forEach(function (k) { if (q.has(k)) clean.set(k, q.get(k)); });
+    Object.keys(names).forEach(function (k) {
+      var m = /^([01][0-9]|2[0-3])([0-5][0-9])$/.exec(q.get(k) || '');
+      if (!m) return;
+      clean.set(k, m[0]);
+      var row = document.createElement('div'), label = document.createElement('span'), time = document.createElement('b'), h = +m[1];
+      row.className = 'row';
+      label.textContent = names[k];
+      time.textContent = part(h) + ' ' + bangla((h % 12 || 12) + ':' + m[2]);
+      row.append(label, time);
+      card.append(row);
+    });
+    var d = /^(\d{4})-(\d\d)-(\d\d)$/.exec(q.get('d') || ''), ok = card.children.length > 0 && d && q.get('v') === '1';
+    card.hidden = el('open').hidden = el('help').hidden = !ok;
+    el('bad').hidden = !!ok || location.hash.length < 2;
+    if (!ok) return;
+    el('name').textContent = (q.get('n') || 'মসজিদ').slice(0, 40);
+    el('kind').textContent = q.get('r') === '1' ? 'রমজানের জামাতের সময়' : 'জামাতের সময়';
+    el('date').textContent = bangla(+d[3]) + ' ' + (months[d[2] - 1] || '') + ' পাঠানো';
+    el('open').href = 'intent://times?' + clean.toString().replace(/'/g, '%27') +
+      '#Intent;scheme=masjidmode;package=com.abusaeedbd.masjidmode;S.browser_fallback_url=' +
+      encodeURIComponent('https://github.com/Abusaeed-bd/Masjid-Mode/releases/latest') + ';end';
+  }
+  addEventListener('hashchange', show);
+  show();
+})();
+</script>
+</body>
+</html>

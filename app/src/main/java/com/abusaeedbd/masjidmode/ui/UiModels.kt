@@ -5,7 +5,7 @@ import com.abusaeedbd.masjidmode.data.local.entity.PrayerScheduleEntity
 import java.time.LocalTime
 
 enum class AppPage {
-    HOME, PRAYER, MOSQUES, HISTORY, SETTINGS, EDITOR, QUIET, SETUP, RAMADAN, CALENDAR, QIBLA
+    HOME, PRAYER, MOSQUES, HISTORY, SETTINGS, EDITOR, QUIET, SETUP, RAMADAN, CALENDAR, QIBLA, SHARE, RECEIVED
 }
 
 data class PrayerScheduleUi(

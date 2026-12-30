@@ -13,7 +13,13 @@ object MosquePrayerWindow {
      * Minutes to stay quiet from [now], or null when no prayer is near.
      * With no prayer times configured there is nothing to compare against, so a fixed session is used.
      */
-    fun quietMinutes(date: LocalDate, now: LocalDateTime, rows: List<PrayerScheduleEntity>): Int? {
+    fun quietMinutes(
+        date: LocalDate,
+        now: LocalDateTime,
+        rows: List<PrayerScheduleEntity>,
+        /** Prayers whose own quiet time is already over; the sound has come back and should stay. */
+        finished: Set<String> = emptySet()
+    ): Int? {
         val windows = rows.mapNotNull { row ->
             val jamaat = row.jamaatTime?.let(LocalTime::parse)
             val waqt = row.waqtTime?.let(LocalTime::parse)
@@ -21,10 +27,10 @@ object MosquePrayerWindow {
                 jamaat != null -> date.atTime(jamaat).let { it.minusMinutes(45) to it.plusMinutes(maxOf(45, row.silentDurationMinutes).toLong()) }
                 waqt != null -> date.atTime(waqt).let { it.minusMinutes(15) to it.plusMinutes(90) }
                 else -> null
-            }
+            }?.let { row.prayerName to it }
         }
         if (windows.isEmpty()) return FALLBACK_MINUTES
-        val end = windows.filter { (start, end) -> !now.isBefore(start) && now.isBefore(end) }
+        val end = windows.filter { it.first !in finished }.map { it.second }.filter { (start, end) -> !now.isBefore(start) && now.isBefore(end) }
             .maxOfOrNull { it.second } ?: return null
         return java.time.Duration.between(now, end).toMinutes().toInt().coerceAtLeast(1)
     }

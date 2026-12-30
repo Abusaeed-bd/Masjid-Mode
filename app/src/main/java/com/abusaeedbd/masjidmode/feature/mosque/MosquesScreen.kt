@@ -15,11 +15,8 @@ import com.abusaeedbd.masjidmode.R
 import com.abusaeedbd.masjidmode.ui.*
 import com.abusaeedbd.masjidmode.ui.components.*
 import com.abusaeedbd.masjidmode.ui.theme.*
-import android.graphics.Bitmap
 import androidx.compose.ui.res.painterResource
 import com.abusaeedbd.masjidmode.data.local.entity.MosqueEntity
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.qrcode.QRCodeWriter
 import java.util.Locale
 import java.util.UUID
 
@@ -256,12 +253,3 @@ private fun AddMosqueDialog(isBangla: Boolean, actions: MosqueActions, onDismiss
         dismissButton = { TextButton(onClick = onDismiss) { Text(uiText(isBangla, "Cancel", "বাতিল")) } }
     )
 }
-
-private fun createQrBitmap(payload: String): Bitmap? = runCatching {
-    val size = 320
-    val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, size, size)
-    val pixels = IntArray(size * size) { i ->
-        if (matrix[i % size, i / size]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
-    }
-    Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
-}.getOrNull()
