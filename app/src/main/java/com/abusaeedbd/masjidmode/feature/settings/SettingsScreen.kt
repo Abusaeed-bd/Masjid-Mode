@@ -42,7 +42,7 @@ class SettingsActions(
 )
 
 @Composable
-fun SettingsScreen(bottom: Dp, isBangla: Boolean, settings: UserSettings, permissionsOk: Boolean, installedVersion: String, update: UpdateState, actions: SettingsActions) {
+fun SettingsScreen(bottom: Dp, isBangla: Boolean, settings: UserSettings, permissionsOk: Boolean, installedVersion: String, update: UpdateState, actions: SettingsActions, mosqueGpsOk: Boolean = true) {
     val c = LocalAppColors.current
     var picker by remember { mutableStateOf<Picker?>(null) }
 
@@ -73,7 +73,8 @@ fun SettingsScreen(bottom: Dp, isBangla: Boolean, settings: UserSettings, permis
                 Column(Modifier.weight(1f)) {
                     TitleText(uiText(isBangla, "Prayer automation", "নামাজের অটোমেশন"), size = 19.sp)
                     Hint(
-                        if (permissionsOk) uiText(isBangla, "All permissions are fine", "সব অনুমতি ঠিক আছে")
+                        if (permissionsOk && !mosqueGpsOk) uiText(isBangla, "Mosque GPS needs attention: see Mosque", "মসজিদের GPS কাজ করছে না: মসজিদ পাতা দেখুন")
+                        else if (permissionsOk) uiText(isBangla, "All permissions are fine", "সব অনুমতি ঠিক আছে")
                         else uiText(isBangla, "Setup is not finished", "সেটআপ শেষ হয়নি")
                     )
                 }

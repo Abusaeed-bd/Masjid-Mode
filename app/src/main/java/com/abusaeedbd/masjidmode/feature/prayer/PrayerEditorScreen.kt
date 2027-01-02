@@ -120,12 +120,23 @@ fun PrayerEditorScreen(
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(uiText(isBangla, "Quiet for (minutes)", "কত মিনিট নীরব থাকবে"), color = c.muted, fontSize = 15.sp)
-            PillChoice(
-                (listOf(20, 30, 45, 60) + draft.durationMinutes).distinct().sorted().map { it to it.localDigits(isBangla) },
-                draft.durationMinutes
-            ) { draft = draft.copy(durationMinutes = it) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(uiText(isBangla, "Quiet for", "কতক্ষণ নীরব থাকবে"), fontWeight = FontWeight.SemiBold)
+                Hint(durationText(draft.durationMinutes, isBangla))
+            }
+            StepButton(R.drawable.ic_minus, uiText(isBangla, "Shorter", "কম সময়")) {
+                draft = draft.copy(durationMinutes = (draft.durationMinutes - 5).coerceAtLeast(10))
+            }
+            TitleText(
+                draft.durationMinutes.localDigits(isBangla),
+                Modifier.width(56.dp),
+                size = 22.sp,
+                align = TextAlign.Center
+            )
+            StepButton(R.drawable.ic_plus, uiText(isBangla, "Longer", "বেশি সময়")) {
+                draft = draft.copy(durationMinutes = (draft.durationMinutes + 5).coerceAtMost(180))
+            }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(uiText(isBangla, "How", "কীভাবে নীরব হবে"), color = c.muted, fontSize = 15.sp)

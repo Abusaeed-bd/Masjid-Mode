@@ -142,6 +142,7 @@ class PrayerReminderReceiver : BroadcastReceiver() {
             if (System.currentTimeMillis() < reminder.until) container.sessionNotifier.reminder(reminder)
             // With the automation off nothing else plans the coming days.
             container.prayerAutomationPlanner.rebuildNextDays()
+            container.mosqueDetection.check(quietIfInside = (reminder.quietAt ?: Long.MAX_VALUE) > System.currentTimeMillis())
         }
     }
 }

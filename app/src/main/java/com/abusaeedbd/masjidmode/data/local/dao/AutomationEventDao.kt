@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface AutomationEventDao {
-    @Query("SELECT * FROM automation_events ORDER BY eventTimestampEpochMillis DESC LIMIT 200")
+    @Query("SELECT * FROM automation_events ORDER BY eventTimestampEpochMillis DESC LIMIT 500")
     fun observeRecent(): Flow<List<AutomationEventEntity>>
 
     @Insert(onConflict = OnConflictStrategy.ABORT)

@@ -37,7 +37,8 @@ fun HistoryScreen(
     val c = LocalAppColors.current
     val kept = sessions.filter { it.status != "FAILED" }
     val counts = (6L downTo 0L).map { today.minusDays(it) }.map { day -> day to kept.count { dateOf(it.startedAtEpochMillis) == day } }
-    val rows = (sessions.map { it.toRow(isBangla, sessions) } +
+    val changes = events.filter { it.result == "SKIPPED_USER_OVERRIDE" && it.sessionId != null }.associate { it.sessionId!! to it.details }
+    val rows = (sessions.map { it.toRow(isBangla, sessions, changes[it.id]) } +
         events.filter { it.result == "FAILED" && it.sessionId == null }.map {
             if (it.eventType == OverduePrayers.MISSED) {
                 HistoryRow(
@@ -128,7 +129,7 @@ fun HistoryScreen(
     }
 }
 
-private fun AutomationSessionEntity.toRow(isBangla: Boolean, all: List<AutomationSessionEntity>): HistoryRow {
+private fun AutomationSessionEntity.toRow(isBangla: Boolean, all: List<AutomationSessionEntity>, change: String?): HistoryRow {
     val stayedQuiet = all.any {
         it !== this && it.status in setOf("ACTIVE", "COMPLETED") && !it.userOverride &&
             it.startedAtEpochMillis <= expiresAtEpochMillis && it.expiresAtEpochMillis > expiresAtEpochMillis
@@ -138,12 +139,20 @@ private fun AutomationSessionEntity.toRow(isBangla: Boolean, all: List<Automatio
     val detail = when {
         status == "FAILED" -> uiText(isBangla, "$start · could not go quiet", "$start · নীরব করা যায়নি")
         status == "ACTIVE" -> uiText(isBangla, "$start to $end · running now", "$start থেকে $end · এখন চলছে")
-        userOverride -> uiText(isBangla, "From $start · sound was already on again", "$start থেকে · সাউন্ড আগেই চালু হয়েছিল")
+        userOverride -> uiText(isBangla, "From $start", "$start থেকে") + " · " + changeText(change, isBangla)
         status == "CANCELLED" -> uiText(isBangla, "From $start · you ended it early", "$start থেকে · আপনি আগেই শেষ করেছেন")
         stayedQuiet -> uiText(isBangla, "$start to $end · another session kept it quiet", "$start থেকে $end · এরপরও অন্য সেশনে নীরব ছিল")
         else -> uiText(isBangla, "$start to $end · sound restored", "$start থেকে $end · সাউন্ড ফিরেছে")
     }
     return HistoryRow(startedAtEpochMillis, sessionLabel(this, isBangla), detail, status != "FAILED" && status != "CANCELLED" && !userOverride)
+}
+
+/** What the sound had become when the session ended. Older entries do not know. */
+private fun changeText(change: String?, isBangla: Boolean): String = when (change) {
+    "NORMAL" -> uiText(isBangla, "sound was turned on before the end", "শেষের আগেই সাউন্ড চালু করা হয়েছিল")
+    "VIBRATE" -> uiText(isBangla, "changed to vibrate before the end", "শেষের আগেই ভাইব্রেট করা হয়েছিল")
+    "DO_NOT_DISTURB" -> uiText(isBangla, "Do Not Disturb was on, sound left as it was", "Do Not Disturb চালু ছিল, তাই সাউন্ড বদলানো হয়নি")
+    else -> uiText(isBangla, "sound was changed before the end", "শেষের আগেই সাউন্ড বদলানো হয়েছিল")
 }
 
 private fun dateOf(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
