@@ -60,7 +60,9 @@ class SoundStateManager(
 
         if (!hasOverride) {
             try {
-                applyRingerMode(targetMode)
+                // Someone who made the phone even quieter during a session keeps that until the end.
+                val keepQuieter = active.isNotEmpty() && ringer.mode < currentTarget(active)
+                applyRingerMode(if (keepQuieter) minOf(ringer.mode, targetMode) else targetMode)
                 (active + session.copy(id = id)).forEach {
                     sessions.updateSession(it.copy(appliedRingerMode = targetMode))
                 }
@@ -107,6 +109,8 @@ class SoundStateManager(
         val closing = active.firstOrNull { it.id == sessionId } ?: return@withLock
         val originalMode = closing.originalRingerMode
         val userChangedMode = userChangedMode(active)
+        val endingMode = ringer.mode
+        val doNotDisturb = ringer.doNotDisturb
         val remaining = active.filterNot { it.id == sessionId }
         val restoreEnabled = autoRestoreEnabled()
 
@@ -114,7 +118,7 @@ class SoundStateManager(
         // If Android access has been revoked, keep the session visible so the user can recover it.
         try {
             when {
-                remaining.isNotEmpty() && !userChangedMode ->
+                remaining.isNotEmpty() && !userChangedMode && endingMode == currentTarget(active) ->
                     applyRingerMode(targetRingerMode(originalMode, remaining.map { it.soundProfile }))
                 remaining.isEmpty() && !userChangedMode && restoreEnabled ->
                     applyRingerMode(originalMode)
@@ -154,14 +158,25 @@ class SoundStateManager(
                     restoreEnabled -> "RESTORED"
                     else -> "RESTORE_DISABLED"
                 },
-                details = reason
+                // History explains why the sound was left alone.
+                details = when {
+                    !userChangedMode -> reason
+                    endingMode == RingerControl.NORMAL -> "NORMAL"
+                    doNotDisturb -> "DO_NOT_DISTURB"
+                    endingMode == RingerControl.VIBRATE -> "VIBRATE"
+                    else -> reason
+                }
             )
         )
     }
 
     private fun userChangedMode(active: List<AutomationSessionEntity>): Boolean =
-        active.any { it.userOverride } ||
-            ringer.mode != targetRingerMode(active.first().originalRingerMode, active.map { it.soundProfile })
+        active.any { it.userOverride } || ringer.mode > currentTarget(active) ||
+            // Quieter than planned: many people silence the phone by habit, and still need the sound back afterwards.
+            (ringer.mode < currentTarget(active) && ringer.doNotDisturb)
+
+    private fun currentTarget(active: List<AutomationSessionEntity>): Int =
+        targetRingerMode(active.first().originalRingerMode, active.map { it.soundProfile })
 
     /** Never makes the phone louder than it was before automation started. */
     private fun targetRingerMode(originalMode: Int, profiles: List<String>): Int {

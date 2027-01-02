@@ -11,6 +11,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import com.abusaeedbd.masjidmode.data.local.entity.AutomationEventEntity
 import com.abusaeedbd.masjidmode.data.local.entity.AutomationSessionEntity
 import com.abusaeedbd.masjidmode.data.local.entity.MosqueEntity
@@ -24,6 +26,7 @@ import com.abusaeedbd.masjidmode.feature.history.HistoryScreen
 import com.abusaeedbd.masjidmode.feature.ramadan.RamadanActions
 import com.abusaeedbd.masjidmode.feature.ramadan.RamadanScreen
 import com.abusaeedbd.masjidmode.feature.home.HomeScreen
+import com.abusaeedbd.masjidmode.feature.mosque.DetectionProblem
 import com.abusaeedbd.masjidmode.feature.mosque.MosqueActions
 import com.abusaeedbd.masjidmode.feature.mosque.MosquesScreen
 import com.abusaeedbd.masjidmode.feature.prayer.PrayerEditorScreen
@@ -219,8 +222,40 @@ class ScreensTest {
         MosquesScreen(
             96.dp, true,
             listOf(MosqueEntity(1, "বাসার পাশের মসজিদ", latitude = 1.0, longitude = 1.0), MosqueEntity(2, "অফিসের মসজিদ", isEnabled = false)),
-            null, true, MosqueActions({}, {}, {}, { _, _ -> }, {}, {})
+            null, true, mosqueActions, now.toLocalDate(), listOf(sighting(1, 320, "INSIDE")), null
         )
+    }
+
+    private val mosqueActions = MosqueActions({}, {}, {}, { _, _ -> }, {}, {}, {}, {})
+
+    private fun sighting(mosque: Long, minutesAgo: Long, result: String, details: String? = null) = AutomationEventEntity(
+        eventType = "MOSQUE_CHECK", sourceType = "mosque:$mosque", result = result, details = details,
+        eventTimestampEpochMillis = now.minusMinutes(minutesAgo).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    )
+
+    private fun townMosques(name: String, dark: Boolean, problem: DetectionProblem?) = draw(name, dark, AppPage.MOSQUES) {
+        MosquesScreen(
+            96.dp, true,
+            listOf(MosqueEntity(1, "টাউন জামে মসজিদ", latitude = 1.0, longitude = 1.0), MosqueEntity(2, "Office Mosque Corner", latitude = 1.0, longitude = 1.0)),
+            null, true, mosqueActions, now.toLocalDate(),
+            listOf(sighting(1, 305, "INSIDE"), sighting(2, 62, "OUTSIDE", "1840")), problem
+        )
+    }
+
+    @Test fun mosqueSightings() = townMosques("7-mosques-gps", false, null)
+
+    @Test fun mosqueProblem() = townMosques("7-mosques-problem", true, DetectionProblem.PERMISSION)
+
+    @Test
+    @Config(qualifiers = "w390dp-h1160dp-xhdpi")
+    fun mosqueOpen() {
+        townMosques("7-mosques-gps", false, null)
+        compose.onNodeWithText("টাউন জামে মসজিদ").performClick()
+        compose.waitForIdle()
+        val view = compose.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        compose.runOnUiThread { view.draw(Canvas(bitmap)) }
+        java.io.File("build/screens/7-mosque-open.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun history() = draw("8-history", page = AppPage.HISTORY) {

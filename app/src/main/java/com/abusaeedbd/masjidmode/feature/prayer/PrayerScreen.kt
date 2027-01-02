@@ -69,7 +69,7 @@ fun PrayerScreen(
                     PrayerRow(prayer, isBangla, prayer.key == nextKey, { onEdit(prayer.key) }) { onEnabledChange(prayer, it) }
                 }
                 Hint(
-                    uiText(isBangla, "Tap a prayer to change its time", "সময় বদলাতে নামাজের ওপর চাপুন"),
+                    uiText(isBangla, "Tap a prayer to change its time or how long it stays quiet", "জামাতের সময় বা কতক্ষণ নীরব থাকবে, বদলাতে নামাজের ওপর চাপুন"),
                     Modifier.fillMaxWidth().padding(top = 6.dp),
                     align = TextAlign.Center
                 )
@@ -104,7 +104,7 @@ private fun PrayerRow(
                         prayer.key == "JUMUAH" -> uiText(isBangla, "Fridays only", "শুধু শুক্রবার")
                         waqt == null -> uiText(isBangla, "Waqt not known", "ওয়াক্ত জানা নেই")
                         else -> uiText(isBangla, "Waqt $waqt", "ওয়াক্ত $waqt")
-                    },
+                    } + " · " + uiText(isBangla, "quiet ", "নীরব ") + minutesText(prayer.durationMinutes, isBangla),
                     color = if (isNext) c.goldText else c.muted
                 )
             }

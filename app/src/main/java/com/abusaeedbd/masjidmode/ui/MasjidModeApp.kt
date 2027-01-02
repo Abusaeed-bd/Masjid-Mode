@@ -7,6 +7,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -55,6 +56,7 @@ import com.abusaeedbd.masjidmode.automation.automationProblemText
 import com.abusaeedbd.masjidmode.data.AppContainer
 import com.abusaeedbd.masjidmode.data.backup.Backup
 import com.abusaeedbd.masjidmode.data.local.entity.MosqueEntity
+import com.abusaeedbd.masjidmode.data.local.entity.isGeofenced
 import com.abusaeedbd.masjidmode.data.local.entity.sessionSourceId
 import com.abusaeedbd.masjidmode.data.preferences.UserSettings
 import com.abusaeedbd.masjidmode.data.repository.PrayerScheduleRepository
@@ -68,6 +70,7 @@ import com.abusaeedbd.masjidmode.domain.ramadan.FastDay
 import com.abusaeedbd.masjidmode.domain.share.SharedTimes
 import com.abusaeedbd.masjidmode.feature.history.HistoryScreen
 import com.abusaeedbd.masjidmode.feature.home.HomeScreen
+import com.abusaeedbd.masjidmode.feature.mosque.DetectionProblem
 import com.abusaeedbd.masjidmode.feature.mosque.MosqueActions
 import com.abusaeedbd.masjidmode.feature.mosque.MosquesScreen
 import com.abusaeedbd.masjidmode.feature.prayer.PrayerEditorScreen
@@ -192,6 +195,13 @@ private fun MainContent(
     }
     val alarmsAllowed = remember(resumeCount) { container.prayerTriggerAlarms.canScheduleExactAlarms() }
     val notificationsAllowed = remember(resumeCount) { container.sessionNotifier.canNotify() }
+    val detectionProblem = remember(resumeCount) {
+        when {
+            !container.mosqueGeofences.hasPermissions() -> DetectionProblem.PERMISSION
+            !context.getSystemService(LocationManager::class.java).isLocationEnabled -> DetectionProblem.LOCATION_OFF
+            else -> null
+        }
+    }
     val batteryAllowed = remember(resumeCount) {
         context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
     }
@@ -422,6 +432,23 @@ private fun MainContent(
             }
         },
         registerNfc = { waitingForNfc = it.id },
+        relocate = { mosque ->
+            scope.launch {
+                say(text("Finding your location…", "লোকেশন খোঁজা হচ্ছে…"))
+                val place = runCatching { container.locationProvider.currentLocation() }.getOrNull()
+                when {
+                    place == null -> say(text("Location not found. Turn on Location.", "লোকেশন পাওয়া যায়নি। ফোনের Location চালু করুন।"))
+                    place.accuracy > 100 -> say(text("The location is not precise enough. Try near a window.", "লোকেশন যথেষ্ট নিখুঁত নয়। জানালার কাছে গিয়ে আবার চেষ্টা করুন।"))
+                    else -> {
+                        container.mosques.update(mosque.copy(latitude = place.latitude, longitude = place.longitude))
+                        say(text("Location saved.", "লোকেশন সেভ হয়েছে।"))
+                    }
+                }
+            }
+        },
+        fixDetection = {
+            if (detectionProblem == DetectionProblem.LOCATION_OFF) open(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) else enableDetection()
+        },
         scanQr = {
             scanCode { code ->
                 val mosque = container.mosques.getByQrCodeId(code.removePrefix("MASJIDMODE:"))
@@ -708,11 +735,15 @@ private fun MainContent(
             AppPage.MOSQUES -> MosquesScreen(
                 bottom, isBangla, mosques, waitingForNfc,
                 nfcAvailable = context.packageManager.hasSystemFeature(PackageManager.FEATURE_NFC),
-                actions = mosqueActions
+                actions = mosqueActions,
+                today = today,
+                events = recentEvents,
+                problem = detectionProblem
             )
             AppPage.HISTORY -> HistoryScreen(bottom, isBangla, today, recentSessions, recentEvents)
             AppPage.SETTINGS -> SettingsScreen(
                 bottom, isBangla, settings,
+                mosqueGpsOk = detectionProblem == null || mosques.none { it.isGeofenced },
                 permissionsOk = policyAllowed && alarmsAllowed && notificationsAllowed && batteryAllowed && settings.latitude != null,
                 installedVersion = container.updater.installedName,
                 update = updateState,

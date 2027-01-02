@@ -2,6 +2,7 @@ package com.abusaeedbd.masjidmode.data
 
 import android.content.Context
 import com.abusaeedbd.masjidmode.automation.AutomationAlarmScheduler
+import com.abusaeedbd.masjidmode.automation.MosqueDetection
 import com.abusaeedbd.masjidmode.automation.MosqueGeofenceManager
 import com.abusaeedbd.masjidmode.automation.OverduePrayers
 import com.abusaeedbd.masjidmode.automation.PrayerAutomationPlanner
@@ -55,6 +56,9 @@ class AppContainer(context: Context) {
         OverduePrayers(sessions, silentSessions, notices),
         PrayerReminderAlarms(context, prayerTriggerAlarms::canScheduleExactAlarms),
         onRebuilt = { widget.refresh() }
+    )
+    val mosqueDetection = MosqueDetection(
+        locationProvider, mosqueGeofences, mosques, sessions, settings, prayerSchedules, silentSessions, notices
     )
     val updater = AppUpdater(context, settings)
     val backups = BackupManager(settings, prayerSchedules, mosques, mosqueGeofences, prayerAutomationPlanner)

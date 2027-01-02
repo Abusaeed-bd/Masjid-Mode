@@ -16,7 +16,10 @@ import com.abusaeedbd.masjidmode.ui.*
 import com.abusaeedbd.masjidmode.ui.components.*
 import com.abusaeedbd.masjidmode.ui.theme.*
 import androidx.compose.ui.res.painterResource
+import com.abusaeedbd.masjidmode.data.local.entity.AutomationEventEntity
 import com.abusaeedbd.masjidmode.data.local.entity.MosqueEntity
+import com.abusaeedbd.masjidmode.data.local.entity.isGeofenced
+import java.time.LocalDate
 import java.util.Locale
 import java.util.UUID
 
@@ -27,7 +30,10 @@ class MosqueActions(
     val remove: (MosqueEntity) -> Unit,
     val setEnabled: (MosqueEntity, Boolean) -> Unit,
     val registerNfc: (MosqueEntity) -> Unit,
-    val scanQr: () -> Unit
+    val scanQr: () -> Unit,
+    /** Replaces the saved position with the current one. */
+    val relocate: (MosqueEntity) -> Unit,
+    val fixDetection: () -> Unit
 )
 
 @Composable
@@ -37,7 +43,10 @@ fun MosquesScreen(
     mosques: List<MosqueEntity>,
     waitingForNfc: Long?,
     nfcAvailable: Boolean,
-    actions: MosqueActions
+    actions: MosqueActions,
+    today: LocalDate,
+    events: List<AutomationEventEntity>,
+    problem: DetectionProblem?
 ) {
     val c = LocalAppColors.current
     var adding by remember { mutableStateOf(false) }
@@ -70,6 +79,18 @@ fun MosquesScreen(
             }
         }
 
+        if (problem != null && mosques.any { it.isGeofenced }) {
+            AppCard(color = c.goldSoft, border = BorderStroke(1.dp, c.gold)) {
+                Text(uiText(isBangla, "GPS cannot notice a mosque now", "GPS এখন মসজিদ চিনতে পারবে না"), fontWeight = FontWeight.SemiBold)
+                Hint(
+                    if (problem == DetectionProblem.PERMISSION) uiText(isBangla, "Location is not set to Allow all the time.", "লোকেশনের অনুমতি \"Allow all the time\" করা নেই।")
+                    else uiText(isBangla, "The phone's Location is off.", "ফোনের Location বন্ধ আছে।"),
+                    color = c.goldText
+                )
+                Spacer(Modifier.height(12.dp))
+                PrimaryButton(uiText(isBangla, "Fix it", "ঠিক করুন"), actions.fixDetection, icon = R.drawable.ic_pin)
+            }
+        }
         TitleText(uiText(isBangla, "Saved mosques", "সংরক্ষিত মসজিদ"))
         if (mosques.isEmpty()) {
             AppCard {
@@ -83,6 +104,8 @@ fun MosquesScreen(
                 isOpen = openId == mosque.id,
                 waitingForNfc = waitingForNfc == mosque.id,
                 nfcAvailable = nfcAvailable,
+                sighting = if (mosque.isGeofenced && problem == null) latestSighting(mosque, events, today, isBangla) else null,
+                lastFound = lastFound(mosque, events, today, isBangla),
                 onToggleOpen = { openId = if (openId == mosque.id) null else mosque.id },
                 actions = actions
             )
@@ -115,10 +138,13 @@ private fun MosqueCard(
     isOpen: Boolean,
     waitingForNfc: Boolean,
     nfcAvailable: Boolean,
+    sighting: String?,
+    lastFound: String?,
     onToggleOpen: () -> Unit,
     actions: MosqueActions
 ) {
     val c = LocalAppColors.current
+    var confirmMove by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf(false) }
     AppCard(padding = PaddingValues(14.dp), onClick = onToggleOpen) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
@@ -135,11 +161,21 @@ private fun MosqueCard(
                         "NFC".takeIf { mosque.nfcTagId != null }
                     ).ifEmpty { listOf("QR") }.joinToString(" · ")
                 )
+                if (sighting != null) Hint(sighting, color = c.goldText)
             }
             AppSwitch(mosque.isEnabled, { actions.setEnabled(mosque, it) })
         }
         if (isOpen) {
             Spacer(Modifier.height(14.dp))
+            if (mosque.latitude != null) {
+                Hint(
+                    if (lastFound != null) uiText(isBangla, "GPS last found you here: $lastFound", "GPS শেষবার এখানে পেয়েছে: $lastFound")
+                    else uiText(isBangla, "GPS has not found you here yet. If you have prayed here, save the location again from inside.", "GPS এখনো আপনাকে এখানে পায়নি। এখানে নামাজ পড়ে থাকলে ভেতরে দাঁড়িয়ে লোকেশন আবার নিন।")
+                )
+                Spacer(Modifier.height(10.dp))
+                SecondaryButton(uiText(isBangla, "Save the location again", "লোকেশন আবার নিন"), { confirmMove = true }, icon = R.drawable.ic_pin)
+                Spacer(Modifier.height(12.dp))
+            }
             mosque.qrCodeId?.let { id ->
                 val bitmap = remember(id) { createQrBitmap("MASJIDMODE:$id") }
                 if (bitmap != null) {
@@ -166,6 +202,17 @@ private fun MosqueCard(
                 Text(uiText(isBangla, "Remove this mosque", "এই মসজিদ মুছুন"), color = MaterialTheme.colorScheme.error)
             }
         }
+    }
+    if (confirmMove) {
+        AlertDialog(
+            onDismissRequest = { confirmMove = false },
+            title = { TitleText(uiText(isBangla, "Are you inside ${mosque.name} now?", "আপনি কি এখন ${mosque.name}-এ আছেন?"), size = 21.sp) },
+            text = { Hint(uiText(isBangla, "The place where you are standing will be saved as the mosque.", "এখন যেখানে আছেন, সেটাই মসজিদের জায়গা হিসেবে সেভ হবে।")) },
+            confirmButton = {
+                TextButton(onClick = { confirmMove = false; actions.relocate(mosque) }) { Text(uiText(isBangla, "Yes, save it", "হ্যাঁ, সেভ করুন")) }
+            },
+            dismissButton = { TextButton(onClick = { confirmMove = false }) { Text(uiText(isBangla, "Cancel", "বাতিল")) } }
+        )
     }
     if (confirmRemove) {
         AlertDialog(

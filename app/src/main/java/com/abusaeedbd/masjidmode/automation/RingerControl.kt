@@ -8,6 +8,8 @@ import android.media.AudioManager
 interface RingerControl {
     var mode: Int
     val canChangeSilent: Boolean
+    /** Do Not Disturb belongs to the user; changing the sound would turn it off. */
+    val doNotDisturb: Boolean
 
     companion object {
         // Same values as AudioManager. Quieter modes have lower numbers.
@@ -29,4 +31,8 @@ class AndroidRingerControl(context: Context) : RingerControl {
 
     override val canChangeSilent: Boolean
         get() = notificationManager.isNotificationPolicyAccessGranted
+
+    override val doNotDisturb: Boolean
+        get() = notificationManager.currentInterruptionFilter !in
+            setOf(NotificationManager.INTERRUPTION_FILTER_ALL, NotificationManager.INTERRUPTION_FILTER_UNKNOWN)
 }

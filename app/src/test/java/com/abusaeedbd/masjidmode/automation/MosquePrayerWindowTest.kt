@@ -41,6 +41,17 @@ class MosquePrayerWindowTest {
     }
 
     @Test
+    fun endsWithThePrayersOwnQuietTime() {
+        val own = listOf(
+            PrayerScheduleEntity(prayerName = "DHUHR", waqtTime = "12:01", jamaatTime = "13:30", triggerBasis = "JAMAAT_TIME", offsetMinutes = 5, silentDurationMinutes = 30, isEnabled = true)
+        )
+        fun minutes(hour: Int, minute: Int, on: Boolean) = MosquePrayerWindow.quietMinutes(date, date.atTime(hour, minute), own, automationOn = on)
+        assertEquals(40, minutes(13, 15, true))
+        assertNull(minutes(13, 56, true))
+        assertEquals(60, minutes(13, 15, false))
+    }
+
+    @Test
     fun fixedSessionWhenNoTimesAreKnown() {
         assertEquals(60, MosquePrayerWindow.quietMinutes(date, date.atTime(10, 0), emptyList()))
     }

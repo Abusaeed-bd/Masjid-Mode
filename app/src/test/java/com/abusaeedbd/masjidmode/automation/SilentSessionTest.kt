@@ -19,7 +19,8 @@ class SilentSessionTest {
     private val alarms = FakeAlarms()
     private val notices = FakeNotices()
     private val dao = FakeSessionDao()
-    private val repository = SessionRepository(dao, FakeEventDao())
+    private val events = FakeEventDao()
+    private val repository = SessionRepository(dao, events)
     private var clock = System.currentTimeMillis()
     private val sessions = SilentSessionCoordinator(
         SoundStateManager(ringer, repository) { true }, alarms, repository, notices
@@ -77,6 +78,39 @@ class SilentSessionTest {
         val mosque = begin("MOSQUE")
         sessions.end(mosque)
         assertEquals(VIBRATE, ringer.mode)
+    }
+
+    @Test
+    fun soundReturnsAfterTheUserSilencedAVibratingPhone() = runBlocking<Unit> {
+        val prayer = begin("PRAYER", "VIBRATE")
+        ringer.mode = SILENT
+        // Neither a new session nor the end of one may make it louder while another is running.
+        val mosque = begin("MOSQUE", "VIBRATE")
+        assertEquals(SILENT, ringer.mode)
+        sessions.end(prayer)
+        assertEquals(SILENT, ringer.mode)
+        sessions.end(mosque)
+        assertEquals(NORMAL, ringer.mode)
+        assertTrue(dao.rows.values.none { it.userOverride })
+    }
+
+    @Test
+    fun doNotDisturbIsLeftAlone() = runBlocking<Unit> {
+        val id = begin("PRAYER", "VIBRATE")
+        ringer.mode = SILENT
+        ringer.doNotDisturb = true
+        sessions.end(id)
+        assertEquals(SILENT, ringer.mode)
+        assertEquals("DO_NOT_DISTURB", events.events.last().details)
+    }
+
+    @Test
+    fun remembersThatTheSoundWasTurnedOn() = runBlocking<Unit> {
+        val id = begin("PRAYER", "VIBRATE")
+        ringer.mode = NORMAL
+        sessions.end(id)
+        assertEquals("NORMAL", events.events.last().details)
+        assertTrue(dao.rows.getValue(id).userOverride)
     }
 
     @Test

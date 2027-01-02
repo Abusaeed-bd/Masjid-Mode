@@ -2,6 +2,20 @@
 
 All notable changes to Masjid Mode will be documented here.
 
+## 0.9.1
+
+### Added
+- The location is compared with the saved mosques before each prayer, as Android geofences are often late or lost.
+  The Mosque page shows what GPS last saw, and warns when the permission or Location is missing.
+- A mosque's location can be saved again. The quiet time of each prayer changes in steps of 5 minutes and is listed.
+
+### Changed
+- With the automation on, a mosque visit ends at the prayer's own end instead of 45 minutes after Jamaat.
+
+### Fixed
+- The sound now returns when the user made the phone quieter during a prayer, unless Do Not Disturb is on.
+- History says what the sound had been changed to.
+
 ## 0.9.0
 
 ### Added

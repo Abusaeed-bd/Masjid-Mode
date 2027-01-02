@@ -30,6 +30,7 @@ class PrayerTriggerReceiver : BroadcastReceiver() {
                 container.sessionNotifier.problem(error)
             } finally {
                 runCatching { container.prayerAutomationPlanner.rebuildNextDays() }
+                runCatching { container.mosqueDetection.check(quietIfInside = false) }
             }
         }
     }

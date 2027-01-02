@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.flowOf
 
 class FakeRinger(override var mode: Int = RingerControl.NORMAL) : RingerControl {
     override var canChangeSilent = true
+    override var doNotDisturb = false
 }
 
 class FakeAlarms : RestoreAlarms {
